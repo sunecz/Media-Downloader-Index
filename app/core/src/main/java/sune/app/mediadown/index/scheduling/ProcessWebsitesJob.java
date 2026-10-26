@@ -20,6 +20,7 @@ import sune.app.mediadown.index.Websites;
 import sune.app.mediadown.index.entity.GraphMeta;
 import sune.app.mediadown.index.entity.Types;
 import sune.app.mediadown.index.extract.ExtractionContext;
+import sune.app.mediadown.index.extract.ExtractionResult;
 import sune.app.mediadown.index.extract.Extractor;
 import sune.app.mediadown.index.extract.WebsiteExtractNode;
 
@@ -128,9 +129,20 @@ public class ProcessWebsitesJob extends CoalescingJob {
 			extractor.addNode(new WebsiteExtractNode(website));
 		}
 		
-		extractor.process();
+		ExtractionResult result = extractor.process();
 		
-		// After everything is processed, update the dataset metadata
-		extractor.context().doTransaction(this::updateMetadata);
+		logger.info(
+			"Extraction finished: processed={}, failures={}, interrupted={}",
+			result.processed(), result.failures(), result.interrupted()
+		);
+		
+		int changes = extractor.context().changeCount();
+		
+		if(changes > 0) {
+			logger.info("Dataset changed ({} changes)", changes);
+			extractor.context().doTransaction(this::updateMetadata);
+		} else {
+			logger.info("Dataset not changed, metadata will not be updated");
+		}
 	}
 }

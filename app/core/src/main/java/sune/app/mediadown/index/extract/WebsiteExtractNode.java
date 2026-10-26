@@ -21,8 +21,6 @@ public class WebsiteExtractNode implements ExtractNode {
 	public void extract(Extractor extractor, ExtractionContext context) throws Exception {
 		logger.info("Processing website: {}", website.title());
 		
-		for(ProgramExtractNode program : website.getPrograms().startAndGet()) {
-			extractor.addNode(program);
-		}
+		website.extract(extractor);
 	}
 }

@@ -3,127 +3,175 @@ package sune.app.mediadown.index.plugin.iprima;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Path;
-import java.util.function.BiFunction;
+import java.util.Map;
+import java.util.function.Supplier;
 import java.util.zip.GZIPInputStream;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Program;
 import sune.app.mediadown.index.entity.TVSeries;
+import sune.app.mediadown.index.entity.Types;
+import sune.app.mediadown.index.exception.HttpStatusException;
+import sune.app.mediadown.index.extract.ExtractionBatch;
+import sune.app.mediadown.index.extract.ExtractionScope;
+import sune.app.mediadown.index.extract.ProgramExtractNode;
+import sune.app.mediadown.index.extract.ProgramState;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.net.Web;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.net.Web.Response;
 import sune.app.mediadown.index.plugin.iprima.IPrimaWebsite.IPrima;
 import sune.app.mediadown.index.sitemap.Sitemap;
-import sune.app.mediadown.index.sitemap.SitemapFileRotator;
 import sune.app.mediadown.index.sitemap.SitemapProcessor;
+import sune.app.mediadown.index.sitemap.SitemapSession;
 import sune.app.mediadown.index.sitemap.SitemapUrlEntry;
-import sune.app.mediadown.index.task.ListTask;
+import sune.app.mediadown.index.sitemap.SitemapUrlIterator;
 import sune.app.mediadown.index.util.Storage;
 
 final class PrimaPlus implements IPrima {
 
+	private static final Logger logger = LoggerFactory.getLogger(PrimaPlus.class);
+	
 	private static final URI URI_SITEMAP_MOVIES = Net.uri("https://www.iprima.cz/sitemap-movie.xml");
 	private static final URI URI_SITEMAP_TVSERIES = Net.uri("https://www.iprima.cz/sitemap-series.xml");
 	
-	private IPrimaWebsite context;
+	private final IPrimaWebsite context;
 	
 	PrimaPlus(IPrimaWebsite context) {
 		this.context = context;
 	}
 	
-	private final <T> void processSitemap(
-		String name,
-		URI sitemapUri,
-		BiFunction<Sitemap, Sitemap, SitemapProcessor<T>> ctor,
-		ListTask<? super T> task
-	) throws Exception {
-		Path storageDir = Storage.directory().resolve("plugin/iprima/primaplus");
+	private static final Sitemap download(URI sitemapUri, Path file) throws Exception {
+		Request request = Requests.of(sitemapUri)
+			.header("Accept-Encoding", "gzip")
+			.GET();
 		
-		try(SitemapFileRotator rotator = new SitemapFileRotator(storageDir, name)) {
-			Sitemap oldSitemap = Sitemap.of(rotator.previousFile());
-			Sitemap newSitemap;
+		try(Response.OfStream response = Web.requestStream(request)) {
+			int code = response.statusCode();
 			
-			Request request = Requests.of(sitemapUri)
-				.header("Accept-Encoding", "gzip")
-				.GET();
-			
-			try(Response.OfStream response = Web.requestStream(request)) {
-				InputStream stream = response.stream();
-				
-				String encoding = response.headers()
-					.firstValue("Content-Encoding")
-					.map(String::toLowerCase)
-					.orElse(null);
-				
-				if("gzip".equals(encoding)) {
-					stream = new GZIPInputStream(stream);
-				}
-				
-				newSitemap = Sitemap.of(stream, rotator.currentFile());
+			if(code < 200 || code >= 300) {
+				throw new HttpStatusException(code, sitemapUri);
 			}
 			
-			SitemapProcessor<T> processor = ctor.apply(oldSitemap, newSitemap);
-			processor.process(task);
+			InputStream stream = response.stream();
 			
-			rotator.rotate();
+			String encoding = response.headers()
+				.firstValue("Content-Encoding")
+				.map(String::toLowerCase)
+				.orElse(null);
+			
+			if("gzip".equals(encoding)) {
+				stream = new GZIPInputStream(stream);
+			}
+			
+			return Sitemap.of(stream, file);
+		}
+	}
+	
+	private final void processSitemap(
+		ExtractionScope scope,
+		String name,
+		URI sitemapUri,
+		String programType,
+		Supplier<Program> programFactory
+	) throws Exception {
+		Path storageDir = Storage.directory().resolve("plugin/iprima/primaplus");
+		SitemapSession session = new SitemapSession(storageDir, name);
+		
+		try(ExtractionBatch batch = scope.batch(session::commit, session::discard)) {
+			Sitemap baseline = Sitemap.of(session.previousFile());
+			Sitemap current = download(sitemapUri, session.currentFile());
+			
+			if(isEmpty(current) && !isEmpty(baseline)) {
+				// Would otherwise remove all the programs
+				throw new IllegalStateException("Downloaded sitemap is empty: " + sitemapUri);
+			}
+			
+			Map<URI, ProgramState> states = scope.context().programStates(programType, context.name());
+			SitemapProcessor<ProgramExtractNode> processor = new PrimaSitemapProcessor(
+				baseline, current, states, programFactory
+			);
+			
+			processor.process(batch::add);
+			batch.complete();
+		}
+	}
+	
+	private static boolean isEmpty(Sitemap sitemap) throws Exception {
+		try(SitemapUrlIterator it = sitemap.iterator()) {
+			return !it.hasNext();
 		}
 	}
 	
 	@Override
-	public ListTask<Program> getPrograms() throws Exception {
-		return ListTask.of(PrimaCommon.handleErrors((task) -> {
-			processSitemap(
-				"sitemap-movie",
-				URI_SITEMAP_MOVIES,
-				MovieSitemapProcessor::new,
-				task
-			);
-			
-			processSitemap(
-				"sitemap-series",
-				URI_SITEMAP_TVSERIES,
-				TVSeriesSitemapProcessor::new,
-				task
-			);
-		}));
-	}
-	
-	private final class MovieSitemapProcessor extends SitemapProcessor<Movie> {
+	public void extract(ExtractionScope scope) throws Exception {
+		Exception failure = null;
 		
-		public MovieSitemapProcessor(Sitemap oldSitemap, Sitemap newSitemap) {
-			super(oldSitemap, newSitemap);
+		for(Sitemaps sitemap : Sitemaps.values()) {
+			try {
+				processSitemap(
+					scope,
+					sitemap.name, sitemap.uri, sitemap.programType, sitemap.programFactory
+				);
+			} catch(Exception ex) {
+				logger.error("Failed to process sitemap {}", sitemap.name, ex);
+				
+				if(failure == null) {
+					failure = ex;
+				} else {
+					failure.addSuppressed(ex);
+				}
+			}
 		}
 		
-		@Override
-		public Movie processEntry(SitemapUrlEntry entry, SitemapUrlEntryType type) {
-			Movie movie = new Movie();
-			movie.setSource(context.name());
-			movie.setUri(Net.uri(entry.loc()));
-			
-			boolean isActive = type != SitemapUrlEntryType.REMOVED;
-			movie.setIsActive(isActive);
-			
-			return movie;
+		if(failure != null) {
+			throw failure;
 		}
 	}
 	
-	private final class TVSeriesSitemapProcessor extends SitemapProcessor<TVSeries> {
+	private static enum Sitemaps {
 		
-		public TVSeriesSitemapProcessor(Sitemap oldSitemap, Sitemap newSitemap) {
-			super(oldSitemap, newSitemap);
+		MOVIES("sitemap-movie", URI_SITEMAP_MOVIES, Types.MOVIE, Movie::new),
+		TVSERIES("sitemap-series", URI_SITEMAP_TVSERIES, Types.TV_SERIES, TVSeries::new);
+		
+		private final String name;
+		private final URI uri;
+		private final String programType;
+		private final Supplier<Program> programFactory;
+		
+		private Sitemaps(String name, URI uri, String programType, Supplier<Program> programFactory) {
+			this.name = name;
+			this.uri = uri;
+			this.programType = programType;
+			this.programFactory = programFactory;
+		}
+	}
+	
+	private final class PrimaSitemapProcessor extends SitemapProcessor<ProgramExtractNode> {
+		
+		private final Supplier<Program> programFactory;
+		
+		public PrimaSitemapProcessor(
+			Sitemap baseline,
+			Sitemap current,
+			Map<URI, ProgramState> states,
+			Supplier<Program> programFactory
+		) {
+			super(baseline, current, states);
+			this.programFactory = programFactory;
 		}
 		
 		@Override
-		public TVSeries processEntry(SitemapUrlEntry entry, SitemapUrlEntryType type) {
-			TVSeries series = new TVSeries();
-			series.setSource(context.name());
-			series.setUri(Net.uri(entry.loc()));
+		public ProgramExtractNode processEntry(SitemapUrlEntry entry, SitemapUrlEntryType type) {
+			Program program = programFactory.get();
+			program.setSource(context.name());
+			program.setUri(entry.loc());
+			program.setIsActive(type != SitemapUrlEntryType.REMOVED);
 			
-			boolean isActive = type != SitemapUrlEntryType.REMOVED;
-			series.setIsActive(isActive);
-			
-			return series;
+			return context.newProgramNode(program, type);
 		}
 	}
 }

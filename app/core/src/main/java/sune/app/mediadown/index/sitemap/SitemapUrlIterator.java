@@ -13,14 +13,14 @@ import javax.xml.stream.events.XMLEvent;
 
 import sune.app.mediadown.index.Shared;
 
-public final class SitemapUrlIterator
-		implements Iterator<SitemapUrlEntry>, AutoCloseable {
+public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, AutoCloseable {
 	
 	private final XMLEventReader reader;
 	private SitemapUrlEntry next;
 	private SitemapUrlEntry.Builder builder = new SitemapUrlEntry.Builder();
 	private String lastName;
 	private boolean inUrl;
+	private boolean rootChecked;
 	
 	public SitemapUrlIterator(InputStream in) throws IOException {
 		XMLInputFactory f = XMLInputFactory.newFactory();
@@ -50,6 +50,16 @@ public final class SitemapUrlIterator
 						String name = event.asStartElement().getName().getLocalPart();
 						lastName = name;
 						
+						if(!rootChecked) {
+							rootChecked = true;
+							
+							if(!"urlset".equals(name)) {
+								throw new IllegalStateException(
+									"Unexpected sitemap root element: " + name
+								);
+							}
+						}
+						
 						if("url".equals(name)) {
 							inUrl = true;
 							builder.reset();
@@ -62,8 +72,8 @@ public final class SitemapUrlIterator
 							String text = event.asCharacters().getData().trim();
 							
 							switch(lastName) {
-								case "loc": builder.setLoc(text);
-								case "lastmod": builder.setLastmod(text);
+								case "loc": builder.setLoc(text); break;
+								case "lastmod": builder.setLastmod(text); break;
 							}
 						}
 						

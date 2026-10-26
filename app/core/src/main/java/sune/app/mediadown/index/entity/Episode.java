@@ -125,6 +125,15 @@ public class Episode extends DatabaseDataStorable implements HasMedia, Entity {
 	}
 
 	@Override
+	public void setInaccessibleSince(OffsetDateTime dateTime) {
+		if(dateTime == null) {
+			remove("inaccessibleSince");
+		} else {
+			setSingle("inaccessibleSince", dateTime.toString());
+		}
+	}
+	
+	@Override
 	public URI getIdentifier() {
 		return getUri();
 	}
@@ -184,6 +193,11 @@ public class Episode extends DatabaseDataStorable implements HasMedia, Entity {
 		return Optional.ofNullable(getSingle("changedDate")).map(OffsetDateTime::parse).orElseGet(OffsetDateTime::now);
 	}
 
+	@Override
+	public OffsetDateTime getInaccessibleSince() {
+		return Optional.ofNullable(getSingle("inaccessibleSince")).map(OffsetDateTime::parse).orElse(null);
+	}
+	
 	@Override
 	public boolean equals(Object o) {
 		if(this == o) return true;

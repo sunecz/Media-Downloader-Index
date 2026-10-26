@@ -11,8 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Objects;
 
 import sune.app.mediadown.index.Shared;
@@ -29,7 +27,6 @@ public final class Sitemap implements Iterable<SitemapUrlEntry> {
 	};
 	
 	private final Path path;
-	private Map<String, SitemapUrlEntry> entries;
 	
 	private Sitemap(Path path) {
 		this.path = Objects.requireNonNull(path);
@@ -78,20 +75,6 @@ public final class Sitemap implements Iterable<SitemapUrlEntry> {
 		return new SitemapUrlIterator(
 			new BufferedInputStream(Files.newInputStream(path, OPTS_READ))
 		);
-	}
-	
-	private final void loadEntries() {
-		Map<String, SitemapUrlEntry> mapping = new LinkedHashMap<>();
-		for(SitemapUrlEntry entry : this) mapping.put(entry.loc(), entry);
-		entries = mapping;
-	}
-	
-	public SitemapUrlEntry get(String url) {
-		if(entries == null) {
-			loadEntries();
-		}
-		
-		return entries.get(url);
 	}
 	
 	@Override

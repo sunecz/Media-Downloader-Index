@@ -1,11 +1,10 @@
 package sune.app.mediadown.index;
 
-import sune.app.mediadown.index.extract.ProgramExtractNode;
-import sune.app.mediadown.index.task.ListTask;
+import sune.app.mediadown.index.extract.ExtractionScope;
 
 public interface Website {
 	
-	ListTask<ProgramExtractNode> getPrograms() throws Exception;
+	void extract(ExtractionScope scope) throws Exception;
 	
 	String name();
 	String title();

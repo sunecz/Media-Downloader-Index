@@ -7,12 +7,15 @@ import org.slf4j.LoggerFactory;
 
 import sune.app.mediadown.index.Website;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.exception.HttpStatusException;
+import sune.app.mediadown.index.exception.MissingLinkedDataException;
 import sune.app.mediadown.index.extract.ExtractionContext;
+import sune.app.mediadown.index.extract.ExtractionScope;
 import sune.app.mediadown.index.extract.Extractor;
 import sune.app.mediadown.index.extract.ProgramExtractNode;
 import sune.app.mediadown.index.net.Web.Request;
+import sune.app.mediadown.index.sitemap.SitemapProcessor.SitemapUrlEntryType;
 import sune.app.mediadown.index.normalization.Normalizer;
-import sune.app.mediadown.index.task.ListTask;
 import sune.app.mediadown.index.util.Common;
 import sune.app.mediadown.index.util.DefaultLinkedDataHydrator;
 import sune.app.mediadown.index.util.LinkedDataHydrator;
@@ -31,14 +34,28 @@ public final class IPrimaWebsite implements Website {
 	}
 	
 	@Override
-	public ListTask<ProgramExtractNode> getPrograms() throws Exception {
-		return ListTask.of((task) -> {
-			for(IPrima web : webs) {
-				ListTask<Program> webTask = web.getPrograms();
-				webTask.forwardAdd(task, IPrimaProgramExtractNode::new);
-				webTask.startAndWait();
+	public void extract(ExtractionScope scope) throws Exception {
+		Exception failure = null;
+		
+		for(IPrima web : webs) {
+			try {
+				web.extract(scope);
+			} catch(Exception ex) {
+				if(failure == null) {
+					failure = ex;
+				} else {
+					failure.addSuppressed(ex);
+				}
 			}
-		});
+		}
+		
+		if(failure != null) {
+			throw failure;
+		}
+	}
+	
+	ProgramExtractNode newProgramNode(Program program, SitemapUrlEntryType type) {
+		return new IPrimaProgramExtractNode(program, type);
 	}
 	
 	@Override
@@ -53,7 +70,7 @@ public final class IPrimaWebsite implements Website {
 
 	static interface IPrima {
 		
-		ListTask<Program> getPrograms() throws Exception;
+		void extract(ExtractionScope scope) throws Exception;
 	}
 	
 	private static final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
@@ -72,17 +89,36 @@ public final class IPrimaWebsite implements Website {
 		
 		private static final Logger logger = LoggerFactory.getLogger(IPrimaProgramExtractNode.class);
 		
-		public IPrimaProgramExtractNode(Program program) {
+		private final SitemapUrlEntryType type;
+		
+		public IPrimaProgramExtractNode(Program program, SitemapUrlEntryType type) {
 			super(program);
+			this.type = type;
+		}
+		
+		private static boolean isPageFailure(Exception ex) {
+			return (ex instanceof HttpStatusException status && status.isPageFailure())
+						|| ex instanceof MissingLinkedDataException;
 		}
 		
 		@Override
 		public void extract(Extractor extractor, ExtractionContext context) throws Exception {
 			logger.info("Processing {}: {}", program.getClass().getSimpleName(), program.getUri());
-			Program hydrated = hydrator.hydrate(program);
 			
-			if(hydrated != null) {
-				context.doUpdate(hydrated);
+			try {
+				if(type == SitemapUrlEntryType.REMOVED) {
+					context.deactivate(program.getClass(), program.getUri());
+				} else {
+					context.doUpdate(hydrator.hydrate(program));
+				}
+			} catch(Exception ex) {
+				if(!isPageFailure(ex)) {
+					throw ex;
+				}
+				
+				// Still active in the sitemap, only its data are outdated
+				logger.warn("Page not accessible: {}: {}", program.getUri(), ex.getMessage());
+				context.markInaccessible(program.getClass(), program.getUri());
 			}
 		}
 	}

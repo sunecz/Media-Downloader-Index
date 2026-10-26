@@ -19,6 +19,8 @@ import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
 import sune.app.mediadown.index.entity.TVSeason;
 import sune.app.mediadown.index.entity.TVSeries;
+import sune.app.mediadown.index.exception.HttpStatusException;
+import sune.app.mediadown.index.exception.MissingLinkedDataException;
 import sune.app.mediadown.index.net.HTML;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.net.Web;
@@ -44,12 +46,16 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 			final int code = response.statusCode();
 			
 			if(code < 200 || code >= 300) {
-				return null; // Treat non-successfull HTTP status code as failure
+				throw new HttpStatusException(code, request.uri());
 			}
 			
-			return Optional.ofNullable(LinkedData.from(HTML.from(response), type))
-					.map(LinkedData::data)
-					.orElseGet(JSON.JSONCollection::empty);
+			LinkedData data = LinkedData.from(HTML.from(response), type);
+			
+			if(data == null) {
+				throw new MissingLinkedDataException(request.uri(), type);
+			}
+			
+			return data.data();
 		}
 	}
 
@@ -83,9 +89,9 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 			Function<JSON.JSONCollection, Stream<T>> mapper) {
 		return switch(collection.type()) {
 			case ARRAY -> Utils.stream(collection.collectionsIterable())
-					.flatMap(mapper)
-					.filter(Objects::nonNull)
-					.collect(Collectors.toSet());
+								.flatMap(mapper)
+								.filter(Objects::nonNull)
+								.collect(Collectors.toSet());
 			case OBJECT -> mapper.apply(collection).filter(Objects::nonNull).collect(Collectors.toSet());
 			default -> null;
 		};
@@ -233,10 +239,6 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 	protected TVSeries hydrate(TVSeries series) throws Exception {
 		JSON.JSONCollection data = linkedData(series.getUri(), "TVSeries");
 		
-		if(data == null) {
-			return null;
-		}
-		
 		series.setTitle(normalizer.normalizeText(data.getString("name")));
 		series.setDescription(normalizer.normalizeHtmlToText(data.getString("description")));
 		series.setImage(imageObject(data.get("image")));
@@ -249,10 +251,6 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 
 	protected Movie hydrate(Movie movie) throws Exception {
 		JSON.JSONCollection data = linkedData(movie.getUri(), "Movie");
-		
-		if(data == null) {
-			return null;
-		}
 		
 		movie.setTitle(normalizer.normalizeText(data.getString("name")));
 		movie.setDescription(normalizer.normalizeHtmlToText(data.getString("description")));
@@ -276,10 +274,6 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 
 	protected Episode hydrate(Episode episode) throws Exception {
 		JSON.JSONCollection data = linkedData(episode.getUri(), "TVEpisode");
-		
-		if(data == null) {
-			return null;
-		}
 		
 		episode.setTitle(data.getString("name"));
 		episode.setDescription(normalizer.normalizeHtmlToText(data.getString("description")));

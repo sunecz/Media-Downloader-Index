@@ -206,6 +206,15 @@ public class TVSeries extends DatabaseDataStorable implements Program {
 	}
 	
 	@Override
+	public void setInaccessibleSince(OffsetDateTime dateTime) {
+		if(dateTime == null) {
+			remove("inaccessibleSince");
+		} else {
+			setSingle("inaccessibleSince", dateTime.toString());
+		}
+	}
+	
+	@Override
 	public void setSource(String source) {
 		setSingle("source", source);
 	}
@@ -274,6 +283,11 @@ public class TVSeries extends DatabaseDataStorable implements Program {
 	@Override
 	public OffsetDateTime getChangedDate() {
 		return Optional.ofNullable(getSingle("changedDate")).map(OffsetDateTime::parse).orElseGet(OffsetDateTime::now);
+	}
+	
+	@Override
+	public OffsetDateTime getInaccessibleSince() {
+		return Optional.ofNullable(getSingle("inaccessibleSince")).map(OffsetDateTime::parse).orElse(null);
 	}
 	
 	@Override
