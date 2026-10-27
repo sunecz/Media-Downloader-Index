@@ -240,7 +240,7 @@ public final class MPD {
 		}
 		
 		public MPDFile apply(URI baseURI, MediaFormat format, SegmentTemplate template,
-                             ContentProtection protection, Map<String, String> attributes) throws Exception {
+		                     ContentProtection protection, Map<String, String> attributes) throws Exception {
 			return (new MPDFileConstructor(baseURI, this, template, protection, attributes)).construct(format);
 		}
 		
@@ -577,7 +577,7 @@ public final class MPD {
 		private Integer bandwidth;
 		
 		private MPDFile(List<MPDSegment> segments, MediaFormat format, MediaResolution resolution, double duration,
-                        ContentProtection protection, Map<String, String> attributes) {
+		                ContentProtection protection, Map<String, String> attributes) {
 			this.segments = Objects.requireNonNull(segments);
 			this.format = Objects.requireNonNull(format);
 			this.resolution = Objects.requireNonNull(resolution);

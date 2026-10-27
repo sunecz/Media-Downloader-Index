@@ -11,11 +11,11 @@ import sune.app.mediadown.index.entity.Types;
 
 @Repository
 public class TVSeasonDao extends BaseDao<TVSeason> {
-
+	
 	public TVSeasonDao(EntityManager em) {
 		super(em);
 	}
-
+	
 	public List<Episode> getEpisodes(TVSeason season) {
 		String query = """
 			PREFIX schema: <%1$s>

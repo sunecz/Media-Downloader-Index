@@ -31,7 +31,7 @@ final class PluginTypeReporter implements TypeReporter {
 	private static String toEntryName(String className) {
 		return className.replace('.', '/') + ".class";
 	}
-
+	
 	private DummyClassLoader createClassLoader() throws MalformedURLException {
 		return new DummyClassLoader(path.toUri().toURL(), getClass().getClassLoader());
 	}
@@ -60,11 +60,11 @@ final class PluginTypeReporter implements TypeReporter {
 	public Class<? extends Annotation>[] annotations() {
 		return annotations;
 	}
-
+	
 	public ClassLoader classLoader() {
 		return classLoader;
 	}
-
+	
 	public Class<? extends PluginInstance> pluginClass() {
 		return pluginClass;
 	}

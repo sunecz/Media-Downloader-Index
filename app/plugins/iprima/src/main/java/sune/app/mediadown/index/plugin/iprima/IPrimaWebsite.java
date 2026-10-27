@@ -62,12 +62,12 @@ public final class IPrimaWebsite implements Website {
 	public String name() {
 		return "iprima";
 	}
-
+	
 	@Override
 	public String title() {
 		return "iPrima";
 	}
-
+	
 	static interface IPrima {
 		
 		void extract(ExtractionScope scope) throws Exception;

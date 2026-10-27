@@ -14,25 +14,25 @@ import sune.app.mediadown.index.util.JavaScript;
 
 @Service
 public class EpisodeService {
-
+	
 	private final EpisodeDao dao;
 	private final EntityManager entityManager;
-
+	
 	public EpisodeService(EpisodeDao dao, EntityManager entityManager) {
 		this.dao = dao;
 		this.entityManager = entityManager;
 	}
-
+	
 	@Transactional(readOnly = true)
 	public List<Episode> getAll() {
 		return dao.findAll(Types.EPISODE);
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Episode getByUri(URI uri) {
 		return dao.findByUri(uri);
 	}
-
+	
 	@Transactional(readOnly = true)
 	protected Episode findByUri(String uri) {
 		String query = """
@@ -48,7 +48,7 @@ public class EpisodeService {
 				.getResultStream()
 				.findFirst().orElse(null);
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Episode getBySlug(String slug) {
 		slug = JavaScript.decodeURIComponent(slug);

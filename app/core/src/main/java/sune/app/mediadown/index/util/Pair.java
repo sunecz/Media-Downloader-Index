@@ -15,7 +15,7 @@ public final class Pair<A, B> {
 		return String.format("Pair<%s, %s>(%s, %s)",
 			Utils.getClass(a).getSimpleName(),
 			Utils.getClass(b).getSimpleName(),
-                a,
-                b);
+				a,
+				b);
 	}
 }

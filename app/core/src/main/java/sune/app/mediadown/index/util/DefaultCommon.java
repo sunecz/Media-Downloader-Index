@@ -19,14 +19,14 @@ import sune.app.mediadown.index.service.TVSeriesService;
 
 @Component("common")
 public final class DefaultCommon implements Common {
-
+	
 	private final TVSeriesService tvSeriesService;
 	private final CountryService countryService;
 	private final PersonService personService;
 	private final LanguageService languageService;
 	private final GenreService genreService;
 	private final TVSeasonService tvSeasonService;
-
+	
 	DefaultCommon(
 		TVSeriesService tvSeriesService,
 		CountryService countryService,
@@ -42,62 +42,62 @@ public final class DefaultCommon implements Common {
 		this.genreService = genreService;
 		this.tvSeasonService = tvSeasonService;
 	}
-
+	
 	@Override
 	public TVSeries getTVSeries(URI uri) {
 		return tvSeriesService.getByUri(uri);
 	}
-
+	
 	@Override
 	public Country getCountry(String name) {
 		return countryService.getOrCreateByName(name);
 	}
-
+	
 	@Override
 	public Person getPerson(String name) {
 		return personService.getOrCreateByName(name);
 	}
-
+	
 	@Override
 	public Language getLanguage(String name) {
 		return languageService.getOrCreateByTitle(name);
 	}
-
+	
 	@Override
 	public Genre getGenre(String name) {
 		return genreService.getOrCreateByTitle(name);
 	}
-
+	
 	@Override
 	public TVSeason getTVSeason(TVSeries series, int number) {
 		return tvSeasonService.getBySeriesOrCreate(series, number);
 	}
-
+	
 	@Override
 	public void update(TVSeries object) {
 		tvSeriesService.update(object);
 	}
-
+	
 	@Override
 	public void update(Country object) {
 		countryService.update(object);
 	}
-
+	
 	@Override
 	public void update(Person object) {
 		personService.update(object);
 	}
-
+	
 	@Override
 	public void update(Language object) {
 		languageService.update(object);
 	}
-
+	
 	@Override
 	public void update(Genre object) {
 		genreService.update(object);
 	}
-
+	
 	@Override
 	public void update(TVSeason object) {
 		tvSeasonService.update(object);

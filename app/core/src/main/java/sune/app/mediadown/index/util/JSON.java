@@ -648,7 +648,7 @@ public final class JSON {
 		ARRAY,
 		OBJECT,
 		UNKNOWN
-    }
+	}
 	
 	public static abstract class JSONNode {
 		

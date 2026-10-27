@@ -14,20 +14,20 @@ import sune.app.mediadown.index.util.CheckedRunnable;
 
 @Component
 public class Extractor implements ExtractionScope {
-
+	
 	private static final Logger logger = LoggerFactory.getLogger(Extractor.class);
-
+	
 	private final Deque<Entry> nodes = new ConcurrentLinkedDeque<>();
 	private final List<ExtractionBatch> batches = new ArrayList<>();
 	private final ExtractionContext context;
 	
 	private int processed;
 	private int failures;
-
+	
 	public Extractor(ExtractionContext context) {
 		this.context = context;
 	}
-
+	
 	protected boolean loop() {
 		for(Entry entry;
 				!Thread.currentThread().isInterrupted()
@@ -37,7 +37,7 @@ public class Extractor implements ExtractionScope {
 		
 		return nodes.isEmpty();
 	}
-
+	
 	protected void extract(Entry entry) {
 		++processed;
 		boolean failed = false;
@@ -54,7 +54,7 @@ public class Extractor implements ExtractionScope {
 			entry.batch().nodeDone(failed);
 		}
 	}
-
+	
 	public ExtractionResult process() {
 		processed = 0;
 		failures = 0;
@@ -77,7 +77,7 @@ public class Extractor implements ExtractionScope {
 		
 		return new ExtractionResult(processed, failures, !completed);
 	}
-
+	
 	public void addNode(ExtractNode node) {
 		addNode(node, null);
 	}
@@ -101,7 +101,7 @@ public class Extractor implements ExtractionScope {
 		++failures;
 		logger.error("", ex);
 	}
-
+	
 	@Override
 	public ExtractionContext context() {
 		return context;

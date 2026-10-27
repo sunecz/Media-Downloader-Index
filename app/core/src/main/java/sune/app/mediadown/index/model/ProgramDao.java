@@ -7,7 +7,7 @@ import sune.app.mediadown.index.entity.Program;
 
 @Repository
 public class ProgramDao extends BaseDao<Program> {
-
+	
 	public ProgramDao(EntityManager em) {
 		super(em);
 	}

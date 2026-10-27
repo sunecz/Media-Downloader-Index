@@ -36,7 +36,7 @@ public final class PluginLoader implements EventBindable<PluginLoaderEvent> {
 		if((exception = reporter.exception()) != null) {
 			throw exception;
 		}
-
+		
 		return new PluginFile(path, reporter.classLoader(), reporter.pluginClass(), reporter.plugin());
 	}
 	

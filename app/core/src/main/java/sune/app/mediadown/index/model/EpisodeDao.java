@@ -7,7 +7,7 @@ import sune.app.mediadown.index.entity.Episode;
 
 @Repository
 public class EpisodeDao extends BaseDao<Episode> {
-
+	
 	public EpisodeDao(EntityManager em) {
 		super(em);
 	}

@@ -11,7 +11,7 @@ import cz.cvut.kbss.jopa.model.EntityManager;
 import sune.app.mediadown.index.util.DBUtils;
 
 public abstract class BaseDao<T> {
-
+	
 	protected final Class<T> clazz;
 	protected final EntityManager em;
 	
@@ -22,7 +22,7 @@ public abstract class BaseDao<T> {
 		this.clazz = clazz;
 		this.em = em;
 	}
-
+	
 	public List<T> findAll(String type) {
 		String query = """
 			SELECT DISTINCT ?x
@@ -33,7 +33,7 @@ public abstract class BaseDao<T> {
 		return em.createNativeQuery(query, clazz)
 					.getResultList();
 	}
-
+	
 	public List<T> findAll(Set<String> types) {
 		String query = """
 			SELECT DISTINCT ?x
@@ -45,16 +45,16 @@ public abstract class BaseDao<T> {
 		return em.createNativeQuery(query, clazz)
 					.getResultList();
 	}
-
+	
 	public T findByUri(URI uri) {
 		return em.find(clazz, uri);
 	}
-
+	
 	public void create(T entity) {
 		Objects.requireNonNull(entity);
 		em.persist(entity);
 	}
-
+	
 	public void update(T entity) {
 		Objects.requireNonNull(entity);
 		em.merge(entity);

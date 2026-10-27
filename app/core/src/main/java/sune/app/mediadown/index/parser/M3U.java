@@ -114,7 +114,7 @@ public final class M3U {
 	public enum M3UFileType {
 		
 		VIDEO, AUDIO, SUBTITLES
-    }
+	}
 	
 	public static final class M3UFile {
 		
@@ -129,7 +129,7 @@ public final class M3U {
 		private MediaProtection protection;
 		
 		private M3UFile(M3UFileType type, URI uri, RemoteFileSegmentsHolder segmentsHolder, double duration,
-                        MediaResolution resolution, String version, M3UKey key, Map<String, String> attributes) {
+		                MediaResolution resolution, String version, M3UKey key, Map<String, String> attributes) {
 			this.type = Objects.requireNonNull(type);
 			this.uri = Objects.requireNonNull(uri);
 			this.segmentsHolder = Objects.requireNonNull(segmentsHolder);

@@ -8,11 +8,11 @@ import sune.app.mediadown.index.entity.Types;
 
 @Repository
 public class LanguageDao extends BaseDao<Language> {
-
+	
 	public LanguageDao(EntityManager em) {
 		super(em);
 	}
-
+	
 	public Language findByTitle(String title) {
 		String query = """
 			PREFIX schema: <%1$s>

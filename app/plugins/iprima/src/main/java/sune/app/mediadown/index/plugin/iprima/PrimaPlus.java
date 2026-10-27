@@ -32,7 +32,7 @@ import sune.app.mediadown.index.sitemap.SitemapUrlIterator;
 import sune.app.mediadown.index.util.Storage;
 
 final class PrimaPlus implements IPrima {
-
+	
 	private static final Logger logger = LoggerFactory.getLogger(PrimaPlus.class);
 	
 	private static final URI URI_SITEMAP_MOVIES = Net.uri("https://www.iprima.cz/sitemap-movie.xml");

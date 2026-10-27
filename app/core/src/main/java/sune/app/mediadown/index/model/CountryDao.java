@@ -8,7 +8,7 @@ import sune.app.mediadown.index.entity.Types;
 
 @Repository
 public class CountryDao extends BaseDao<Country> {
-
+	
 	public CountryDao(EntityManager em) {
 		super(em);
 	}

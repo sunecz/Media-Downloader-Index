@@ -7,7 +7,7 @@ import sune.app.mediadown.index.entity.Video;
 
 @Repository
 public class VideoDao extends BaseDao<Video> {
-
+	
 	public VideoDao(EntityManager em) {
 		super(em);
 	}

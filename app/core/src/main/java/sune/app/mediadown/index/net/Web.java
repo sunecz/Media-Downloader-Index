@@ -44,7 +44,7 @@ public final class Web {
 	
 	private static Duration defaultConnectTimeout = Duration.ofMillis(5000);
 	private static Duration defaultReadTimeout = Duration.ofMillis(20000);
-
+	
 	private static final VarLoader<Client> client = VarLoader.of(Client.OfDefault::new);
 	private static final VarLoader<Map<Proxy, WeakReference<Client>>> proxyClients = VarLoader.of(WeakHashMap::new);
 	private static final VarLoader<CookieManager> cookieManager = VarLoader.of(Web::newCookieManager);
@@ -53,7 +53,7 @@ public final class Web {
 	private static final AtomicInteger clientId = new AtomicInteger();
 	
 	public static final long UNKNOWN_SIZE = -1L;
-
+	
 	static {
 		// See: https://bugs.openjdk.org/browse/JDK-8304701
 		System.setProperty("jdk.httpclient.allowRestrictedHeaders", "connection");
@@ -61,7 +61,7 @@ public final class Web {
 		System.setProperty("jdk.httpclient.keepalive.timeout", "30");
 		System.setProperty("jdk.httpclient.keepalive.timeout.h2", "30");
 	}
-
+	
 	// Forbid anyone to create an instance of this class
 	private Web() {
 	}
@@ -79,19 +79,19 @@ public final class Web {
 					.executor(newExecutor())
 					.version(Version.HTTP_2);
 	}
-
+	
 	private static HttpClient newDefaultHttpClientWithRedirect() {
 		return newHttpClientBuilder().followRedirects(Redirect.NORMAL).build();
 	}
-
+	
 	private static HttpClient newDefaultHttpClientNoRedirect() {
 		return newHttpClientBuilder().followRedirects(Redirect.NEVER).build();
 	}
-
+	
 	private static HttpClient newProxyHttpClientWithRedirect(Proxy proxy) {
 		return newHttpClientBuilder().followRedirects(Redirect.NORMAL).proxy(proxy.selector()).build();
 	}
-
+	
 	private static HttpClient newProxyHttpClientNoRedirect(Proxy proxy) {
 		return newHttpClientBuilder().followRedirects(Redirect.NEVER).proxy(proxy.selector()).build();
 	}
@@ -113,32 +113,32 @@ public final class Web {
 		
 		return timeout;
 	}
-
+	
 	private static final Client clientFor(Request request, boolean recreate) {
 		Proxy proxy;
-
+		
 		if((proxy = request.proxy()) != null) {
 			Map<Proxy, WeakReference<Client>> clients = proxyClients.value();
 			Client client = null;
 			WeakReference<Client> ref = null;
-
+			
 			if(!recreate
 					&& (ref = clients.get(proxy)) != null) {
 				client = ref.get();
 			}
-
+			
 			if(client == null) {
 				client = new Client.OfProxy(proxy);
 				ref = new WeakReference<>(client);
 				clients.put(proxy, ref);
 			}
-
+			
 			return client;
 		}
-
+		
 		return client.value();
 	}
-
+	
 	private static HttpRequest.Builder httpRequestBuilder() {
 		return httpRequestBuilder.value().copy();
 	}
@@ -146,10 +146,10 @@ public final class Web {
 	private static HttpClient httpClientFor(Request request) {
 		HttpClient httpClient = null;
 		boolean recreate = false;
-
+		
 		do {
 			Client client = clientFor(request, recreate);
-
+			
 			switch(request.followRedirects()) {
 				case NORMAL:
 				case ALWAYS:
@@ -160,14 +160,14 @@ public final class Web {
 					httpClient = client.noRedirect();
 					break;
 			}
-
+			
 			if(recreate) {
 				break; // Already tried to recreate once, just fail
 			}
-
+			
 			recreate = true;
 		} while(httpClient == null);
-
+		
 		return httpClient;
 	}
 	
@@ -198,33 +198,33 @@ public final class Web {
 		);
 		Thread.sleep(millis);
 	}
-
+	
 	private static HttpRequest toHttpRequest(Request request) {
 		HttpRequest.Builder builder = request.toHttpRequestBuilder();
 		Version version = request.version();
-
+		
 		if(version == null) {
 			version = Internal.getHttpVersion(request);
-
+			
 			if(version == null) {
 				version = DEFAULT_HTTP_VERSION;
 			}
 		}
-
+		
 		builder.version(version);
-
+		
 		// See: https://bugs.openjdk.org/browse/JDK-8304701
 		if(version == Version.HTTP_1_1) {
 			builder.setHeader("connection", "close");
 		}
-
+		
 		return builder.build();
 	}
 	
 	private static <T, R extends Response> R doRequest(
-            Request request, BiFunction<Request, HttpResponse<T>, R> constructor, BodyHandler<T> handler,
-            int retryInternalAttempt, int retryExternalAttempt
-    ) throws Exception {
+			Request request, BiFunction<Request, HttpResponse<T>, R> constructor, BodyHandler<T> handler,
+			int retryInternalAttempt, int retryExternalAttempt
+	) throws Exception {
 		do {
 			try {
 				R response = constructor.apply(
@@ -233,15 +233,15 @@ public final class Web {
 						.sendAsync(toHttpRequest(request), handler)
 						.get(request.timeout().toNanos(), TimeUnit.NANOSECONDS)
 				);
-
+				
 				Version targetVersion = request.version();
 				Version version = response.version();
-
+				
 				if(version != DEFAULT_HTTP_VERSION
 						|| (targetVersion != null && !targetVersion.equals(version))) {
 					Internal.setHttpVersion(request, version);
 				}
-
+				
 				return response;
 			} catch(ExecutionException ex) {
 				Throwable cause = ex.getCause();
@@ -271,8 +271,8 @@ public final class Web {
 	}
 	
 	private static <T, R extends Response> R doRequest(
-            Request request, BiFunction<Request, HttpResponse<T>, R> constructor, BodyHandler<T> handler
-    ) throws Exception {
+			Request request, BiFunction<Request, HttpResponse<T>, R> constructor, BodyHandler<T> handler
+	) throws Exception {
 		return doRequest(request, constructor, handler, 0, 0);
 	}
 	
@@ -358,31 +358,31 @@ public final class Web {
 			cookieManager.value().getCookieStore().removeAll();
 		}
 	}
-
+	
 	private static final class Internal {
-
+		
 		private static final Map<URI, Version> versions = new WeakHashMap<>();
-
+		
 		// Forbid anyone to create an instance of this class
 		private Internal() {
 		}
-
+		
 		private static URI normalizeForLookup(URI uri) {
 			// Keep only the scheme and domain (possibly user, pass, port), i.e. remove path, query and fragment.
 			return uri.normalize().resolve("/");
 		}
-
+		
 		public static void setHttpVersion(Request request, Version version) {
 			URI normalizedUri = normalizeForLookup(request.uri());
-
+			
 			synchronized(versions) {
 				versions.putIfAbsent(normalizedUri, version);
 			}
 		}
-
+		
 		public static Version getHttpVersion(Request request) {
 			URI normalizedUri = normalizeForLookup(request.uri());
-
+			
 			synchronized(versions) {
 				return versions.get(normalizedUri);
 			}
@@ -406,73 +406,73 @@ public final class Web {
 			return thread;
 		}
 	}
-
+	
 	private static interface Client {
-
+		
 		HttpClient withRedirect();
 		HttpClient noRedirect();
-
+		
 		public static final class OfDefault implements Client {
-
+			
 			private final VarLoader<HttpClient> withRedirect;
 			private final VarLoader<HttpClient> noRedirect;
-
+			
 			private OfDefault() {
 				withRedirect = VarLoader.of(Web::newDefaultHttpClientWithRedirect);
 				noRedirect = VarLoader.of(Web::newDefaultHttpClientNoRedirect);
 			}
-
+			
 			public HttpClient withRedirect() {
 				return withRedirect.value();
 			}
-
+			
 			public HttpClient noRedirect() {
 				return noRedirect.value();
 			}
 		}
-
+		
 		public static final class OfProxy implements Client {
-
+			
 			private final WeakReference<Proxy> refProxy;
 			private final VarLoader<HttpClient> withRedirect;
 			private final VarLoader<HttpClient> noRedirect;
-
+			
 			private OfProxy(Proxy proxy) {
 				refProxy = new WeakReference<>(proxy);
 				withRedirect = VarLoader.of(this::newWithRedirect);
 				noRedirect = VarLoader.of(this::newNoRedirect);
 			}
-
+			
 			private HttpClient newWithRedirect() {
 				Proxy proxy = refProxy.get();
-
+				
 				if(proxy == null) {
 					return null;
 				}
-
+				
 				return Web.newProxyHttpClientWithRedirect(proxy);
 			}
-
+			
 			private HttpClient newNoRedirect() {
 				Proxy proxy = refProxy.get();
-
+				
 				if(proxy == null) {
 					return null;
 				}
-
+				
 				return Web.newProxyHttpClientNoRedirect(proxy);
 			}
-
+			
 			public HttpClient withRedirect() {
 				return withRedirect.value();
 			}
-
+			
 			public HttpClient noRedirect() {
 				return noRedirect.value();
 			}
 		}
 	}
-
+	
 	public static abstract class Response implements AutoCloseable {
 		
 		protected final Request request;
@@ -500,18 +500,18 @@ public final class Web {
 			
 			return identifier.orElse(null);
 		}
-
+		
 		public static class OfVoid extends Response {
-
+			
 			protected OfVoid(Request request, HttpResponse<Void> response) {
 				super(request, response);
 			}
-
+			
 			@Override
 			public void close() throws Exception {
 				// Do nothing
 			}
-
+			
 			@SuppressWarnings("unchecked")
 			public HttpResponse<Void> response() { return (HttpResponse<Void>) response; }
 		}
@@ -623,22 +623,22 @@ public final class Web {
 			}
 			
 			builder.timeout(timeout.plus(defaultConnectTimeout));
-
+			
 			if(proxy != null) {
 				String authorization = proxy.authorization();
-
+				
 				if(authorization != null) {
 					builder.setHeader("Proxy-Authorization", authorization);
 				}
 			}
-
+			
 			return builder;
 		}
 		
 		protected Builder builder() {
 			return Request.Builder.of(this);
 		}
-
+		
 		protected abstract HttpRequest.Builder toHttpRequestBuilder();
 		public abstract HttpRequest toHttpRequest();
 		public abstract Request toHEAD();
@@ -665,12 +665,12 @@ public final class Web {
 			protected GET(Builder builder) {
 				super("GET", builder);
 			}
-
+			
 			@Override
 			protected HttpRequest.Builder toHttpRequestBuilder() {
 				return httpRequestBuilder().GET();
 			}
-
+			
 			@Override
 			public HttpRequest toHttpRequest() {
 				return Web.toHttpRequest(this);
@@ -693,23 +693,23 @@ public final class Web {
 		}
 		
 		protected static class POST extends Request {
-
+			
 			protected final HttpRequest.BodyPublisher body;
 			protected final String contentType;
-
+			
 			protected POST(Builder builder, HttpRequest.BodyPublisher body, String contentType) {
 				super("POST", builder);
 				this.body = Objects.requireNonNull(body);
 				this.contentType = Objects.requireNonNull(contentType);
 			}
-
+			
 			@Override
 			protected HttpRequest.Builder toHttpRequestBuilder() {
 				return httpRequestBuilder()
 							.header("content-type", contentType)
 							.POST(body);
 			}
-
+			
 			@Override
 			public HttpRequest toHttpRequest() {
 				return Web.toHttpRequest(this);
@@ -736,18 +736,18 @@ public final class Web {
 			protected HEAD(Builder builder) {
 				super("HEAD", builder);
 			}
-
+			
 			@Override
 			protected HttpRequest.Builder toHttpRequestBuilder() {
 				return httpRequestBuilder()
 							.method(method(), BodyPublishers.noBody());
 			}
-
+			
 			@Override
 			public HttpRequest toHttpRequest() {
 				return Web.toHttpRequest(this);
 			}
-
+			
 			@Override
 			public Request toHEAD() {
 				return this;
@@ -841,27 +841,27 @@ public final class Web {
 			public Request POST(String body) {
 				return POST(body, DEFAULT_CONTENT_TYPE);
 			}
-
+			
 			public Request POST(byte[] body) {
 				return POST(body, DEFAULT_CONTENT_TYPE);
 			}
-
+			
 			public Request POST(InputStream body) {
 				return POST(body, DEFAULT_CONTENT_TYPE);
 			}
-
+			
 			public Request POST(String body, String contentType) {
 				return POST(BodyPublishers.ofString(body, CHARSET), contentType);
 			}
-
+			
 			public Request POST(byte[] body, String contentType) {
 				return POST(BodyPublishers.ofByteArray(body), contentType);
 			}
-
+			
 			public Request POST(InputStream body, String contentType) {
 				return POST(BodyPublishers.ofInputStream(() -> body), contentType);
 			}
-
+			
 			public Request POST(HttpRequest.BodyPublisher body, String contentType) {
 				return new Request.POST(ensureValues(), body, contentType);
 			}
@@ -1029,63 +1029,63 @@ public final class Web {
 			}
 		}
 	}
-
+	
 	public static final class Proxy {
-
+		
 		private static final VarLoader<Proxy> none = VarLoader.of(Proxy::new);
-
+		
 		private final String scheme;
 		private final InetSocketAddress address;
 		private final ProxySelector selector;
 		private final String authorization;
-
+		
 		private Proxy() {
 			this.scheme = null;
 			this.address = null;
 			this.selector = ProxySelector.of(null);
 			this.authorization = null;
 		}
-
+		
 		private Proxy(String scheme, InetSocketAddress address, ProxySelector selector, String authorization) {
 			this.scheme = Objects.requireNonNull(scheme);
 			this.address = Objects.requireNonNull(address);
 			this.selector = Objects.requireNonNull(selector);
 			this.authorization = authorization;
 		}
-
+		
 		public static Proxy none() {
 			return none.value();
 		}
-
+		
 		public static Proxy of(String scheme, InetSocketAddress address, String authorization) {
 			return new Proxy(scheme, address, ProxySelector.of(address), authorization);
 		}
-
+		
 		public Proxy asBasicAuthorization() {
 			return new Proxy(scheme, address, selector, "Basic " + authorization);
 		}
-
+		
 		public String scheme() {
 			return scheme;
 		}
-
+		
 		public InetSocketAddress address() {
 			return address;
 		}
-
+		
 		public ProxySelector selector() {
 			return selector;
 		}
-
+		
 		public String authorization() {
 			return authorization;
 		}
-
+		
 		@Override
 		public int hashCode() {
 			return Objects.hash(address, authorization);
 		}
-
+		
 		@Override
 		public boolean equals(Object obj) {
 			if(this == obj)

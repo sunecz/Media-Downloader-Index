@@ -27,7 +27,7 @@ public class ApplicationConfiguration {
 	public ApplicationConfiguration(Environment environment) {
 		this.environment = environment;
 	}
-
+	
 	@PostConstruct
 	protected void init() {
 		emf = Persistence.createEntityManagerFactory(

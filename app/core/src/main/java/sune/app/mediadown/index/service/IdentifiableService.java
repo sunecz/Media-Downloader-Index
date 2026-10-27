@@ -15,13 +15,13 @@ import sune.app.mediadown.index.entity.Types;
 
 @Service
 public class IdentifiableService {
-
+	
 	private final EntityManager entityManager;
-
+	
 	public IdentifiableService(EntityManager entityManager) {
 		this.entityManager = entityManager;
 	}
-
+	
 	public String toSchemaType(Identifiable identifiable) {
 		if(identifiable instanceof TVSeries) return Types.TV_SERIES;
 		if(identifiable instanceof Movie) return Types.MOVIE;
@@ -41,7 +41,7 @@ public class IdentifiableService {
 			default -> Object.class;
 		};
 	}
-
+	
 	@Transactional(readOnly = true)
 	public <T> T getByUri(Identifiable identifiable) {
 		@SuppressWarnings("unchecked")

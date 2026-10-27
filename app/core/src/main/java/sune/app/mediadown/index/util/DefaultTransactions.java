@@ -7,9 +7,9 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 @Component("transactions")
 public class DefaultTransactions implements Transactions {
-
+	
 	private final PlatformTransactionManager transactionManager;
-
+	
 	public DefaultTransactions(PlatformTransactionManager transactionManager) {
 		this.transactionManager = transactionManager;
 	}

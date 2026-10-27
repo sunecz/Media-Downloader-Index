@@ -78,7 +78,7 @@ public class SeparatedVideoMediaContainer extends SeparatedMediaContainer implem
 	
 	public static class Builder extends SeparatedMediaContainer.Builder<SeparatedVideoMediaContainer, Builder>
 			implements VideoMediaContainer.Builder<SeparatedVideoMediaContainer, Builder> {
-
+		
 		protected MediaResolution resolution;
 		protected double duration;
 		protected List<String> codecs;

@@ -11,39 +11,39 @@ import cz.cvut.kbss.jopa.model.annotations.OWLDataProperty;
 @Namespace(prefix = "schema", namespace = Types.PREFIX_SCHEMA)
 @OWLClass(iri = "schema:Person")
 public class Person implements Identifiable {
-
+	
 	@Id
 	private URI uri;
-
+	
 	@OWLDataProperty(iri = "schema:name")
 	private String name;
-
+	
 	public void setUri(URI uri) {
 		this.uri = uri;
 	}
-
+	
 	public void setName(String name) {
 		this.name = name;
 	}
-
+	
 	@Override
 	public URI getIdentifier() {
 		return getUri();
 	}
-
+	
 	public URI getUri() {
 		return uri;
 	}
-
+	
 	public String getName() {
 		return name;
 	}
-
+	
 	@Override
 	public int hashCode() {
 		return Objects.hash(name, uri);
 	}
-
+	
 	@Override
 	public boolean equals(Object obj) {
 		if(this == obj) return true;

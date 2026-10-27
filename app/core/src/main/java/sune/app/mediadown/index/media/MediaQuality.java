@@ -453,8 +453,8 @@ public final class MediaQuality implements Comparable<MediaQuality> {
 				return true;
 			if(obj == null)
 				return false;
-            return getClass() == obj.getClass();
-        }
+			return getClass() == obj.getClass();
+		}
 	}
 	
 	public static class VideoQualityValue extends QualityValue {
@@ -495,7 +495,7 @@ public final class MediaQuality implements Comparable<MediaQuality> {
 		public int compareTo(QualityValue qv) {
 			if(this == qv || !(qv instanceof VideoQualityValue other))
 				return 0;
-            return Utils.compare(height, other.height, bandwidth, other.bandwidth);
+			return Utils.compare(height, other.height, bandwidth, other.bandwidth);
 		}
 		
 		@Override
@@ -560,7 +560,7 @@ public final class MediaQuality implements Comparable<MediaQuality> {
 		public int compareTo(QualityValue qv) {
 			if(this == qv || !(qv instanceof AudioQualityValue other))
 				return 0;
-            return Utils.compare(bandwidth, other.bandwidth, sampleRate, other.sampleRate,
+			return Utils.compare(bandwidth, other.bandwidth, sampleRate, other.sampleRate,
 			                     bitRate, other.bitRate);
 		}
 		

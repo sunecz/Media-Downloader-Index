@@ -257,7 +257,7 @@ public final class MediaFormat {
 	public enum MediaFormatType {
 		
 		NONE, INPUT, OUTPUT, BOTH
-    }
+	}
 	
 	public static final class Builder {
 		

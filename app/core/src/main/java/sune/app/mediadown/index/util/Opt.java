@@ -400,9 +400,9 @@ public final class Opt<T> {
 		}
 		
 		private OptCondition<T> merge(
-                Predicate<? super T> condition,
-                BiFunction<Predicate<? super T>, Predicate<? super T>, Predicate<? super T>> merger
-        ) {
+				Predicate<? super T> condition,
+				BiFunction<Predicate<? super T>, Predicate<? super T>, Predicate<? super T>> merger
+		) {
 			final Predicate<? super T> ref = this.condition;
 			this.condition = merger.apply(ref, condition);
 			return this;

@@ -12,18 +12,18 @@ import sune.app.mediadown.index.model.TVSeriesDao;
 
 @Service
 public class TVSeriesService {
-
+	
 	private final TVSeriesDao dao;
-
+	
 	public TVSeriesService(TVSeriesDao dao) {
 		this.dao = dao;
 	}
-
+	
 	@Transactional(readOnly = true)
 	public List<TVSeries> getAll() {
 		return dao.findAll(Types.TV_SERIES);
 	}
-
+	
 	@Transactional(readOnly = true)
 	public TVSeries getByUri(URI uri) {
 		return dao.findByUri(uri);
@@ -33,7 +33,7 @@ public class TVSeriesService {
 	public void create(TVSeries tvSeries) {
 		dao.create(tvSeries);
 	}
-
+	
 	@Transactional
 	public void update(TVSeries object) {
 		dao.update(object);

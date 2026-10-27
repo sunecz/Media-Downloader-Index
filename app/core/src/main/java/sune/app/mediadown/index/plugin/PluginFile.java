@@ -17,7 +17,7 @@ public final class PluginFile {
 		this.plugin = Objects.requireNonNull(plugin);
 		this.classLoader = Objects.requireNonNull(classLoader);
 	}
-
+	
 	void setInstance(PluginInstance instance) {
 		this.instance = instance;
 	}
@@ -29,15 +29,15 @@ public final class PluginFile {
 	public ClassLoader classLoader() {
 		return classLoader;
 	}
-
+	
 	public Class<? extends PluginInstance> pluginClass() {
 		return pluginClass;
 	}
-
+	
 	public Plugin plugin() {
 		return plugin;
 	}
-
+	
 	public PluginInstance instance() {
 		return instance;
 	}

@@ -8,11 +8,11 @@ import sune.app.mediadown.index.entity.Types;
 
 @Repository
 public class GenreDao extends BaseDao<Genre> {
-
+	
 	public GenreDao(EntityManager em) {
 		super(em);
 	}
-
+	
 	public Genre findByTitle(String title) {
 		String query = """
 			PREFIX schema: <%1$s>

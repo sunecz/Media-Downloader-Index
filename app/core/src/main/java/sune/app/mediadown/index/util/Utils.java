@@ -1028,7 +1028,7 @@ public final class Utils {
 	}
 	
 	public static <T> Collection<T> mergeNew(Collection<T> a, Collection<T> b,
-                                             Supplier<Collection<T>> supplier) {
+	                                         Supplier<Collection<T>> supplier) {
 		Collection<T> c = supplier.get();
 		c.addAll(a);
 		c.addAll(b);
@@ -1037,7 +1037,7 @@ public final class Utils {
 	
 	// Source: https://stackoverflow.com/a/23529010
 	public static <A, B, C> Stream<C> zip(Stream<? extends A> a, Stream<? extends B> b,
-                                          BiFunction<? super A, ? super B, ? extends C> zipper) {
+	                                      BiFunction<? super A, ? super B, ? extends C> zipper) {
 		Objects.requireNonNull(zipper);
 		Spliterator<? extends A> aSpliterator = Objects.requireNonNull(a).spliterator();
 		Spliterator<? extends B> bSpliterator = Objects.requireNonNull(b).spliterator();
@@ -1071,12 +1071,12 @@ public final class Utils {
 	}
 	
 	public static <A, B, C> Iterator<? extends C> zipIterator(Stream<? extends A> a, Stream<? extends B> b,
-                                                              BiFunction<? super A, ? super B, ? extends C> zipper) {
+	                                                          BiFunction<? super A, ? super B, ? extends C> zipper) {
 		return zip(a, b, zipper).iterator();
 	}
 	
 	public static <A, B, C> Iterable<? extends C> zipIterable(Stream<? extends A> a, Stream<? extends B> b,
-                                                              BiFunction<? super A, ? super B, ? extends C> zipper) {
+	                                                          BiFunction<? super A, ? super B, ? extends C> zipper) {
 		return iterable(zipIterator(a, b, zipper));
 	}
 	
@@ -1349,7 +1349,7 @@ public final class Utils {
 	}
 	
 	public static <T> boolean equalsNoOrder(List<? extends T> a, List<? extends T> b,
-                                            Function<T, Integer> hashCode, BiFunction<T, T, Boolean> equals) {
+	                                        Function<T, Integer> hashCode, BiFunction<T, T, Boolean> equals) {
 		if(a == b) return true; // Fast-path
 		if(a.size() != b.size()) return false; // Fast-path
 		Set<EqualityWrapper<T>> set = a.stream()
@@ -1602,7 +1602,7 @@ public final class Utils {
 		}
 		
 		public static void throwException(Exception exception,
-                                          Function<Exception, Exception> exceptionMapper) throws Exception {
+		                                  Function<Exception, Exception> exceptionMapper) throws Exception {
 			if(exceptionMapper == null) {
 				return;
 			}
@@ -1614,7 +1614,7 @@ public final class Utils {
 		}
 		
 		public static void throwRuntimeException(Exception exception,
-                                                 Function<Exception, Exception> exceptionMapper) throws RuntimeException {
+		                                         Function<Exception, Exception> exceptionMapper) throws RuntimeException {
 			if(exceptionMapper == null) {
 				return;
 			}
@@ -1829,7 +1829,7 @@ public final class Utils {
 		}
 		
 		private static Integer asInteger(String string, int radix, boolean romanNumerals, int start, int end,
-                                         Integer defaultValue) {
+		                                 Integer defaultValue) {
 			if(string == null) {
 				throw new NullPointerException();
 			}
@@ -2168,7 +2168,7 @@ public final class Utils {
 		}
 		
 		public static Integer asIntegerOrDefault(String string, int radix, boolean romanNumerals,
-                                                 Integer defaultValue) {
+		                                         Integer defaultValue) {
 			return asInteger(string, radix, romanNumerals, 0, string.length(), defaultValue);
 		}
 		
@@ -2177,12 +2177,12 @@ public final class Utils {
 		}
 		
 		public static Integer asIntegerOrDefault(String string, int radix, int start, int end,
-                                                 Integer defaultValue) {
+		                                         Integer defaultValue) {
 			return asInteger(string, radix, true, start, end, defaultValue);
 		}
 		
 		public static Integer asIntegerOrDefault(String string, int radix, boolean romanNumerals, int start,
-                                                 int end, Integer defaultValue) {
+		                                         int end, Integer defaultValue) {
 			return asInteger(string, radix, romanNumerals, start, end, defaultValue);
 		}
 		
@@ -2231,7 +2231,7 @@ public final class Utils {
 		}
 		
 		public static int asIntOrDefault(String string, int radix, boolean romanNumerals, int start, int end,
-                                         int defaultValue) {
+		                                 int defaultValue) {
 			return asInteger(string, radix, romanNumerals, start, end, defaultValue);
 		}
 	}
@@ -2450,7 +2450,7 @@ public final class Utils {
 		}
 		
 		private static void doOperation(StringBuilder input, StringBuilder output, final int len,
-                                        OperationStringBuilder operation) {
+		                                OperationStringBuilder operation) {
 			int end = 0;
 			
 			for(int i = 0, c, n, state = 0, next, start = -1; i < len; i += n, state = next) {
@@ -2600,12 +2600,12 @@ public final class Utils {
 		}
 		
 		public static <T> Consumer<T> consumer(CheckedConsumer<T> consumer,
-                                               Consumer<Exception> exceptionHandler) {
+		                                       Consumer<Exception> exceptionHandler) {
 			return consumer(consumer, Internal.exceptionMapper(exceptionHandler));
 		}
 		
 		public static <T> Consumer<T> consumer(CheckedConsumer<T> consumer,
-                                               Function<Exception, Exception> exceptionMapper) {
+		                                       Function<Exception, Exception> exceptionMapper) {
 			return ((t) -> {
 				try {
 					consumer.accept(t);
@@ -2620,12 +2620,12 @@ public final class Utils {
 		}
 		
 		public static <T> Runnable runnable(CheckedRunnable runnable,
-                                            Consumer<Exception> exceptionHandler) {
+		                                    Consumer<Exception> exceptionHandler) {
 			return runnable(runnable, Internal.exceptionMapper(exceptionHandler));
 		}
 		
 		public static <T> Runnable runnable(CheckedRunnable runnable,
-                                            Function<Exception, Exception> exceptionMapper) {
+		                                    Function<Exception, Exception> exceptionMapper) {
 			return (() -> supplier(runnable, exceptionMapper).get());
 		}
 		
@@ -2634,12 +2634,12 @@ public final class Utils {
 		}
 		
 		public static <T> Supplier<Boolean> supplier(CheckedRunnable runnable,
-                                                     Consumer<Exception> exceptionHandler) {
+		                                             Consumer<Exception> exceptionHandler) {
 			return supplier(runnable, Internal.exceptionMapper(exceptionHandler));
 		}
 		
 		public static <T> Supplier<Boolean> supplier(CheckedRunnable runnable,
-                                                     Function<Exception, Exception> exceptionMapper) {
+		                                             Function<Exception, Exception> exceptionMapper) {
 			return (() -> {
 				try {
 					runnable.run();
@@ -2659,7 +2659,7 @@ public final class Utils {
 		}
 		
 		private static <T> T throwingIgnore(Callable<T> callable, Supplier<T> defaultValueSupplier,
-                                            Function<Exception, Exception> exceptionMapper) throws Exception {
+		                                    Function<Exception, Exception> exceptionMapper) throws Exception {
 			try {
 				return callable.call();
 			} catch(Exception ex) {
@@ -2672,7 +2672,7 @@ public final class Utils {
 		}
 		
 		private static <T> T ignore(Callable<T> callable, Supplier<T> defaultValueSupplier,
-                                    Function<Exception, Exception> exceptionMapper) {
+		                            Function<Exception, Exception> exceptionMapper) {
 			try {
 				return callable.call();
 			} catch(Exception ex) {
@@ -2705,7 +2705,7 @@ public final class Utils {
 		}
 		
 		public static <T> void callVoid(CheckedRunnable runnable,
-                                        Function<Exception, Exception> exceptionMapper) {
+		                                Function<Exception, Exception> exceptionMapper) {
 			Suppress.runnable(runnable, exceptionMapper).run();
 		}
 		
@@ -2718,7 +2718,7 @@ public final class Utils {
 		}
 		
 		public static <T> boolean callAndCheck(CheckedRunnable runnable,
-                                               Function<Exception, Exception> exceptionMapper) {
+		                                       Function<Exception, Exception> exceptionMapper) {
 			return Suppress.supplier(runnable, exceptionMapper).get();
 		}
 		
@@ -2727,12 +2727,12 @@ public final class Utils {
 		}
 		
 		public static <T> T defaultValue(Callable<T> callable, T defaultValue,
-                                         Consumer<Exception> exceptionHandler) {
+		                                 Consumer<Exception> exceptionHandler) {
 			return supplier(callable, () -> defaultValue, exceptionHandler);
 		}
 		
 		public static <T> T defaultValue(Callable<T> callable, T defaultValue,
-                                         Function<Exception, Exception> exceptionMapper) {
+		                                 Function<Exception, Exception> exceptionMapper) {
 			return supplier(callable, () -> defaultValue, exceptionMapper);
 		}
 		
@@ -2741,12 +2741,12 @@ public final class Utils {
 		}
 		
 		public static <T> T supplier(Callable<T> callable, Supplier<T> defaultValueSupplier,
-                                     Consumer<Exception> exceptionHandler) {
+		                             Consumer<Exception> exceptionHandler) {
 			return supplier(callable, defaultValueSupplier, Internal.exceptionMapper(exceptionHandler));
 		}
 		
 		public static <T> T supplier(Callable<T> callable, Supplier<T> defaultValueSupplier,
-                                     Function<Exception, Exception> exceptionMapper) {
+		                             Function<Exception, Exception> exceptionMapper) {
 			return ignore(callable, defaultValueSupplier, exceptionMapper);
 		}
 		
@@ -2757,7 +2757,7 @@ public final class Utils {
 			}
 			
 			private static Function<Exception, Exception> exceptionMapper(
-                    Consumer<Exception> exceptionHandler) {
+					Consumer<Exception> exceptionHandler) {
 				if(exceptionHandler == null) {
 					return null;
 				}
@@ -2774,7 +2774,7 @@ public final class Utils {
 			}
 			
 			private static Function<Exception, Exception> exceptionMapper(
-                    Function<Exception, Exception> exceptionMapper) {
+					Function<Exception, Exception> exceptionMapper) {
 				return ((exception) -> {
 					if(exception instanceof CancellationException
 							|| exception instanceof InterruptedException) {
@@ -2810,7 +2810,7 @@ public final class Utils {
 			}
 			
 			public static <T> void callVoid(CheckedRunnable runnable,
-                                            Function<Exception, Exception> exceptionMapper) throws Exception {
+			                                Function<Exception, Exception> exceptionMapper) throws Exception {
 				Suppress.runnable(runnable, exceptionMapper(exceptionMapper)).run();
 			}
 			
@@ -2824,7 +2824,7 @@ public final class Utils {
 			}
 			
 			public static <T> boolean callAndCheck(CheckedRunnable runnable,
-                                                   Function<Exception, Exception> exceptionMapper) throws Exception {
+			                                       Function<Exception, Exception> exceptionMapper) throws Exception {
 				return Suppress.supplier(runnable, exceptionMapper(exceptionMapper)).get();
 			}
 			
@@ -2833,12 +2833,12 @@ public final class Utils {
 			}
 			
 			public static <T> T defaultValue(Callable<T> callable, T defaultValue,
-                                             Consumer<Exception> exceptionHandler) throws Exception {
+			                                 Consumer<Exception> exceptionHandler) throws Exception {
 				return supplier(callable, () -> defaultValue, exceptionHandler);
 			}
 			
 			public static <T> T defaultValue(Callable<T> callable, T defaultValue,
-                                             Function<Exception, Exception> exceptionMapper) throws Exception {
+			                                 Function<Exception, Exception> exceptionMapper) throws Exception {
 				return supplier(callable, () -> defaultValue, exceptionMapper);
 			}
 			
@@ -2848,12 +2848,12 @@ public final class Utils {
 			}
 			
 			public static <T> T supplier(Callable<T> callable, Supplier<T> defaultValueSupplier,
-                                         Consumer<Exception> exceptionHandler) throws Exception {
+			                             Consumer<Exception> exceptionHandler) throws Exception {
 				return supplier(callable, defaultValueSupplier, exceptionMapper(exceptionHandler));
 			}
 			
 			public static <T> T supplier(Callable<T> callable, Supplier<T> defaultValueSupplier,
-                                         Function<Exception, Exception> exceptionMapper) throws Exception {
+			                             Function<Exception, Exception> exceptionMapper) throws Exception {
 				return throwingIgnore(callable, defaultValueSupplier, exceptionMapper(exceptionMapper));
 			}
 		}

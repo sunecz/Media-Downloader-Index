@@ -14,40 +14,40 @@ import java.util.List;
 
 @Service
 public class PersonService {
-
+	
 	private final PersonDao dao;
 	private final Normalizer normalizer;
 	private final EntityManager entityManager;
-
+	
 	public PersonService(PersonDao dao, Normalizer normalizer, EntityManager entityManager) {
 		this.dao = dao;
 		this.normalizer = normalizer;
 		this.entityManager = entityManager;
 	}
-
+	
 	private URI uri(String name) {
 		return Types.mdiUri("people/" + normalizer.normalizeUriComponent(name));
 	}
-
+	
 	@Transactional(readOnly = true)
 	public List<Person> getAll() {
 		return dao.findAll(Types.PERSON);
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Person getByUri(URI uri) {
 		return dao.findByUri(uri);
 	}
-
+	
 	@Transactional
 	public Person getOrCreateByName(String name) {
 		URI uri = uri(normalizer.normalizePersonName(name));
-
+		
 		Person person;
 		if((person = dao.findByUri(uri)) != null) {
 			return person;
 		}
-
+		
 		person = new Person();
 		person.setUri(uri);
 		person.setName(normalizer.normalizeText(name));
@@ -55,7 +55,7 @@ public class PersonService {
 		entityManager.persist(person);
 		return person;
 	}
-
+	
 	@Transactional
 	public void update(Person object) {
 		dao.update(object);

@@ -16,20 +16,20 @@ import sune.app.mediadown.index.normalization.Normalizer;
 
 @Service
 public class TVSeasonService {
-
+	
 	private final TVSeasonDao dao;
 	private final Normalizer normalizer;
 	private final EntityManager entityManager;
-
+	
 	public TVSeasonService(TVSeasonDao dao, Normalizer normalizer, EntityManager entityManager) {
 		this.dao = dao;
 		this.normalizer = normalizer;
 		this.entityManager = entityManager;
 	}
-
+	
 	private URI uri(TVSeries series, int number) {
 		URI identifier = series.getUri();
-
+		
 		return Types.mdiUri(String.format(
 			"%s/%s/%d",
 			"seasons",
@@ -39,21 +39,21 @@ public class TVSeasonService {
 			number
 		));
 	}
-
+	
 	@Transactional(readOnly = true)
 	public TVSeason getByUri(URI uri) {
 		return dao.findByUri(uri);
 	}
-
+	
 	@Transactional
 	public TVSeason getBySeriesOrCreate(TVSeries series, int number) {
 		URI uri = uri(series, number);
-
+		
 		TVSeason season;
 		if((season = dao.findByUri(uri)) != null) {
 			return season;
 		}
-
+		
 		season = new TVSeason();
 		season.setUri(uri);
 		season.setNumber(number);
@@ -62,7 +62,7 @@ public class TVSeasonService {
 		entityManager.persist(season);
 		return season;
 	}
-
+	
 	@Transactional
 	public void update(TVSeason object) {
 		dao.update(object);

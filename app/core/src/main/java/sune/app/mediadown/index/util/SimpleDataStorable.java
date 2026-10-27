@@ -3,7 +3,7 @@ package sune.app.mediadown.index.util;
 import java.util.*;
 
 public class SimpleDataStorable {
-
+	
 	private static final Map<String, Object> EMPTY_DATA = new TreeMap<>(Comparator.naturalOrder());
 	
 	protected Map<String, Object> data;

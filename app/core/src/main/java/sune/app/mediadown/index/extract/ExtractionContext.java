@@ -36,14 +36,14 @@ import sune.app.mediadown.index.util.Transactions;
 
 @Component
 public class ExtractionContext {
-
+	
 	private final Environment environment;
 	private final EntityManager entityManager;
 	private final Transactions transactions;
-
+	
 	// Real dataset changes only, refreshing the sync timestamp is not one
 	private final AtomicInteger changeCount = new AtomicInteger();
-
+	
 	public ExtractionContext(
 		Environment environment,
 		EntityManager entityManager,
@@ -57,11 +57,11 @@ public class ExtractionContext {
 	public boolean canProcessEntity(Changeable entity) {
 		return entity.isActive();
 	}
-
+	
 	public boolean isChanged(Object entity, Object existing) {
 		return !Objects.equals(entity, existing);
 	}
-
+	
 	private <T extends Identifiable> void load(
 		EntityManager em,
 		AbstractUnitOfWork uow,
@@ -105,7 +105,7 @@ public class ExtractionContext {
 	private <T> T find(Class<T> clazz, URI identifier) {
 		return entityManager.find(clazz, identifier);
 	}
-
+	
 	private <T> T mergeAndDetach(T object) {
 		T merged = entityManager.merge(object);
 		
@@ -119,7 +119,7 @@ public class ExtractionContext {
 	public void detach(Object entity) {
 		entityManager.detach(entity);
 	}
-
+	
 	public Identifiable update(Identifiable object) {
 		Identifiable existing;
 		if((existing = find(object.getClass(), object.getIdentifier())) != null) {
@@ -142,14 +142,14 @@ public class ExtractionContext {
 		
 		return object;
 	}
-
+	
 	public Entity update(Entity entity) {
 		OffsetDateTime now = OffsetDateTime.now();
 		Entity existing;
 		if((existing = find(entity.getClass(), entity.getIdentifier())) != null) {
 			// Load the object fields so that all are actually set when calculating changes
 			load(entity);
-
+			
 			// Activity is not part of equals
 			if(entity == existing || isChanged(entity, existing)
 					|| entity.isActive() != existing.isActive()) {
@@ -163,7 +163,7 @@ public class ExtractionContext {
 				existing.setChangedDate(now);
 				existing.setInaccessibleSince(null);
 				entity = entityManager.merge(existing);
-
+				
 				if(wasInaccessible) {
 					changeCount.incrementAndGet();
 				}
@@ -172,59 +172,59 @@ public class ExtractionContext {
 			entity.setChangedDate(now);
 			entityManager.persist(entity);
 			changeCount.incrementAndGet();
-
+			
 			// Load the object fields so that all are actually set when calculating changes
 			load(entity);
 		}
 		
 		return entity;
 	}
-
+	
 	public Identifiable doUpdate(Identifiable entity) throws Exception {
 		return doTransaction(() -> update(entity));
 	}
-
+	
 	public Entity doUpdate(Entity entity) throws Exception {
 		return doTransaction(() -> update(entity));
 	}
-
+	
 	public <T> T doTransaction(CheckedSupplier<T> action) throws Exception {
 		return transactions.doTransaction(action);
 	}
-
+	
 	public void doTransaction(CheckedRunnable action) throws Exception {
 		transactions.doTransaction(action);
 	}
-
+	
 	public void markInaccessible(Class<? extends Entity> clazz, URI identifier) throws Exception {
 		doTransaction(() -> {
 			Entity existing = find(clazz, identifier);
-
+			
 			if(existing == null || existing.getInaccessibleSince() != null) {
 				return;
 			}
-
+			
 			existing.setInaccessibleSince(OffsetDateTime.now());
 			entityManager.merge(existing);
 			changeCount.incrementAndGet();
 		});
 	}
-
+	
 	public void deactivate(Class<? extends Entity> clazz, URI identifier) throws Exception {
 		doTransaction(() -> {
 			Entity existing = find(clazz, identifier);
-
+			
 			if(existing == null || !existing.isActive()) {
 				return;
 			}
-
+			
 			existing.setIsActive(false);
 			existing.setChangedDate(OffsetDateTime.now());
 			entityManager.merge(existing);
 			changeCount.incrementAndGet();
 		});
 	}
-
+	
 	public Map<URI, ProgramState> programStates(String typeIri, String source) {
 		String prefix = Types.PREFIX_MDI + "properties/";
 		String query = """
@@ -236,38 +236,38 @@ public class ExtractionContext {
 			OPTIONAL { ?uri <%2$sactive> ?active }
 		}
 		""".formatted(typeIri, prefix, source.replace("\\", "\\\\").replace("\"", "\\\""));
-
+		
 		Map<URI, ProgramState> states = new HashMap<>();
-
+		
 		try(QueryExecution execution = QueryExecution.service(
 				String.format("%s/sparql", environment.getProperty("APP_DB_URI"))
 			).query(query).build()) {
 			var results = execution.execSelect();
-
+			
 			while(results.hasNext()) {
 				QuerySolution row = results.next();
-
+				
 				OffsetDateTime updated = row.contains("updated")
 					? OffsetDateTime.parse(row.getLiteral("updated").getLexicalForm())
 					: null;
 				boolean active = !row.contains("active")
 					|| Boolean.parseBoolean(row.getLiteral("active").getLexicalForm());
-
+				
 				states.put(URI.create(row.getResource("uri").getURI()), new ProgramState(updated, active));
 			}
 		}
-
+		
 		return states;
 	}
-
+	
 	public int changeCount() {
 		return changeCount.get();
 	}
-
+	
 	public void resetChangeCount() {
 		changeCount.set(0);
 	}
-
+	
 	public void runUpdateQuery(String query) {
 		UpdateExecution execution = UpdateExecutionFactory.createRemote(
 			UpdateFactory.create(query),
@@ -276,7 +276,7 @@ public class ExtractionContext {
 		
 		execution.execute();
 	}
-
+	
 	public EntityManager entityManager() {
 		return entityManager;
 	}

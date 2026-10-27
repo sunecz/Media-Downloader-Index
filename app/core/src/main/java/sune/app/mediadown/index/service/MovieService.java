@@ -23,7 +23,7 @@ public class MovieService {
 	public List<Movie> getAll() {
 		return dao.findAll(Types.MOVIE);
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Movie getByUri(URI uri) {
 		return dao.findByUri(uri);

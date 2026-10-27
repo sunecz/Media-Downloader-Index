@@ -8,11 +8,11 @@ import sune.app.mediadown.index.entity.Types;
 
 @Repository
 public class PersonDao extends BaseDao<Person> {
-
+	
 	public PersonDao(EntityManager em) {
 		super(em);
 	}
-
+	
 	public Person findByName(String name) {
 		String query = """
 			PREFIX schema: <%1$s>

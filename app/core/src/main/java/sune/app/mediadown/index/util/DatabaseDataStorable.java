@@ -11,17 +11,17 @@ import java.util.*;
 @Namespace(prefix = "mdi", namespace = Types.PREFIX_MDI)
 @OWLClass(iri = "mdi:DataStorable")
 public abstract class DatabaseDataStorable {
-
+	
 	private static final String PREFIX = Types.PREFIX_MDI + "properties/";
 	private static final Map<String, Set<String>> EMPTY_DATA = new TreeMap<>(Comparator.naturalOrder());
-
+	
 	@Properties
 	protected Map<String, Set<String>> data;
-
+	
 	public DatabaseDataStorable() {
 		data = EMPTY_DATA;
 	}
-
+	
 	public DatabaseDataStorable(Map<String, Set<String>> values) {
 		// Only initialize the data field if really needed
 		if(values != null && !values.isEmpty()) {
@@ -55,7 +55,7 @@ public abstract class DatabaseDataStorable {
 	public void setSingle(String name, String value) {
 		set(name, Set.of(value));
 	}
-
+	
 	public void set(String name, Set<String> values) {
 		ensureOwnData().put(PREFIX + name, values);
 	}
@@ -74,18 +74,18 @@ public abstract class DatabaseDataStorable {
 					? value
 					: defaultValue;
 	}
-
+	
 	public String getSingle(String name) {
 		if(isEmptyData()) {
 			return null;
 		}
-
+		
 		Set<String> value;
 		return (value = data.get(PREFIX + name)) == null || value.isEmpty()
 					? null
 					: value.iterator().next();
 	}
-
+	
 	public String getSingle(String name, String defaultValue) {
 		String value;
 		return (value = getSingle(name)) != null

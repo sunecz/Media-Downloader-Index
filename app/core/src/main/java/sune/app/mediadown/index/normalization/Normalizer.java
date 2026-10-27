@@ -1,7 +1,7 @@
 package sune.app.mediadown.index.normalization;
 
 public interface Normalizer {
-
+	
 	String normalizeUriComponent(String component);
 	String normalizeText(String text);
 	String normalizeHtmlToText(String html);

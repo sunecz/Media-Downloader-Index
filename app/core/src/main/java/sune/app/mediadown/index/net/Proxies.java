@@ -4,11 +4,11 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 
 public final class Proxies {
-
+	
 	public static final Web.Proxy NONE = Web.Proxy.none();
 	public static final Web.Proxy CZ;
 	public static final Web.Proxy SK;
-
+	
 	static {
 		CZ = fromString(System.getenv("APP_PROXY_CZ"), "http://localhost:8001");
 		SK = fromString(System.getenv("APP_PROXY_SK"), "http://localhost:8002");

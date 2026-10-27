@@ -22,17 +22,17 @@ import sune.app.mediadown.index.util.JavaScript;
 
 @Service
 public class ProgramService {
-
+	
 	private final EntityManager entityManager;
-
+	
 	public ProgramService(EntityManager entityManager) {
 		this.entityManager = entityManager;
 	}
-
+	
 	protected <T> T get(Class<T> clazz, URI uri) {
 		return entityManager.getReference(clazz, uri);
 	}
-
+	
 	private Program mapToProgram(Object v) {
 		Object[] args = (Object[]) v;
 		URI uri = (URI) args[0];
@@ -43,7 +43,7 @@ public class ProgramService {
 			default -> null;
 		};
 	}
-
+	
 	@Transactional(readOnly = true)
 	public List<Program> getAll() {
 		String query = """
@@ -58,7 +58,7 @@ public class ProgramService {
 		var stream = ((Stream<Object>) entityManager.createNativeQuery(query).getResultStream());
 		return stream.map(this::mapToProgram).toList();
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Set<URI> getAllUris() {
 		String query = """
@@ -72,7 +72,7 @@ public class ProgramService {
 		return entityManager.createNativeQuery(query, URI.class).getResultStream()
 					.collect(Collectors.toSet());
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Set<URI> findAliases(TVSeries series) {
 		String query = """
@@ -108,7 +108,7 @@ public class ProgramService {
 					.getResultStream()
 					.collect(Collectors.toSet());
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Set<URI> findAliases(Movie movie) {
 		String query = """
@@ -141,29 +141,29 @@ public class ProgramService {
 					.getResultStream()
 					.collect(Collectors.toSet());
 	}
-
+	
 	@Transactional(readOnly = true)
 	public List<Integer> getAllYears() {
 		class YearsMapper {
-
+			
 			static OffsetDateTime parseDate(Object value) {
 				if(value instanceof String string) {
 					return OffsetDateTime.parse(string);
 				}
-
+				
 				return null;
 			}
-
+			
 			static void mapMulti(Object value, Consumer<Integer> consumer) {
 				Object[] array = (Object[]) value;
 				OffsetDateTime datePublished = parseDate((String) array[1]);
 				OffsetDateTime startDate = parseDate((String) array[2]);
 				OffsetDateTime endDate = parseDate((String) array[3]);
-
+				
 				if(datePublished != null) {
 					consumer.accept(datePublished.getYear());
 				}
-
+				
 				if(startDate != null && endDate != null) {
 					IntStream.rangeClosed(startDate.getYear(), endDate.getYear()).boxed().forEachOrdered(consumer::accept);
 				}
@@ -189,7 +189,7 @@ public class ProgramService {
 					.distinct().sorted()
 					.collect(Collectors.toList());
 	}
-
+	
 	@Transactional(readOnly = true)
 	protected <T> T findByUri(Class<T> clazz, String type, String uri) {
 		String query = """
@@ -205,18 +205,18 @@ public class ProgramService {
 					.getResultStream()
 					.findFirst().orElse(null);
 	}
-
+	
 	public Program getBySlug(String slug) {
 		slug = JavaScript.decodeURIComponent(slug);
 		int index = slug.indexOf('/');
-
+		
 		if(index < 0) {
 			return null;
 		}
-
+		
 		String type = slug.substring(0, index);
 		String path = slug.substring(index + 1);
-
+		
 		return switch(type) {
 			case "tv-series" -> findByUri(TVSeries.class, Types.TV_SERIES, path);
 			case "movie" -> findByUri(Movie.class, Types.MOVIE, path);

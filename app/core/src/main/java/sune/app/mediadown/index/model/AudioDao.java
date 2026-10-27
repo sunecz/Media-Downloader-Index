@@ -7,7 +7,7 @@ import sune.app.mediadown.index.entity.Audio;
 
 @Repository
 public class AudioDao extends BaseDao<Audio> {
-
+	
 	public AudioDao(EntityManager em) {
 		super(em);
 	}

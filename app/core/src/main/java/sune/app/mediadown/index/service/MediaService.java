@@ -21,10 +21,10 @@ import sune.app.mediadown.index.util.DatabaseDataStorable;
 
 @Service
 public class MediaService {
-
+	
 	private final VideoService videoService;
 	private final AudioService audioService;
-
+	
 	public MediaService(
 		VideoService videoService,
 		AudioService audioService
@@ -32,10 +32,10 @@ public class MediaService {
 		this.videoService = videoService;
 		this.audioService = audioService;
 	}
-
+	
 	private static String mediaQualityName(MediaQuality quality) {
 		MediaQuality.QualityValue qualityValue = quality.value();
-
+		
 		if(qualityValue instanceof MediaQuality.VideoQualityValue videoQualityValue) {
 			int bandwidth = videoQualityValue.bandwidth();
 			return MediaQuality.removeNameSuffix(quality.name()) + (bandwidth > 0 ? "-" + bandwidth : "");
@@ -52,10 +52,10 @@ public class MediaService {
 			return MediaQuality.removeNameSuffix(quality.name());
 		}
 	}
-
+	
 	public static URI mediaUri(Normalizer normalizer, String type, Website website, HasMedia owner, Media media) {
 		URI identifier = owner.getIdentifier();
-
+		
 		return Types.mdiUri(String.format(
 			"%s/%s/%s/%s",
 			type, website.name(),
@@ -67,7 +67,7 @@ public class MediaService {
 			)
 		));
 	}
-
+	
 	public static void hydrate(DatabaseDataStorable storable, MediaMetadata metadata) {
 		if(metadata.isProtected()) {
 			storable.set(
@@ -78,18 +78,18 @@ public class MediaService {
 			);
 		}
 	}
-
+	
 	public Video toVideo(Website website, Media media, HasMedia mediaOwner) {
 		VideoMedia video = Media.findOfType(media, MediaType.VIDEO);
 		AudioMedia audio = Media.findOfType(media, MediaType.AUDIO);
-
+		
 		Video videoResult = videoService.getOrCreate(website, mediaOwner, video);
-
+		
 		if(audio != null) {
 			Audio audioResult = audioService.getOrCreate(website, mediaOwner, audio);
 			videoResult.setAudio(audioResult);
 		}
-
+		
 		return videoResult;
 	}
 }

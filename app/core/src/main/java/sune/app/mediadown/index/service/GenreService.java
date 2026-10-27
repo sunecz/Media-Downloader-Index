@@ -14,40 +14,40 @@ import java.util.List;
 
 @Service
 public class GenreService {
-
+	
 	private final GenreDao dao;
 	private final Normalizer normalizer;
 	private final EntityManager entityManager;
-
+	
 	public GenreService(GenreDao dao, Normalizer normalizer, EntityManager entityManager) {
 		this.dao = dao;
 		this.normalizer = normalizer;
 		this.entityManager = entityManager;
 	}
-
+	
 	private URI uri(String name) {
 		return Types.mdiUri("genres/" + normalizer.normalizeUriComponent(name));
 	}
-
+	
 	@Transactional(readOnly = true)
 	public List<Genre> getAll() {
 		return dao.findAll(Types.GENRE);
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Genre getByUri(URI uri) {
 		return dao.findByUri(uri);
 	}
-
+	
 	@Transactional
 	public Genre getOrCreateByTitle(String title) {
 		URI uri = uri(normalizer.normalizeGenreName(title));
-
+		
 		Genre genre;
 		if((genre = dao.findByUri(uri)) != null) {
 			return genre;
 		}
-
+		
 		genre = new Genre();
 		genre.setUri(uri);
 		genre.setTitle(normalizer.normalizeText(title));
@@ -55,7 +55,7 @@ public class GenreService {
 		entityManager.persist(genre);
 		return genre;
 	}
-
+	
 	@Transactional
 	public void update(Genre object) {
 		dao.update(object);

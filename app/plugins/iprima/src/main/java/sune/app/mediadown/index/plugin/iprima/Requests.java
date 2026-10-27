@@ -10,12 +10,12 @@ import sune.app.mediadown.index.net.Web;
  * specify a Proxy that the Website requires.
  */
 public final class Requests {
-
+	
 	private static final Web.Proxy PROXY = Proxies.CZ;
-
+	
 	private Requests() {
 	}
-
+	
 	public static Web.Request.Builder of(URI uri) {
 		return Web.Request.of(uri).proxy(PROXY);
 	}

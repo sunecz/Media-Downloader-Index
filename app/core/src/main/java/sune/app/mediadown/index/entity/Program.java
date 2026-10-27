@@ -17,7 +17,7 @@ public interface Program extends Entity, Sourceable {
 	void removeDirector(Person person);
 	void addGenre(Genre genre);
 	void removeGenre(Genre genre);
-
+	
 	URI getUri();
 	String getTitle();
 	String getDescription();
@@ -26,7 +26,7 @@ public interface Program extends Entity, Sourceable {
 	Set<Person> getActors();
 	Set<Person> getDirectors();
 	Set<Genre> getGenres();
-
+	
 	@Override
 	default URI getIdentifier() {
 		return getUri();

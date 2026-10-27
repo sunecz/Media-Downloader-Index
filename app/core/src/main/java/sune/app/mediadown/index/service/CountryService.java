@@ -14,40 +14,40 @@ import sune.app.mediadown.index.normalization.Normalizer;
 
 @Service
 public class CountryService {
-
+	
 	private final CountryDao dao;
 	private final Normalizer normalizer;
 	private final EntityManager entityManager;
-
+	
 	public CountryService(CountryDao dao, Normalizer normalizer, EntityManager entityManager) {
 		this.dao = dao;
 		this.normalizer = normalizer;
 		this.entityManager = entityManager;
 	}
-
+	
 	private URI uri(String name) {
 		return Types.mdiUri("countries/" + normalizer.normalizeUriComponent(name));
 	}
-
+	
 	@Transactional(readOnly = true)
 	public List<Country> getAll() {
 		return dao.findAll(Types.COUNTRY);
 	}
-
+	
 	@Transactional(readOnly = true)
 	public Country getByUri(URI uri) {
 		return dao.findByUri(uri);
 	}
-
+	
 	@Transactional
 	public Country getOrCreateByName(String name) {
 		URI uri = uri(normalizer.normalizeCountryName(name));
-
+		
 		Country country;
 		if((country = dao.findByUri(uri)) != null) {
 			return country;
 		}
-
+		
 		country = new Country();
 		country.setUri(uri);
 		country.setTitle(normalizer.normalizeText(name));
@@ -55,7 +55,7 @@ public class CountryService {
 		entityManager.persist(country);
 		return country;
 	}
-
+	
 	@Transactional
 	public void update(Country object) {
 		dao.update(object);

@@ -48,7 +48,7 @@ public final class MediaUtils {
 	}
 	
 	public static List<Media.Builder<?, ?>> createMediaBuilders(MediaSource source, URI uri, URI sourceURI,
-                                                                String title, MediaLanguage language, MediaMetadata data) throws Exception {
+	                                                            String title, MediaLanguage language, MediaMetadata data) throws Exception {
 		Parser parser = new Parser();
 		parser.format(MediaFormat.M3U8, new SimpleM3U8FormatParser(source, title, language));
 		parser.format(MediaFormat.DASH, new SimpleDASHFormatParser(source, title, language));
@@ -57,7 +57,7 @@ public final class MediaUtils {
 	}
 	
 	public static List<Media> createMedia(MediaSource source, URI uri, URI sourceURI, String title,
-                                          MediaLanguage language, MediaMetadata data) throws Exception {
+	                                      MediaLanguage language, MediaMetadata data) throws Exception {
 		return createMediaBuilders(source, uri, sourceURI, title, language, data).stream()
 					.map(Media.Builder::build)
 					.collect(Collectors.toList());
@@ -68,7 +68,7 @@ public final class MediaUtils {
 	}
 	
 	public static String mediaTitle(String programName, int numSeason, int numEpisode, String episodeName,
-                                    boolean splitSeasonAndEpisode) {
+	                                boolean splitSeasonAndEpisode) {
 		String strNumSeason  = numSeason  >= 0 ? String.format("%02d", numSeason)  : null;
 		String strNumEpisode = numEpisode >= 0 ? String.format("%02d", numEpisode) : null;
 		return mediaTitle(programName, strNumSeason, strNumEpisode, episodeName, splitSeasonAndEpisode);
@@ -79,12 +79,12 @@ public final class MediaUtils {
 	}
 	
 	public static String mediaTitle(String programName, String numSeason, String numEpisode, String episodeName,
-                                    boolean splitSeasonAndEpisode) {
+	                                boolean splitSeasonAndEpisode) {
 		return mediaTitle(programName, numSeason, numEpisode, episodeName, splitSeasonAndEpisode, true, true);
 	}
 	
 	public static String mediaTitle(String programName, String numSeason, String numEpisode, String episodeName,
-                                    boolean splitSeasonAndEpisode, boolean canConvertSeason, boolean canConvertEpisode) {
+	                                boolean splitSeasonAndEpisode, boolean canConvertSeason, boolean canConvertEpisode) {
 		return programName + " - S" + numSeason + "E" + numEpisode + " - " + episodeName; 
 	}
 	
@@ -106,9 +106,9 @@ public final class MediaUtils {
 	}
 	
 	public static Stream<Media> streamFilter(
-            Media media, Function<MediaContainer, MediaAccessor> accessorMapper,
-            OptCondition<Media> condition
-    ) {
+			Media media, Function<MediaContainer, MediaAccessor> accessorMapper,
+			OptCondition<Media> condition
+	) {
 		Objects.requireNonNull(accessorMapper);
 		Objects.requireNonNull(condition);
 		return Opt.of(media)
@@ -134,9 +134,9 @@ public final class MediaUtils {
 	}
 	
 	public static List<Media> filter(
-            Media media, Function<MediaContainer, MediaAccessor> accessorMapper,
-            OptCondition<Media> condition
-    ) {
+			Media media, Function<MediaContainer, MediaAccessor> accessorMapper,
+			OptCondition<Media> condition
+	) {
 		return streamFilter(media, accessorMapper, condition).collect(Collectors.toList());
 	}
 	
@@ -547,7 +547,7 @@ public final class MediaUtils {
 		}
 		
 		private List<Media.Builder<?, ?>> parseFormat(URI uri, MediaFormat format, Request request,
-                                                      URI sourceURI, Map<String, Object> data, long size) throws Exception {
+		                                              URI sourceURI, Map<String, Object> data, long size) throws Exception {
 			Ref.Mutable<Exception> ex = new Ref.Mutable<>();
 			Exception exception;
 			List<Media.Builder<?, ?>> media = Opt.of(parsers.get(format)).ifTrue(Objects::nonNull)

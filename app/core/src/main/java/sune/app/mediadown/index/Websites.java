@@ -42,11 +42,11 @@ public final class Websites {
 	public static void register(String name, Class<? extends Website> clazz) {
 		instance.doRegister(name, clazz);
 	}
-
+	
 	public static String getName(Class<? extends Website> clazz) {
 		return instance.doGetName(clazz);
 	}
-
+	
 	public static List<Website> all() {
 		return instance.doGetAll();
 	}
