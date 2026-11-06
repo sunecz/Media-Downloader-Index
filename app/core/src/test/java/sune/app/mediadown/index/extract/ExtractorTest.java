@@ -16,7 +16,7 @@ import sune.app.mediadown.index.util.CheckedRunnable;
 class ExtractorTest {
 	
 	private static Extractor extractor() {
-		return new Extractor(new ExtractionContext(null, null, null));
+		return new Extractor(new ExtractionContext(null, null));
 	}
 	
 	private static ProgramExtractNode node(CheckedRunnable action) {

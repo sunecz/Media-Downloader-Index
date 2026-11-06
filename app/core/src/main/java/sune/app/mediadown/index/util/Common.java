@@ -1,22 +1,20 @@
 package sune.app.mediadown.index.util;
 
-import java.net.URI;
-
-import sune.app.mediadown.index.entity.*;
+import sune.app.mediadown.index.entity.Country;
+import sune.app.mediadown.index.entity.Genre;
+import sune.app.mediadown.index.entity.Person;
 
 public interface Common {
 	
-	TVSeries getTVSeries(URI uri);
-	Country getCountry(String name);
-	Person getPerson(String name);
-	Language getLanguage(String name);
-	Genre getGenre(String name);
-	TVSeason getTVSeason(TVSeries series, int number);
+	Country getCountryByName(String name);
+	Country getCountryByCode(String code);
 	
-	void update(TVSeries object);
-	void update(Country object);
-	void update(Person object);
-	void update(Language object);
-	void update(Genre object);
-	void update(TVSeason object);
+	/**
+	 * @param identifier The source's own identifier of the person, e.g. a URL, or {@code null}
+	 *                   if not available.
+	 * @param name       Name of the person, identifies the person if there is no identifier.
+	 */
+	Person getPerson(String identifier, String name);
+	
+	Genre getGenre(String name);
 }

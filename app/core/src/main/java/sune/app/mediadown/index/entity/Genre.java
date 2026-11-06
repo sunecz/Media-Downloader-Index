@@ -1,65 +1,51 @@
 package sune.app.mediadown.index.entity;
 
-import java.net.URI;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
-import cz.cvut.kbss.jopa.model.annotations.Id;
-import cz.cvut.kbss.jopa.model.annotations.Namespace;
-import cz.cvut.kbss.jopa.model.annotations.OWLClass;
-import cz.cvut.kbss.jopa.model.annotations.OWLDataProperty;
-
-// Note: There is no Genre type on schema.org
-@Namespace(prefix = "mdi", namespace = Types.PREFIX_MDI)
-@OWLClass(iri = "mdi:Genre")
-public class Genre implements Identifiable {
+/** Genre identified by its normalized slug. Equality is defined by the slug only. */
+public final class Genre {
 	
-	@Id
-	private URI uri;
+	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 	
-	@OWLDataProperty(iri = "mdi:slug")
-	private String name;
+	private final String slug;
+	private final String title;
 	
-	@OWLDataProperty(iri = "mdi:name")
-	private String title;
-	
-	public void setUri(URI uri) {
-		this.uri = uri;
+	public Genre(String slug, String title) {
+		this.slug = Objects.requireNonNull(slug);
+		this.title = Objects.requireNonNull(title);
 	}
 	
-	public void setName(String name) {
-		this.name = name;
+	/**
+	 * @param normalizedName Normalized name of the genre.
+	 * @return The genre's slug, i.e. the lower-cased name with whitespace replaced by hyphens.
+	 */
+	public static String slugOf(String normalizedName) {
+		String name = normalizedName.strip().toLowerCase(Locale.ROOT);
+		return WHITESPACE.matcher(name).replaceAll("-");
 	}
 	
-	public void setTitle(String title) {
-		this.title = title;
+	public String slug() {
+		return slug;
 	}
 	
-	@Override
-	public URI getIdentifier() {
-		return getUri();
-	}
-	
-	public URI getUri() {
-		return uri;
-	}
-	
-	public String getName() {
-		return name;
-	}
-	
-	public String getTitle() {
+	public String title() {
 		return title;
 	}
 	
 	@Override
 	public int hashCode() {
-		return Objects.hash(name, title, uri);
+		return slug.hashCode();
 	}
 	
 	@Override
 	public boolean equals(Object obj) {
-		if(this == obj) return true;
-		if(!(obj instanceof Genre other)) return false;
-		return Objects.equals(name, other.name) && Objects.equals(title, other.title) && Objects.equals(uri, other.uri);
+		return this == obj || (obj instanceof Genre other && slug.equals(other.slug));
+	}
+	
+	@Override
+	public String toString() {
+		return "Genre[slug=" + slug + ", title=" + title + "]";
 	}
 }

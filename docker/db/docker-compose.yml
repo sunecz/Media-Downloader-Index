@@ -1,34 +1,29 @@
 services:
-  mdi-db:
-    build:
-      context: docker/db/jena-fuseki
-    container_name: "mdi-db"
+  mdi-postgres:
+    image: postgres:17-alpine
+    container_name: "mdi-postgres"
     environment:
-      ADMIN_PASSWORD: "${DB_ADMIN_PASSWORD}"
-      TDB: 2
-      FUSEKI_DATASET_1: "${DB_NAME}"
-      JAVA_TOOL_OPTIONS: >-
-        -XX:InitialRAMPercentage=25
-        -XX:MaxRAMPercentage=80
-        -XX:+ExitOnOutOfMemoryError
-        -XX:+UseG1GC
-        -XX:MaxMetaspaceSize=128m
-        -XX:MaxDirectMemorySize=64m
-    command: ["/jena-fuseki/fuseki-server", "--jetty=/etc/jetty/jetty.xml"]
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
     volumes:
-      - ./docker/db/jetty.xml:/etc/jetty/jetty.xml:ro
-      - vol-mdi-db:/fuseki
+      - vol-mdi-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
     networks:
       - net-mdi
     ports:
-      - "127.0.0.1:${DB_PORT}:3030"
-    mem_limit: 1536m
-    mem_reservation: 1200m
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+    mem_limit: 384m
+    mem_reservation: 256m
 
 networks:
   net-mdi:
     external: true
 
 volumes:
-  vol-mdi-db:
+  vol-mdi-pg:

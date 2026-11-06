@@ -1,75 +1,47 @@
 package sune.app.mediadown.index.entity;
 
-import java.net.URI;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
 
-import cz.cvut.kbss.jopa.model.annotations.Id;
-import cz.cvut.kbss.jopa.model.annotations.Namespace;
-import cz.cvut.kbss.jopa.model.annotations.OWLClass;
-import cz.cvut.kbss.jopa.model.annotations.OWLDataProperty;
-import cz.cvut.kbss.jopa.model.annotations.Properties;
-
-@Namespace(prefix = "schema", namespace = Types.PREFIX_SCHEMA)
-@OWLClass(iri = "schema:Country")
-public class Country implements Identifiable {
+/**
+ * Country identified by its ISO 3166-1 alpha-2 or ISO 3166-3 code, or {@link #CODE_UNKNOWN}.
+ * Equality is defined by the code only.
+ */
+public final class Country {
 	
-	@Id
-	private URI uri;
+	public static final String CODE_UNKNOWN = "ZZ";
 	
-	@OWLDataProperty(iri = "schema:name")
-	private String title;
+	private final String code;
+	private final String title;
 	
-	@Properties
-	protected Map<String, Set<String>> data;
-	
-	public void setUri(URI uri) {
-		this.uri = uri;
+	public Country(String code, String title) {
+		this.code = Objects.requireNonNull(code);
+		this.title = Objects.requireNonNull(title);
 	}
 	
-	public void setCode(String code) {
-		data.put("code", Set.of(code));
+	public String code() {
+		return code;
 	}
 	
-	public void setTitle(String title) {
-		this.title = title;
-	}
-	
-	@Override
-	public URI getIdentifier() {
-		return getUri();
-	}
-	
-	public URI getUri() {
-		return uri;
-	}
-	
-	public String getCode() {
-		return Optional.ofNullable((Set<String>) data.get("code")).map((v) -> v.iterator().next()).orElse(null);
-	}
-	
-	public String getTitle() {
+	public String title() {
 		return title;
+	}
+	
+	public boolean isUnknown() {
+		return CODE_UNKNOWN.equals(code);
 	}
 	
 	@Override
 	public int hashCode() {
-		return Objects.hash(data, title, uri);
+		return code.hashCode();
 	}
 	
 	@Override
 	public boolean equals(Object obj) {
-		if(this == obj) return true;
-		if(!(obj instanceof Country other)) return false;
-		return Objects.equals(data, other.data)
-					&& Objects.equals(title, other.title)
-					&& Objects.equals(uri, other.uri);
+		return this == obj || (obj instanceof Country other && code.equals(other.code));
 	}
 	
 	@Override
 	public String toString() {
-		return "Country [uri=" + uri + ", title=" + title + ", data=" + data + "]";
+		return "Country[code=" + code + ", title=" + title + "]";
 	}
 }

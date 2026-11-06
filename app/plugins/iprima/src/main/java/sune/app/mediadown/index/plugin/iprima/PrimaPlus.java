@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Program;
 import sune.app.mediadown.index.entity.TVSeries;
-import sune.app.mediadown.index.entity.Types;
+import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.exception.HttpStatusException;
 import sune.app.mediadown.index.extract.ExtractionBatch;
 import sune.app.mediadown.index.extract.ExtractionScope;
@@ -75,7 +75,7 @@ final class PrimaPlus implements IPrima {
 		ExtractionScope scope,
 		String name,
 		URI sitemapUri,
-		String programType,
+		ProgramType programType,
 		Supplier<Program> programFactory
 	) throws Exception {
 		Path storageDir = Storage.directory().resolve("plugin/iprima/primaplus");
@@ -134,15 +134,15 @@ final class PrimaPlus implements IPrima {
 	
 	private static enum Sitemaps {
 		
-		MOVIES("sitemap-movie", URI_SITEMAP_MOVIES, Types.MOVIE, Movie::new),
-		TVSERIES("sitemap-series", URI_SITEMAP_TVSERIES, Types.TV_SERIES, TVSeries::new);
+		MOVIES("sitemap-movie", URI_SITEMAP_MOVIES, ProgramType.MOVIE, Movie::new),
+		TVSERIES("sitemap-series", URI_SITEMAP_TVSERIES, ProgramType.TV_SERIES, TVSeries::new);
 		
 		private final String name;
 		private final URI uri;
-		private final String programType;
+		private final ProgramType programType;
 		private final Supplier<Program> programFactory;
 		
-		private Sitemaps(String name, URI uri, String programType, Supplier<Program> programFactory) {
+		private Sitemaps(String name, URI uri, ProgramType programType, Supplier<Program> programFactory) {
 			this.name = name;
 			this.uri = uri;
 			this.programType = programType;
@@ -167,9 +167,9 @@ final class PrimaPlus implements IPrima {
 		@Override
 		public ProgramExtractNode processEntry(SitemapUrlEntry entry, SitemapUrlEntryType type) {
 			Program program = programFactory.get();
-			program.setSource(context.name());
-			program.setUri(entry.loc());
-			program.setIsActive(type != SitemapUrlEntryType.REMOVED);
+			program.source(context.name());
+			program.uri(entry.loc());
+			program.active(type != SitemapUrlEntryType.REMOVED);
 			
 			return context.newProgramNode(program, type);
 		}

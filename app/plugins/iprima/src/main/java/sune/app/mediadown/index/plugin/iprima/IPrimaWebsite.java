@@ -103,11 +103,11 @@ public final class IPrimaWebsite implements Website {
 		
 		@Override
 		public void extract(Extractor extractor, ExtractionContext context) throws Exception {
-			logger.info("Processing {}: {}", program.getClass().getSimpleName(), program.getUri());
+			logger.info("Processing {}: {}", program.getClass().getSimpleName(), program.uri());
 			
 			try {
 				if(type == SitemapUrlEntryType.REMOVED) {
-					context.deactivate(program.getClass(), program.getUri());
+					context.deactivate(program.getClass(), program.uri());
 				} else {
 					context.doUpdate(hydrator.hydrate(program));
 				}
@@ -117,8 +117,8 @@ public final class IPrimaWebsite implements Website {
 				}
 				
 				// Still active in the sitemap, only its data are outdated
-				logger.warn("Page not accessible: {}: {}", program.getUri(), ex.getMessage());
-				context.markInaccessible(program.getClass(), program.getUri());
+				logger.warn("Page not accessible: {}: {}", program.uri(), ex.getMessage());
+				context.markInaccessible(program.getClass(), program.uri());
 			}
 		}
 	}

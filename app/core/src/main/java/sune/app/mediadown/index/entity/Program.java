@@ -1,34 +1,40 @@
 package sune.app.mediadown.index.entity;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Set;
+
+import sune.app.mediadown.index.util.JSON;
 
 public interface Program extends Entity, Sourceable {
 	
-	void setUri(URI uri);
-	void setTitle(String title);
-	void setDescription(String description);
-	void setImage(URI imageUri);
-	void addCountry(Country country);
-	void removeCountry(Country country);
-	void addActor(Person person);
-	void removeActor(Person person);
-	void addDirector(Person person);
-	void removeDirector(Person person);
-	void addGenre(Genre genre);
-	void removeGenre(Genre genre);
+	ProgramType type();
 	
-	URI getUri();
-	String getTitle();
-	String getDescription();
-	URI getImage();
-	Set<Country> getCountries();
-	Set<Person> getActors();
-	Set<Person> getDirectors();
-	Set<Genre> getGenres();
+	void uri(URI uri);
+	void title(String title);
+	void description(String description);
+	void image(URI imageUri);
+	void countries(Set<Country> countries);
+	void actors(List<Person> actors);
+	void directors(List<Person> directors);
+	void genres(Set<Genre> genres);
+	void sourceData(SourceData sourceData);
+	
+	URI uri();
+	String title();
+	String description();
+	URI image();
+	Set<Country> countries();
+	List<Person> actors();
+	List<Person> directors();
+	Set<Genre> genres();
+	SourceData sourceData();
+	
+	/** Open-ended properties, always a JSON object. */
+	JSON.JSONCollection extra();
 	
 	@Override
-	default URI getIdentifier() {
-		return getUri();
+	default URI identifier() {
+		return uri();
 	}
 }

@@ -1,0 +1,244 @@
+package sune.app.mediadown.index.repository;
+
+import static sune.app.mediadown.index.db.Tables.PROGRAM;
+import static sune.app.mediadown.index.db.Tables.PROGRAM_COUNTRY;
+import static sune.app.mediadown.index.db.Tables.PROGRAM_CREDIT;
+import static sune.app.mediadown.index.db.Tables.PROGRAM_GENRE;
+import static sune.app.mediadown.index.db.Tables.SOURCE;
+
+import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.jooq.DSLContext;
+import org.jooq.Field;
+import org.jooq.JSONB;
+import org.springframework.stereotype.Repository;
+
+import sune.app.mediadown.index.db.enums.CreditRole;
+import sune.app.mediadown.index.db.support.Links;
+import sune.app.mediadown.index.db.support.Uid;
+import sune.app.mediadown.index.db.support.Upserts;
+import sune.app.mediadown.index.entity.Country;
+import sune.app.mediadown.index.entity.Genre;
+import sune.app.mediadown.index.entity.Movie;
+import sune.app.mediadown.index.entity.Person;
+import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramType;
+import sune.app.mediadown.index.entity.SourceData;
+import sune.app.mediadown.index.entity.TVSeries;
+import sune.app.mediadown.index.extract.ProgramState;
+
+@Repository
+public class ProgramRepository {
+
+	// A change of any of these is a content change
+	private static final List<Field<?>> CONTENT = List.of(
+		PROGRAM.TYPE,
+		PROGRAM.SOURCE_ID,
+		PROGRAM.TITLE,
+		PROGRAM.DESCRIPTION,
+		PROGRAM.IMAGE,
+		PROGRAM.DATE_PUBLISHED,
+		PROGRAM.DURATION,
+		PROGRAM.START_DATE,
+		PROGRAM.END_DATE,
+		PROGRAM.NUMBER_OF_SEASONS,
+		PROGRAM.EXTRA,
+		PROGRAM.SOURCE_DATA,
+		PROGRAM.SOURCE_DATA_FORMAT,
+		PROGRAM.ACTIVE
+	);
+
+	private final DSLContext ctx;
+	private final SourceRepository sources;
+	private final GenreRepository genres;
+	private final PersonRepository people;
+
+	public ProgramRepository(
+		DSLContext ctx,
+		SourceRepository sources,
+		GenreRepository genres,
+		PersonRepository people
+	) {
+		this.ctx = ctx;
+		this.sources = sources;
+		this.genres = genres;
+		this.people = people;
+	}
+
+	static sune.app.mediadown.index.db.enums.ProgramType dbType(ProgramType type) {
+		return switch(type) {
+			case MOVIE -> sune.app.mediadown.index.db.enums.ProgramType.movie;
+			case TV_SERIES -> sune.app.mediadown.index.db.enums.ProgramType.tv_series;
+		};
+	}
+
+	private Map<Field<?>, Object> contentValues(Program program, short sourceId) {
+		SourceData sourceData = program.sourceData();
+
+		if(sourceData == null) {
+			throw new IllegalArgumentException("Program has no source data: " + program.uri());
+		}
+
+		Map<Field<?>, Object> values = new LinkedHashMap<>();
+		values.put(PROGRAM.TYPE, dbType(program.type()));
+		values.put(PROGRAM.SOURCE_ID, sourceId);
+		values.put(PROGRAM.TITLE, program.title());
+		values.put(PROGRAM.DESCRIPTION, program.description());
+		values.put(PROGRAM.IMAGE, program.image());
+		values.put(PROGRAM.DATE_PUBLISHED, program instanceof Movie m ? m.datePublished() : null);
+		values.put(PROGRAM.DURATION, program instanceof Movie m ? m.duration() : null);
+		values.put(PROGRAM.START_DATE, program instanceof TVSeries s ? s.startDate() : null);
+		values.put(PROGRAM.END_DATE, program instanceof TVSeries s ? s.endDate() : null);
+		values.put(PROGRAM.NUMBER_OF_SEASONS, program instanceof TVSeries s ? s.numberOfSeasons() : null);
+		values.put(PROGRAM.EXTRA, JSONB.valueOf(program.extra().toString(true)));
+		values.put(PROGRAM.SOURCE_DATA, JSONB.valueOf(sourceData.json()));
+		values.put(PROGRAM.SOURCE_DATA_FORMAT, sourceData.format());
+		values.put(PROGRAM.ACTIVE, program.active());
+		return values;
+	}
+
+	private int syncGenres(long programId, Program program) {
+		List<List<?>> rows = new ArrayList<>();
+
+		for(Genre genre : program.genres()) {
+			rows.add(List.of(genres.idOf(genre)));
+		}
+
+		return Links.sync(
+			ctx, PROGRAM_GENRE, PROGRAM_GENRE.PROGRAM_ID, programId,
+			List.of(PROGRAM_GENRE.GENRE_ID), List.of(), rows
+		);
+	}
+
+	private int syncCountries(long programId, Program program) {
+		List<List<?>> rows = new ArrayList<>();
+
+		for(Country country : program.countries()) {
+			rows.add(List.of(country.code()));
+		}
+
+		return Links.sync(
+			ctx, PROGRAM_COUNTRY, PROGRAM_COUNTRY.PROGRAM_ID, programId,
+			List.of(PROGRAM_COUNTRY.COUNTRY_CODE), List.of(), rows
+		);
+	}
+
+	private void addCredits(
+		List<List<?>> rows,
+		CreditRole role,
+		List<Person> credited,
+		short sourceId,
+		String sourceName
+	) {
+		short position = 0;
+
+		for(Person person : credited) {
+			rows.add(List.of(role, people.idOf(sourceId, sourceName, person), position++));
+		}
+	}
+
+	private int syncCredits(long programId, Program program, short sourceId) {
+		List<List<?>> rows = new ArrayList<>();
+		addCredits(rows, CreditRole.actor, program.actors(), sourceId, program.source());
+		addCredits(rows, CreditRole.director, program.directors(), sourceId, program.source());
+
+		return Links.sync(
+			ctx, PROGRAM_CREDIT, PROGRAM_CREDIT.PROGRAM_ID, programId,
+			List.of(PROGRAM_CREDIT.ROLE, PROGRAM_CREDIT.PERSON_ID), List.of(PROGRAM_CREDIT.POSITION), rows
+		);
+	}
+
+	/**
+	 * Inserts or updates the program and its links. Must be run in a transaction.
+	 *
+	 * @return {@code true} if the dataset changed, i.e. the program is new, its content or links
+	 *         changed, or it was inaccessible before.
+	 */
+	public boolean sync(Program program, OffsetDateTime now) {
+		short sourceId = sources.idOf(program.source());
+
+		Map<Field<?>, Object> values = new LinkedHashMap<>();
+		values.put(PROGRAM.UID, Uid.of(Uid.KIND_PROGRAM, program.source(), program.uri().toString()));
+		values.put(PROGRAM.URI, program.uri());
+		values.putAll(contentValues(program, sourceId));
+		values.put(PROGRAM.SYNCED_AT, now);
+		values.put(PROGRAM.MODIFIED_AT, now);
+
+		// The UID is set on insert only, it is never updated
+		Optional<Long> changedId = Upserts.upsertIfChanged(
+			ctx, PROGRAM, values, List.of(PROGRAM.URI), CONTENT, PROGRAM.ID
+		);
+
+		boolean changed = changedId.isPresent();
+		boolean wasInaccessible = false;
+		long id;
+
+		if(changed) {
+			id = changedId.get();
+		} else {
+			var existing = ctx.select(PROGRAM.ID, PROGRAM.INACCESSIBLE_SINCE)
+				.from(PROGRAM)
+				.where(PROGRAM.URI.eq(program.uri()))
+				.fetchSingle();
+			id = existing.value1();
+			wasInaccessible = existing.value2() != null;
+		}
+
+		int linksChanged = syncGenres(id, program)
+			+ syncCountries(id, program)
+			+ syncCredits(id, program, sourceId);
+
+		changed |= linksChanged > 0;
+
+		var update = ctx.update(PROGRAM)
+			.set(PROGRAM.SYNCED_AT, now)
+			.set(PROGRAM.INACCESSIBLE_SINCE, (OffsetDateTime) null);
+
+		if(changed) {
+			update = update.set(PROGRAM.MODIFIED_AT, now);
+		}
+
+		update.where(PROGRAM.ID.eq(id)).execute();
+		return changed || wasInaccessible;
+	}
+
+	/** @return {@code true} if the program was accessible before. */
+	public boolean markInaccessible(ProgramType type, URI uri, OffsetDateTime now) {
+		return ctx.update(PROGRAM)
+			.set(PROGRAM.INACCESSIBLE_SINCE, now)
+			.where(
+				PROGRAM.URI.eq(uri),
+				PROGRAM.TYPE.eq(dbType(type)),
+				PROGRAM.INACCESSIBLE_SINCE.isNull()
+			)
+			.execute() > 0;
+	}
+
+	/** @return {@code true} if the program was active before. */
+	public boolean deactivate(ProgramType type, URI uri, OffsetDateTime now) {
+		return ctx.update(PROGRAM)
+			.set(PROGRAM.ACTIVE, false)
+			.set(PROGRAM.SYNCED_AT, now)
+			.set(PROGRAM.MODIFIED_AT, now)
+			.where(
+				PROGRAM.URI.eq(uri),
+				PROGRAM.TYPE.eq(dbType(type)),
+				PROGRAM.ACTIVE.isTrue()
+			)
+			.execute() > 0;
+	}
+
+	public Map<URI, ProgramState> programStates(ProgramType type, String source) {
+		return ctx.select(PROGRAM.URI, PROGRAM.SYNCED_AT, PROGRAM.ACTIVE)
+			.from(PROGRAM)
+			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
+			.where(PROGRAM.TYPE.eq(dbType(type)), SOURCE.NAME.eq(source))
+			.fetchMap((r) -> r.value1(), (r) -> new ProgramState(r.value2(), r.value3()));
+	}
+}

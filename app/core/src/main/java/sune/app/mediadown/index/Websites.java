@@ -8,6 +8,7 @@ import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import sune.app.mediadown.index.repository.SourceRepository;
 import sune.app.mediadown.index.util.InstanceFactory;
 
 @Component
@@ -18,15 +19,18 @@ public final class Websites {
 	private final Map<String, Website> websites = new HashMap<>();
 	private final Map<Class<?>, String> names = new HashMap<>();
 	private final InstanceFactory instanceFactory;
+	private final SourceRepository sources;
 	
 	@Autowired
-	Websites(InstanceFactory instanceFactory) {
+	Websites(InstanceFactory instanceFactory, SourceRepository sources) {
 		this.instanceFactory = instanceFactory;
+		this.sources = sources;
 		instance = this;
 	}
 	
 	private final void doRegister(String name, Class<? extends Website> clazz) {
 		Website website = instanceFactory.newInstance(Objects.requireNonNull(clazz));
+		sources.register(website.name(), website.title());
 		websites.putIfAbsent(name, website);
 		names.putIfAbsent(website.getClass(), name);
 	}

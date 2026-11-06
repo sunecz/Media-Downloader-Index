@@ -4,5 +4,5 @@ import java.net.URI;
 
 public interface Identifiable {
 	
-	URI getIdentifier();
+	URI identifier();
 }

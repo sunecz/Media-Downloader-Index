@@ -1,11 +1,12 @@
 # Media Downloader Index
-Simple Java application for indexing media-related semantic data, mainly created for the purpose to be used by [Media Downloader](https://github.com/sunecz/Media-Downloader/).
+Simple Java application for indexing media-related data, mainly created for the purpose to be used by [Media Downloader](https://github.com/sunecz/Media-Downloader/).
 
 The project uses:
 - [Maven](https://maven.apache.org/)
 - [Spring Boot](https://spring.io/projects/spring-boot)
-- [JOPA](https://github.com/kbss-cvut/jopa/)
-- [Apache Jena Fuseki](https://jena.apache.org/documentation/fuseki2/)
+- [PostgreSQL](https://www.postgresql.org/)
+- [jOOQ](https://www.jooq.org/)
+- [Flyway](https://github.com/flyway/flyway)
 
 ## Supported websites
 - [Prima+](https://www.iprima.cz/)
@@ -21,8 +22,8 @@ The project consists of 3 main parts:
 	- There are currently 2 countries predefined: `CZ`, `SK`.
 	- Using proxies requires further configuration, for more information see [Country proxies](#country-proxies) section.
 - **Database**
-	- All Docker files are available in the `docker/db` directory.
-	- Uses an updated version of [Stain's Jena Docker files](https://github.com/stain/jena-docker) with custom and more performant Jetty configuration file for faster read operations.
+	- PostgreSQL, the Docker Compose file is in the `docker/db` directory.
+	- The schema is managed by Flyway migrations in `app/core/src/main/resources/db/migration`, applied automatically when the application starts.
 
 ## Building the application
 Use Maven to build the application files:
@@ -32,6 +33,15 @@ Use Maven to build the application files:
 Files are then available in `app/dist` directory:
 - `core.jar` - the application itself (runnable fat JAR)
 - `plugins/*.jar` - JAR files of plugins (these are loaded at runtime by the application)
+
+Tests use [Testcontainers](https://testcontainers.com/) and require Docker.
+
+### Database schema and jOOQ classes
+The jOOQ classes in `app/core/src/generated/java` are generated from the Flyway migrations and committed, so that building the application does not require a database. After changing the migrations, regenerate them (requires Docker):
+
+	mvn -f app/core/pom.xml -Pjooq-codegen generate-sources
+
+Countries and their aliases are seeded by the repeatable migration `R__countries.sql`. To recognize a new country name (unknown names are logged and stored as `ZZ`), add its normalized alias there.
 
 ## Running the application
 You can use the `run.sh` script to run the application. However, it requires a little bit of setup first.
@@ -50,13 +60,14 @@ The script requires a `.envrc` file with the following environment variables:
 	export PROXY_SK_DIRECTORY="./docker/proxy/sk" # Path to SK proxy files (keep it as-is)
 	export PROXY_SK_PORT=8002                     # SK proxy local port
 
-	export DB_NAME="mdi"                          # The default Fuseki dataset (will be created automatically)
-	export DB_PORT=3030                           # Fuseki port
-	export DB_ADMIN_PASSWORD="password"           # Fuseki admin password (to access the admin dashboard)
+	export POSTGRES_DB="mdi"                      # PostgreSQL database (will be created automatically)
+	export POSTGRES_USER="mdi"                    # PostgreSQL user
+	export POSTGRES_PASSWORD="password"           # PostgreSQL password
+	export POSTGRES_PORT=5432                     # PostgreSQL local port
 
-	export APP_DB_URI="http://mdi-db:3030/mdi"    # DB URI used by the application (use localhost:$DB_PORT when running locally, mdi-db:3030 when running in Docker)
-	export APP_DB_USER="admin"                    # Fuseki user
-	export APP_DB_PASS="password"                 # Fuseki password (the same as the $DB_ADMIN_PASSWORD)
+	export APP_DB_URL="jdbc:postgresql://mdi-postgres:5432/mdi" # JDBC URL used by the application (use localhost:$POSTGRES_PORT when running locally)
+	export APP_DB_USER="mdi"                      # PostgreSQL user (the same as the $POSTGRES_USER)
+	export APP_DB_PASS="password"                 # PostgreSQL password (the same as the $POSTGRES_PASSWORD)
 	export APP_STORAGE_DIR="/storage"             # Path to a storage directory used by the application (for temporary files, etc.)
 	export APP_SCHEDULER_CRON="0 30 */1 * * *"    # CRON expression for Spring Boot scheduler
 	export APP_SCHEDULER_ZONE="UTC"               # Time zone for Spring Boot scheduler
@@ -86,3 +97,10 @@ where:
 - `GROUPS` is at least one of: `app`, `db`, `proxy-cz`, `proxy-sk`. If specifying more than one, separate them by comma, e.g. `proxy-cz,proxy-sk`.
 - `COMMAND` is one of: `start`, `stop`.
 - `ARGS` are optional args passed to the `docker compose` command, e.g. `--build`.
+
+### Backups
+Create a backup of the database (a `pg_dump` custom-format file) by running:
+
+	./scripts/backup-db.sh OUTPUT_DIR
+
+Restore it with `pg_restore --clean --if-exists -d mdi FILE`.

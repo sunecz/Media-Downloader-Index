@@ -34,11 +34,11 @@ public abstract class SitemapProcessor<T> {
 			return true;
 		}
 		
-		if(entry.lastmod() == null || state.changedDate() == null) {
+		if(entry.lastmod() == null || state.syncedAt() == null) {
 			return true;
 		}
 		
-		return state.changedDate().toInstant().isBefore(entry.lastmod());
+		return state.syncedAt().toInstant().isBefore(entry.lastmod());
 	}
 	
 	public abstract T processEntry(SitemapUrlEntry entry, SitemapUrlEntryType type);

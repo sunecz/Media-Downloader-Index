@@ -1,53 +1,62 @@
 package sune.app.mediadown.index.entity;
 
-import java.net.URI;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
-import cz.cvut.kbss.jopa.model.annotations.Id;
-import cz.cvut.kbss.jopa.model.annotations.Namespace;
-import cz.cvut.kbss.jopa.model.annotations.OWLClass;
-import cz.cvut.kbss.jopa.model.annotations.OWLDataProperty;
-
-@Namespace(prefix = "schema", namespace = Types.PREFIX_SCHEMA)
-@OWLClass(iri = "schema:Person")
-public class Person implements Identifiable {
+/**
+ * Person identified by a key unique within a source, either the source's own identifier
+ * or the normalized name. Equality is defined by the key only.
+ */
+public final class Person {
 	
-	@Id
-	private URI uri;
+	private static final String KEY_PREFIX_ID = "id:";
+	private static final String KEY_PREFIX_NAME = "name:";
+	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 	
-	@OWLDataProperty(iri = "schema:name")
-	private String name;
+	private final String key;
+	private final String name;
 	
-	public void setUri(URI uri) {
-		this.uri = uri;
+	public Person(String key, String name) {
+		this.key = Objects.requireNonNull(key);
+		this.name = Objects.requireNonNull(name);
 	}
 	
-	public void setName(String name) {
-		this.name = name;
+	/**
+	 * @param identifier     The source's own identifier of the person, e.g. a URL, or {@code null}
+	 *                       if not available.
+	 * @param normalizedName Normalized name of the person, used if there is no identifier.
+	 * @return The person's key, see {@link Person}.
+	 */
+	public static String keyOf(String identifier, String normalizedName) {
+		if(identifier != null && !identifier.isBlank()) {
+			return KEY_PREFIX_ID + identifier.strip();
+		}
+		
+		String name = normalizedName.strip().toLowerCase(Locale.ROOT);
+		return KEY_PREFIX_NAME + WHITESPACE.matcher(name).replaceAll(" ");
 	}
 	
-	@Override
-	public URI getIdentifier() {
-		return getUri();
+	public String key() {
+		return key;
 	}
 	
-	public URI getUri() {
-		return uri;
-	}
-	
-	public String getName() {
+	public String name() {
 		return name;
 	}
 	
 	@Override
 	public int hashCode() {
-		return Objects.hash(name, uri);
+		return key.hashCode();
 	}
 	
 	@Override
 	public boolean equals(Object obj) {
-		if(this == obj) return true;
-		if(!(obj instanceof Person other)) return false;
-		return Objects.equals(name, other.name) && Objects.equals(uri, other.uri);
+		return this == obj || (obj instanceof Person other && key.equals(other.key));
+	}
+	
+	@Override
+	public String toString() {
+		return "Person[key=" + key + ", name=" + name + "]";
 	}
 }

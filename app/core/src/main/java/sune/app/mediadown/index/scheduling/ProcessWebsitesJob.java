@@ -12,17 +12,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.stereotype.Component;
 
-import cz.cvut.kbss.jopa.exceptions.StorageAccessException;
-import cz.cvut.kbss.jopa.model.EntityManager;
 import sune.app.mediadown.index.Arguments;
 import sune.app.mediadown.index.Website;
 import sune.app.mediadown.index.Websites;
-import sune.app.mediadown.index.entity.GraphMeta;
-import sune.app.mediadown.index.entity.Types;
-import sune.app.mediadown.index.extract.ExtractionContext;
 import sune.app.mediadown.index.extract.ExtractionResult;
 import sune.app.mediadown.index.extract.Extractor;
 import sune.app.mediadown.index.extract.WebsiteExtractNode;
+import sune.app.mediadown.index.repository.DatasetMetaRepository;
 
 @Component("job.process_websites")
 public class ProcessWebsitesJob extends CoalescingJob {
@@ -31,12 +27,18 @@ public class ProcessWebsitesJob extends CoalescingJob {
 	
 	private final Arguments arguments;
 	private final Extractor extractor;
+	private final DatasetMetaRepository datasetMeta;
 	
 	private List<Website> websites;
 	
-	public ProcessWebsitesJob(ApplicationArguments args, Extractor extractor) {
+	public ProcessWebsitesJob(
+		ApplicationArguments args,
+		Extractor extractor,
+		DatasetMetaRepository datasetMeta
+	) {
 		this.arguments = Arguments.parse(args.getSourceArgs());
 		this.extractor = extractor;
+		this.datasetMeta = datasetMeta;
 	}
 	
 	// The Website list must be created after this component's construction due to
@@ -60,60 +62,9 @@ public class ProcessWebsitesJob extends CoalescingJob {
 		return websites;
 	}
 	
-	private final void updateMetadata() throws Exception {
-		logger.info("Updating metadata...");
-		
-		ExtractionContext context = extractor.context();
-		EntityManager entityManager = context.entityManager();
-		GraphMeta meta = null;
-		
-		try {
-			meta = entityManager.find(GraphMeta.class, GraphMeta.ID);
-		} catch(StorageAccessException ex) {
-			Exception cause = ex;
-			
-			for(Exception e = cause;
-					(e = (Exception) e.getCause()) != null;
-					cause = e);
-			
-			// Check whether the error is about the graph not existing
-			if(!"404 - Not Found".equals(cause.getMessage())) {
-				throw ex; // Rethrow anything else
-			}
-		}
-		
-		if(meta == null) {
-			logger.info("No metadata found, will be created");
-			
-			// Cannot run persist, because it will throw 404 HTTP error. Instead, run
-			// a native query that inserts the initial data directly, JOPA will otherwise
-			// check for the graph existance again, thus throwing the same error.
-			String query = """
-			PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
-			PREFIX mdig: <%1$s>
-			INSERT DATA {
-				GRAPH <%2$s> {
-					<%3$s> a            mdig:meta    ;
-					       mdig:version "0"^^xsd:int .
-				}
-			}
-			""".formatted(
-				Types.PREFIX_MDI_GRAPH,
-				Types.URI_DEFAULT_GRAPH + "#meta",
-				Types.URI_DEFAULT_GRAPH
-			);
-			
-			context.runUpdateQuery(query);
-		} else {
-			int oldVersion = meta.getVersion();
-			int newVersion = oldVersion + 1;
-			logger.info("Metadata version: current={}, new={}", oldVersion, newVersion);
-			
-			meta.setVersion(newVersion);
-			entityManager.merge(meta);
-		}
-		
-		logger.info("Metadata updated");
+	private final void updateMetadata() {
+		int version = datasetMeta.bump();
+		logger.info("Metadata updated: version={}", version);
 	}
 	
 	@Override
