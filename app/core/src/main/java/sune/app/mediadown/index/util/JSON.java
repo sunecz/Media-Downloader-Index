@@ -1,6 +1,10 @@
 package sune.app.mediadown.index.util;
 
-import java.io.*;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.nio.CharBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
@@ -9,9 +13,23 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.Spliterator;
+import java.util.Spliterators;
 import java.util.function.Function;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 /**
  * Contains utilities for JSON strings, input streams and files.
@@ -34,35 +52,35 @@ public final class JSON {
 	private JSON() {
 	}
 	
-	public static JSONReader newReader(String string) {
+	public static final JSONReader newReader(String string) {
 		return newReader(string, DEFAULT_CHARSET);
 	}
 	
-	public static JSONReader newReader(String string, Charset charset) {
+	public static final JSONReader newReader(String string, Charset charset) {
 		return JSONReader.create(string, charset);
 	}
 	
-	public static JSONReader newReader(InputStream stream) {
+	public static final JSONReader newReader(InputStream stream) {
 		return newReader(stream, DEFAULT_CHARSET);
 	}
 	
-	public static JSONReader newReader(InputStream stream, Charset charset) {
+	public static final JSONReader newReader(InputStream stream, Charset charset) {
 		return JSONReader.create(stream, charset);
 	}
 	
-	public static JSONReader newReader(Path path) throws IOException {
+	public static final JSONReader newReader(Path path) throws IOException {
 		return newReader(path, DEFAULT_CHARSET);
 	}
 	
-	public static JSONReader newReader(Path path, Charset charset) throws IOException {
+	public static final JSONReader newReader(Path path, Charset charset) throws IOException {
 		return JSONReader.create(path, charset);
 	}
 	
-	public static JSONCollection read(String string) {
+	public static final JSONCollection read(String string) {
 		return read(string, DEFAULT_CHARSET);
 	}
 	
-	public static JSONCollection read(String string, Charset charset) {
+	public static final JSONCollection read(String string, Charset charset) {
 		try {
 			return newReader(string, charset).read();
 		} catch(IOException ex) {
@@ -71,19 +89,19 @@ public final class JSON {
 		}
 	}
 	
-	public static JSONCollection read(InputStream stream) throws IOException {
+	public static final JSONCollection read(InputStream stream) throws IOException {
 		return read(stream, DEFAULT_CHARSET);
 	}
 	
-	public static JSONCollection read(InputStream stream, Charset charset) throws IOException {
+	public static final JSONCollection read(InputStream stream, Charset charset) throws IOException {
 		return newReader(stream, charset).read();
 	}
 	
-	public static JSONCollection read(Path path) throws IOException {
+	public static final JSONCollection read(Path path) throws IOException {
 		return read(path, DEFAULT_CHARSET);
 	}
 	
-	public static JSONCollection read(Path path, Charset charset) throws IOException {
+	public static final JSONCollection read(Path path, Charset charset) throws IOException {
 		return newReader(path, charset).read();
 	}
 	
@@ -119,21 +137,21 @@ public final class JSON {
 			this.allowUnquotedNames = false;
 		}
 		
-		public static JSONReader create(String string, Charset charset) {
+		public static final JSONReader create(String string, Charset charset) {
 			return create(new ByteArrayInputStream(Objects.requireNonNull(string).getBytes(charset)), charset);
 		}
 		
-		public static JSONReader create(InputStream stream, Charset charset) {
+		public static final JSONReader create(InputStream stream, Charset charset) {
 			return new JSONReader(Channels.newChannel(Objects.requireNonNull(stream)), charset);
 		}
 		
-		public static JSONReader create(Path path, Charset charset) throws IOException {
+		public static final JSONReader create(Path path, Charset charset) throws IOException {
 			return new JSONReader(Files.newByteChannel(path, StandardOpenOption.READ), charset);
 		}
 		
 		// Temporary direct optimization until we use Java 17 to reduce the memory footprint.
 		// See: https://bugs.openjdk.org/browse/JDK-4926314 and https://bugs.openjdk.org/browse/JDK-8266014
-		private int fillBuf() throws IOException {
+		private final int fillBuf() throws IOException {
 			// Since we use CharBuffer::allocate, there will be a backing array.
 			char[] cbuf = buf.array();
 			int pos = buf.position();
@@ -148,7 +166,7 @@ public final class JSON {
 			return num;
 		}
 		
-		private int fill() throws IOException {
+		private final int fill() throws IOException {
 			buf.position(pos);
 			buf.compact();
 			int read = fillBuf();
@@ -158,7 +176,7 @@ public final class JSON {
 			return read;
 		}
 		
-		private int next() throws IOException {
+		private final int next() throws IOException {
 			int r = lim - pos;
 			if(r < 2 && fill() == -1) {
 				if(r == 0)
@@ -177,13 +195,13 @@ public final class JSON {
 			return Character.toCodePoint(a, b);
 		}
 		
-		private int skipWhitespaces() throws IOException {
+		private final int skipWhitespaces() throws IOException {
 			while(Character.isWhitespace(c))
 				c = next();
 			return c;
 		}
 		
-		private void addPendingObject() {
+		private final void addPendingObject() {
 			if(str.length() <= 0
 					// Allow empty strings, but only quoted ones
 					&& lastType != JSONType.STRING) {
@@ -210,16 +228,17 @@ public final class JSON {
 			str.setLength(0);
 			
 			switch(parentType) {
-				case OBJECT: pair.b.set(lastStr, object);         break;
-				case ARRAY:  pair.b.add         (object);         break;
+				case OBJECT: pair.b.directSet(lastStr, object);   break;
+				case ARRAY:  pair.b.add               (object);   break;
 				default:     /* Collections, should not happen */ break;
 			}
 			
-			// Always reset the last type
+			// Always reset the last meta information
 			lastType = JSONType.UNKNOWN;
+			lastStr  = null;
 		}
 		
-		private int readAndMatchSequence(String sequence) throws IOException {
+		private final int readAndMatchSequence(String sequence) throws IOException {
 			int i = 0, l = sequence.length();
 			
 			for(int p, n; i < l; i += n) {
@@ -241,7 +260,7 @@ public final class JSON {
 			return i;
 		}
 		
-		private void checkEndOfElementAfterSequence() throws IOException {
+		private final void checkEndOfElementAfterSequence() throws IOException {
 			c = skipWhitespaces();
 			
 			switch(c) {
@@ -255,7 +274,7 @@ public final class JSON {
 			}
 		}
 		
-		private void checkCollectionName() {
+		private final void checkCollectionName() {
 			if((lastStr == null || lastStr.isEmpty())
 					&& parents.size() > 1
 					&& parents.peek().b.type() != JSONType.ARRAY) {
@@ -263,21 +282,29 @@ public final class JSON {
 			}
 		}
 		
-		private void readObject() throws IOException {
+		private final void readObject() throws IOException {
 			checkCollectionName();
 			if(parents.isEmpty()) parents.push(new Pair<>(null,    JSONCollection.empty()));
 			else                  parents.push(new Pair<>(lastStr, JSONCollection.empty()));
 			c = next();
+			
+			// Always reset the last meta information
+			lastType = JSONType.UNKNOWN;
+			lastStr  = null;
 		}
 		
-		private void readArray() throws IOException {
+		private final void readArray() throws IOException {
 			checkCollectionName();
 			if(parents.isEmpty()) parents.push(new Pair<>(null,    JSONCollection.emptyArray()));
 			else                  parents.push(new Pair<>(lastStr, JSONCollection.emptyArray()));
 			c = next();
+			
+			// Always reset the last meta information
+			lastType = JSONType.UNKNOWN;
+			lastStr  = null;
 		}
 		
-		private boolean readSequence(String word, JSONType type) throws IOException {
+		private final boolean readSequence(String word, JSONType type) throws IOException {
 			str.ensureCapacity(word.length()); // Optimization
 			int end = readAndMatchSequence(word);
 			
@@ -297,19 +324,19 @@ public final class JSON {
 			return true;
 		}
 		
-		private boolean readTrue() throws IOException {
+		private final boolean readTrue() throws IOException {
 			return readSequence("true", JSONType.BOOLEAN);
 		}
 		
-		private boolean readFalse() throws IOException {
+		private final boolean readFalse() throws IOException {
 			return readSequence("false", JSONType.BOOLEAN);
 		}
 		
-		private boolean readNull() throws IOException {
+		private final boolean readNull() throws IOException {
 			return readSequence("null", JSONType.NULL);
 		}
 		
-		private void readNumber() throws IOException {
+		private final void readNumber() throws IOException {
 			str.ensureCapacity(lim - pos); // Optimization
 			if(c == '-') {
 				str.appendCodePoint(c);
@@ -359,7 +386,7 @@ public final class JSON {
 			lastType = fraction ? JSONType.DECIMAL : JSONType.INTEGER;
 		}
 		
-		private void readString() throws IOException {
+		private final void readString() throws IOException {
 			if(c != CHAR_STRING_QUOTES)
 				throw new IllegalStateException("Not a string");
 			str.ensureCapacity(lim - pos); // Optimization
@@ -379,7 +406,7 @@ public final class JSON {
 			lastType = JSONType.STRING;
 		}
 		
-		private void readStringUnquoted() throws IOException {
+		private final void readStringUnquoted() throws IOException {
 			str.ensureCapacity(lim - pos); // Optimization
 			
 			boolean escaped = false;
@@ -402,7 +429,7 @@ public final class JSON {
 			lastType = JSONType.STRING_UNQUOTED;
 		}
 		
-		private void readNext() throws IOException {
+		private final void readNext() throws IOException {
 			while((c = skipWhitespaces()) != -1) {
 				switch(c) {
 					case CHAR_STRING_QUOTES: readString(); break;
@@ -422,9 +449,9 @@ public final class JSON {
 						if(!parents.isEmpty()) {
 							pair = parents.peekFirst();
 							switch(pair.b.type()) {
-								case OBJECT: pair.b.set(lastParent.a, lastParent.b); break;
-								case ARRAY:  pair.b.add(lastParent.b);               break;
-								default:     /* Collections, should not happen */    break;
+								case OBJECT: pair.b.directSet(lastParent.a, lastParent.b); break;
+								case ARRAY:  pair.b.add                    (lastParent.b); break;
+								default:     /* Collections, should not happen */          break;
 							}
 						}
 						break;
@@ -460,7 +487,7 @@ public final class JSON {
 			}
 		}
 		
-		public JSONCollection read() throws IOException {
+		public final JSONCollection read() throws IOException {
 			try(input) {
 				c = next(); // Bootstrap
 				
@@ -474,7 +501,7 @@ public final class JSON {
 			}
 		}
 		
-		public JSONReader allowUnquotedNames(boolean value) {
+		public final JSONReader allowUnquotedNames(boolean value) {
 			allowUnquotedNames = value;
 			return this;
 		}
@@ -530,15 +557,15 @@ public final class JSON {
 		private JSONString() {
 		}
 		
-		private static int nonZero(int v) {
+		private static final int nonZero(int v) {
 			return (v | -v) >>> 31;
 		}
 		
-		private static int negative(int v) {
+		private static final int negative(int v) {
 			return v >>> 31;
 		}
 		
-		private static boolean shouldEscape(int c) {
+		private static final boolean shouldEscape(int c) {
 			// Reference: https://www.ietf.org/rfc/rfc4627.txt, section 2.5
 			// quotation mark = 34
 			// backslash = 92
@@ -546,7 +573,7 @@ public final class JSON {
 			return (negative(c - 32) | (nonZero(c - 34) ^ nonZero(c - 92))) == 1;
 		}
 		
-		public static void escape(String string, StringBuilder output) {
+		public static final void escape(String string, StringBuilder output) {
 			final char[] backslashes = { CHAR_ESCAPE_SLASH, CHAR_ESCAPE_SLASH };
 			
 			final int len = string.length();
@@ -589,14 +616,14 @@ public final class JSON {
 			}
 		}
 		
-		public static String escape(String string) {
+		public static final String escape(String string) {
 			final int len = string.length();
 			StringBuilder output = Utils.utf16StringBuilder(len);
 			escape(string, output);
 			return output.toString();
 		}
 		
-		public static void unescape(String string, StringBuilder output) {
+		public static final void unescape(String string, StringBuilder output) {
 			final int len = string.length();
 			int off = 0;
 			boolean escaped = false;
@@ -629,7 +656,7 @@ public final class JSON {
 			input.append(output);
 		}
 		
-		public static String unescape(String string) {
+		public static final String unescape(String string) {
 			final int len = string.length();
 			StringBuilder output = Utils.utf16StringBuilder(len);
 			unescape(string, output);
@@ -637,7 +664,7 @@ public final class JSON {
 		}
 	}
 	
-	public enum JSONType {
+	public static enum JSONType {
 		
 		NULL,
 		BOOLEAN,
@@ -647,7 +674,7 @@ public final class JSON {
 		STRING_UNQUOTED,
 		ARRAY,
 		OBJECT,
-		UNKNOWN
+		UNKNOWN;
 	}
 	
 	public static abstract class JSONNode {
@@ -737,7 +764,7 @@ public final class JSON {
 			this.value = value;
 		}
 		
-		public static JSONObject of(Object value) {
+		public static final JSONObject of(Object value) {
 			if(value == null) {
 				return ofNull();
 			}
@@ -755,7 +782,7 @@ public final class JSON {
 			return ofString(String.valueOf(value));
 		}
 		
-		public static JSONObject ofType(JSONType type, String value) {
+		public static final JSONObject ofType(JSONType type, String value) {
 			switch(type) {
 				case NULL: return ofNull();
 				case BOOLEAN: return ofBoolean(Boolean.valueOf(value));
@@ -767,18 +794,31 @@ public final class JSON {
 			}
 		}
 		
-		public static JSONObject ofNull() { return new JSONObject(JSONType.NULL, null); }
-		public static JSONObject ofBoolean(boolean value) { return new JSONObject(JSONType.BOOLEAN, value); }
-		public static JSONObject ofByte(byte value) { return new JSONObject(JSONType.INTEGER, (long) value); }
-		public static JSONObject ofShort(short value) { return new JSONObject(JSONType.INTEGER, (long) value); }
-		public static JSONObject ofInt(int value) { return new JSONObject(JSONType.INTEGER, (long) value); }
-		public static JSONObject ofLong(long value) { return new JSONObject(JSONType.INTEGER, value); }
-		public static JSONObject ofFloat(float value) { return new JSONObject(JSONType.DECIMAL, (double) value); }
-		public static JSONObject ofDouble(double value) { return new JSONObject(JSONType.DECIMAL, value); }
-		public static JSONObject ofString(String value) { return new JSONObject(JSONType.STRING, JSONString.unescape(value)); }
+		public static final JSONObject ofNull() { return new JSONObject(JSONType.NULL, null); }
+		public static final JSONObject ofBoolean(boolean value) { return new JSONObject(JSONType.BOOLEAN, value); }
+		public static final JSONObject ofByte(byte value) { return new JSONObject(JSONType.INTEGER, (long) value); }
+		public static final JSONObject ofShort(short value) { return new JSONObject(JSONType.INTEGER, (long) value); }
+		public static final JSONObject ofInt(int value) { return new JSONObject(JSONType.INTEGER, (long) value); }
+		public static final JSONObject ofLong(long value) { return new JSONObject(JSONType.INTEGER, value); }
+		public static final JSONObject ofFloat(float value) { return new JSONObject(JSONType.DECIMAL, (double) value); }
+		public static final JSONObject ofDouble(double value) { return new JSONObject(JSONType.DECIMAL, value); }
+		
+		public static final JSONObject ofString(String value) {
+			if(value == null) {
+				return ofNull();
+			}
+			
+			return new JSONObject(JSONType.STRING, JSONString.unescape(value));
+		}
 		
 		// Do not expose to the public interface
-		private static JSONObject ofStringUnquoted(String value) { return new JSONObject(JSONType.STRING_UNQUOTED, value); }
+		private static final JSONObject ofStringUnquoted(String value) {
+			if(value == null) {
+				return ofNull();
+			}
+			
+			return new JSONObject(JSONType.STRING_UNQUOTED, value);
+		}
 		
 		@Override
 		public void clear() {
@@ -791,7 +831,7 @@ public final class JSON {
 		@Override public boolean isCollection() { return false; }
 		
 		@SuppressWarnings("unchecked")
-		private <T> T typedValue(Class<T> clazz) {
+		private final <T> T typedValue(Class<T> clazz) {
 			return value == null ? null : (clazz.isAssignableFrom(value.getClass()) ? (T) value : null);
 		}
 		
@@ -818,7 +858,7 @@ public final class JSON {
 					builder.append('"');
 					break;
 				}
-				case STRING_UNQUOTED: { builder.append(value); break; }
+				case STRING_UNQUOTED: { builder.append(String.valueOf(value)); break; }
 				default: { builder.append((Object) null); break; }
 			}
 		}
@@ -857,15 +897,15 @@ public final class JSON {
 			this.nodes = nodes != null ? new LinkedHashMap<>(nodes) : null;
 		}
 		
-		private static String indexName(int index) {
+		private static final String indexName(int index) {
 			return String.valueOf(index);
 		}
 		
-		private static String tabString(int depth) {
+		private static final String tabString(int depth) {
 			return "\t".repeat(depth);
 		}
 		
-		private static boolean isOnlyDigits(String string) {
+		private static final boolean isOnlyDigits(String string) {
 			for(int i = 0, l = string.length(), c; i < l; i += Character.charCount(c)) {
 				c = string.codePointAt(i);
 				
@@ -877,7 +917,7 @@ public final class JSON {
 			return true;
 		}
 		
-		private static TraverseResult traverse(JSONCollection parent, String name) {
+		private static final TraverseResult traverse(JSONCollection parent, String name) {
 			JSONCollection trParent = null;
 			JSONNode trNode = null;
 			boolean success = false;
@@ -911,25 +951,50 @@ public final class JSON {
 			return new TraverseResult(trParent, trNode, success, offset);
 		}
 		
-		private static <T> void iterableToCollection(Collection<T> collection, Iterable<T> iterable) {
+		private static final <T> void iterableToCollection(Collection<T> collection, Iterable<T> iterable) {
 			for(T t : iterable) collection.add(t);
 		}
 		
-		private static <T> List<T> iterableToList(Iterable<T> iterable) {
+		private static final <T> List<T> iterableToList(Iterable<T> iterable) {
 			List<T> collection = new ArrayList<>();
 			iterableToCollection(collection, iterable);
 			return collection;
 		}
 		
-		private static <T> List<T> iterableToUnmodifiableList(Iterable<T> iterable) {
+		private static final <T> List<T> iterableToUnmodifiableList(Iterable<T> iterable) {
 			return Collections.unmodifiableList(iterableToList(iterable));
 		}
 		
-		public static JSONCollection empty(boolean isArray) { return new JSONCollection(isArray); }
-		public static JSONCollection empty() { return empty(false); }
-		public static JSONCollection emptyArray() { return empty(true); }
+		public static final JSONCollection empty(boolean isArray) { return new JSONCollection(isArray); }
+		public static final JSONCollection empty() { return empty(false); }
+		public static final JSONCollection emptyArray() { return empty(true); }
 		
-		public static JSONCollection ofObject(Object... namesAndNodes) {
+		private static final JSONNode asNode(Object value) {
+			if(value instanceof JSONNode) {
+				return (JSONNode) value;
+			}
+			
+			if(value instanceof Map) {
+				Map<?, ?> map = (Map<?, ?>) value;
+				Object[] array = new Object[2 * map.size()];
+				int cursor = 0;
+				
+				for(Entry<?, ?> entry : map.entrySet()) {
+					array[cursor++] = String.valueOf(entry.getKey());
+					array[cursor++] = entry.getValue();
+				}
+				
+				return ofObject(array);
+			}
+			
+			if(value instanceof Collection) {
+				return ofArray(((Collection<?>) value).toArray(Object[]::new));
+			}
+			
+			return JSONObject.of(value);
+		}
+		
+		public static final JSONCollection ofObject(Object... namesAndNodes) {
 			if(namesAndNodes == null || namesAndNodes.length <= 0) {
 				return empty(false);
 			}
@@ -939,7 +1004,7 @@ public final class JSON {
 			
 			for(int i = 0, l = namesAndNodes.length; i < l; i += 2) {
 				String name = (String) namesAndNodes[i];
-				JSONNode node = (JSONNode) namesAndNodes[i + 1];
+				JSONNode node = asNode(namesAndNodes[i + 1]);
 				node.assign(collection, name);
 				nodesMap.put(name, node);
 			}
@@ -948,7 +1013,7 @@ public final class JSON {
 			return collection;
 		}
 		
-		public static JSONCollection ofArray(JSONNode... nodes) {
+		public static final JSONCollection ofArray(JSONNode... nodes) {
 			if(nodes == null || nodes.length <= 0) {
 				return empty(true);
 			}
@@ -958,7 +1023,7 @@ public final class JSON {
 			
 			for(int i = 0, l = nodes.length; i < l; ++i) {
 				String name = indexName(i);
-				JSONNode node = nodes[i];
+				JSONNode node = (JSONNode) nodes[i];
 				node.assign(collection, name);
 				nodesMap.put(name, node);
 			}
@@ -967,15 +1032,34 @@ public final class JSON {
 			return collection;
 		}
 		
-		private void setNodesMap(Map<String, JSONNode> nodesMap) {
+		public static final JSONCollection ofArray(Object... values) {
+			if(values == null || values.length <= 0) {
+				return empty(true);
+			}
+			
+			JSONCollection collection = new JSONCollection(true);
+			Map<String, JSONNode> nodesMap = new LinkedHashMap<>();
+			
+			for(int i = 0, l = values.length; i < l; ++i) {
+				String name = indexName(i);
+				JSONNode node = asNode(values[i]);
+				node.assign(collection, name);
+				nodesMap.put(name, node);
+			}
+			
+			collection.setNodesMap(nodesMap);
+			return collection;
+		}
+		
+		private final void setNodesMap(Map<String, JSONNode> nodesMap) {
 			nodes = nodesMap;
 		}
 		
-		private int nextIndex() {
+		private final int nextIndex() {
 			return nodes != null ? nodes.size() : 0;
 		}
 		
-		private void reindex() {
+		private final void reindex() {
 			List<JSONNode> nodesToAdd = new ArrayList<>(nodes.size());
 			boolean foundMismatch = false;
 			
@@ -1002,11 +1086,11 @@ public final class JSON {
 			}
 		}
 		
-		private JSONNode directGet(String name) {
+		private final JSONNode directGet(String name) {
 			return nodes != null ? nodes.get(name) : null;
 		}
 		
-		private void directSet(String name, JSONNode node) {
+		private final void directSet(String name, JSONNode node) {
 			if(nodes == null) {
 				nodes = new LinkedHashMap<>();
 			}
@@ -1023,7 +1107,7 @@ public final class JSON {
 			nodes.put(name, node);
 		}
 		
-		private void directRemove(String name) {
+		private final void directRemove(String name) {
 			if(nodes != null) {
 				JSONNode node = nodes.remove(name);
 				
@@ -1041,21 +1125,21 @@ public final class JSON {
 			}
 		}
 		
-		private TraverseResult traverse(String name) {
+		private final TraverseResult traverse(String name) {
 			return traverse(this, name);
 		}
 		
-		private boolean has(String name, JSONType type) {
+		private final boolean has(String name, JSONType type) {
 			TraverseResult result = traverse(name);
 			return result.success && result.node.type() == type;
 		}
 		
-		private <T> T get(String name, JSONType type, Function<JSONObject, T> op, T defaultValue) {
+		private final <T> T get(String name, JSONType type, Function<JSONObject, T> op, T defaultValue) {
 			TraverseResult result = traverse(name);
 			return result.success ? (result.node.type() == type ? op.apply((JSONObject) result.node) : defaultValue) : defaultValue;
 		}
 		
-		private void remove(String name, JSONType type) {
+		private final void remove(String name, JSONType type) {
 			TraverseResult result = traverse(name);
 			
 			if(result.success && result.node.type() == type) {
@@ -1321,6 +1405,14 @@ public final class JSON {
 		public List<JSONObject> objects() { return iterableToUnmodifiableList(objectsIterable()); }
 		public List<JSONCollection> collections() { return iterableToUnmodifiableList(collectionsIterable()); }
 		
+		private final <T> Stream<T> stream(Iterator<T> iterator) {
+			return StreamSupport.stream(Spliterators.spliteratorUnknownSize(iterator, Spliterator.ORDERED), false);
+		}
+		
+		public Stream<JSONNode> nodesStream() { return stream(nodesIterator()); }
+		public Stream<JSONObject> objectsStream() { return stream(objectsIterator()); }
+		public Stream<JSONCollection> collectionsStream() { return stream(collectionsIterator()); }
+		
 		@Override
 		public void toString(StringBuilder builder, int depth, boolean compress) {
 			if(nodes == null || nodes.isEmpty()) {
@@ -1418,7 +1510,7 @@ public final class JSON {
 		
 		private static final class Iterators {
 			
-			private static Iterator<JSONNode> maybeEmptyIterator(JSONCollection collection) {
+			private static final Iterator<JSONNode> maybeEmptyIterator(JSONCollection collection) {
 				return collection.nodes != null ? collection.nodes.values().iterator() : Empty.instance();
 			}
 			
@@ -1470,7 +1562,7 @@ public final class JSON {
 				
 				private Empty() {}
 				
-				public static <T> Empty<T> instance() {
+				public static final <T> Empty<T> instance() {
 					@SuppressWarnings("unchecked")
 					Empty<T> empty = (Empty<T>) EMPTY;
 					return empty;
@@ -1484,7 +1576,7 @@ public final class JSON {
 				
 				private final Iterator<JSONNode> it;
 				
-				private Nodes(JSONCollection collection) { it = maybeEmptyIterator(collection); }
+				protected Nodes(JSONCollection collection) { it = maybeEmptyIterator(collection); }
 				
 				@Override public boolean hasNext() { return it.hasNext(); }
 				@Override public JSONNode next() { return it.next(); }
@@ -1492,7 +1584,7 @@ public final class JSON {
 			
 			public static final class Objects extends GenericBiTypeIterator<JSONNode, JSONObject> {
 				
-				private Objects(JSONCollection collection) { super(maybeEmptyIterator(collection)); }
+				protected Objects(JSONCollection collection) { super(maybeEmptyIterator(collection)); }
 				
 				@Override protected boolean isOfCorrectType(JSONNode node) { return node.isObject(); }
 				@Override protected JSONObject castToCorrectType(JSONNode node) { return (JSONObject) node; }
@@ -1500,7 +1592,7 @@ public final class JSON {
 			
 			public static final class Collections extends GenericBiTypeIterator<JSONNode, JSONCollection> {
 				
-				private Collections(JSONCollection collection) { super(maybeEmptyIterator(collection)); }
+				protected Collections(JSONCollection collection) { super(maybeEmptyIterator(collection)); }
 				
 				@Override protected boolean isOfCorrectType(JSONNode node) { return node.isCollection(); }
 				@Override protected JSONCollection castToCorrectType(JSONNode node) { return (JSONCollection) node; }
