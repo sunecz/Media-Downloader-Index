@@ -15,6 +15,8 @@ public abstract class AbstractProgram implements Program {
 	private String title;
 	private String description;
 	private URI image;
+	private Integer year;
+	private Integer ageRating;
 	private Set<Country> countries = Set.of();
 	private List<Person> actors = List.of();
 	private List<Person> directors = List.of();
@@ -51,6 +53,16 @@ public abstract class AbstractProgram implements Program {
 	@Override
 	public void image(URI image) {
 		this.image = image;
+	}
+	
+	@Override
+	public void year(Integer year) {
+		this.year = year;
+	}
+	
+	@Override
+	public void ageRating(Integer ageRating) {
+		this.ageRating = ageRating;
 	}
 	
 	@Override
@@ -106,6 +118,16 @@ public abstract class AbstractProgram implements Program {
 	@Override
 	public URI image() {
 		return image;
+	}
+	
+	@Override
+	public Integer year() {
+		return year;
+	}
+	
+	@Override
+	public Integer ageRating() {
+		return ageRating;
 	}
 	
 	@Override

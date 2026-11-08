@@ -23,6 +23,7 @@ import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.SQLDialect;
+import org.jooq.exception.DataAccessException;
 import org.jooq.impl.DSL;
 import org.jooq.impl.DataSourceConnectionProvider;
 import org.jooq.impl.DefaultConfiguration;
@@ -42,6 +43,7 @@ import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.SourceData;
+import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.extract.ExtractionContext;
 import sune.app.mediadown.index.extract.ProgramState;
 import sune.app.mediadown.index.normalization.Normalizer;
@@ -422,5 +424,36 @@ class ExtractionContextPostgresTest {
 		assertEquals("Táta je doma", column(name));
 		assertEquals("C:\\new", column(path));
 		assertEquals("Žluťoučký kůň \\ \"x\"", column(note));
+	}
+
+	@Test
+	void programDetailsAreStored() throws Exception {
+		TVSeries series = new TVSeries();
+		series.source(SOURCE);
+		series.uri(uri);
+		series.title("S");
+		series.year(2016);
+		series.ageRating(7);
+		series.numberOfSeasons(1);
+		series.numberOfEpisodes(13);
+		series.extra().set("ids", JSON.read("{\"playId\": \"p596820\"}"));
+		series.sourceData(new SourceData(SourceData.FORMAT_JSONLD, "{\"@type\":\"TVSeries\"}"));
+		context.doUpdate(series);
+
+		assertEquals((short) 2016, column(PROGRAM.YEAR));
+		assertEquals((short) 7, column(PROGRAM.AGE_RATING));
+		assertEquals(1, column(PROGRAM.NUMBER_OF_SEASONS));
+		assertEquals(13, column(PROGRAM.NUMBER_OF_EPISODES));
+		assertEquals("p596820", column(DSL.field("extra->'ids'->>'playId'", String.class)));
+	}
+
+	@Test
+	void movieCannotHaveNumberOfEpisodes() throws Exception {
+		context.doUpdate(movie("A"));
+
+		assertThrows(DataAccessException.class, () -> ctx.update(PROGRAM)
+			.set(PROGRAM.NUMBER_OF_EPISODES, 3)
+			.where(PROGRAM.URI.eq(uri))
+			.execute());
 	}
 }

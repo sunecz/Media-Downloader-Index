@@ -114,6 +114,16 @@ public class Program extends TableImpl<ProgramRecord> {
     public final TableField<ProgramRecord, java.net.URI> IMAGE = createField(DSL.name("image"), SQLDataType.CLOB, this, "", new UriConverter());
 
     /**
+     * The column <code>program.year</code>.
+     */
+    public final TableField<ProgramRecord, Short> YEAR = createField(DSL.name("year"), SQLDataType.SMALLINT, this, "");
+
+    /**
+     * The column <code>program.age_rating</code>.
+     */
+    public final TableField<ProgramRecord, Short> AGE_RATING = createField(DSL.name("age_rating"), SQLDataType.SMALLINT, this, "");
+
+    /**
      * The column <code>program.date_published</code>.
      */
     public final TableField<ProgramRecord, OffsetDateTime> DATE_PUBLISHED = createField(DSL.name("date_published"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
@@ -137,6 +147,11 @@ public class Program extends TableImpl<ProgramRecord> {
      * The column <code>program.number_of_seasons</code>.
      */
     public final TableField<ProgramRecord, Integer> NUMBER_OF_SEASONS = createField(DSL.name("number_of_seasons"), SQLDataType.INTEGER, this, "");
+
+    /**
+     * The column <code>program.number_of_episodes</code>.
+     */
+    public final TableField<ProgramRecord, Integer> NUMBER_OF_EPISODES = createField(DSL.name("number_of_episodes"), SQLDataType.INTEGER, this, "");
 
     /**
      * The column <code>program.extra</code>.
@@ -333,8 +348,9 @@ public class Program extends TableImpl<ProgramRecord> {
     @Override
     public List<Check<ProgramRecord>> getChecks() {
         return Arrays.asList(
+            Internal.createCheck(this, DSL.name("program_age_rating_range"), "((age_rating >= 0))", true),
             Internal.createCheck(this, DSL.name("program_movie_columns"), "(((type = 'movie'::program_type) OR ((date_published IS NULL) AND (duration IS NULL))))", true),
-            Internal.createCheck(this, DSL.name("program_series_columns"), "(((type = 'tv_series'::program_type) OR ((start_date IS NULL) AND (end_date IS NULL) AND (number_of_seasons IS NULL))))", true),
+            Internal.createCheck(this, DSL.name("program_series_columns"), "(((type = 'tv_series'::program_type) OR ((start_date IS NULL) AND (end_date IS NULL) AND (number_of_seasons IS NULL) AND (number_of_episodes IS NULL))))", true),
             Internal.createCheck(this, DSL.name("program_uid_format"), "((uid ~ '^[0-9a-z]{16}$'::text))", true)
         );
     }

@@ -7,6 +7,7 @@ public class TVSeries extends AbstractProgram {
 	private LocalDate startDate;
 	private LocalDate endDate;
 	private Integer numberOfSeasons;
+	private Integer numberOfEpisodes;
 	
 	@Override
 	public ProgramType type() {
@@ -25,6 +26,10 @@ public class TVSeries extends AbstractProgram {
 		this.numberOfSeasons = numberOfSeasons;
 	}
 	
+	public void numberOfEpisodes(Integer numberOfEpisodes) {
+		this.numberOfEpisodes = numberOfEpisodes;
+	}
+	
 	public LocalDate startDate() {
 		return startDate;
 	}
@@ -35,5 +40,9 @@ public class TVSeries extends AbstractProgram {
 	
 	public Integer numberOfSeasons() {
 		return numberOfSeasons;
+	}
+	
+	public Integer numberOfEpisodes() {
+		return numberOfEpisodes;
 	}
 }

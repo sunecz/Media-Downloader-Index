@@ -14,6 +14,8 @@ public interface Program extends Entity, Sourceable {
 	void title(String title);
 	void description(String description);
 	void image(URI imageUri);
+	void year(Integer year);
+	void ageRating(Integer ageRating);
 	void countries(Set<Country> countries);
 	void actors(List<Person> actors);
 	void directors(List<Person> directors);
@@ -24,6 +26,10 @@ public interface Program extends Entity, Sourceable {
 	String title();
 	String description();
 	URI image();
+	/** Production year. */
+	Integer year();
+	/** Minimum recommended audience age. */
+	Integer ageRating();
 	Set<Country> countries();
 	List<Person> actors();
 	List<Person> directors();

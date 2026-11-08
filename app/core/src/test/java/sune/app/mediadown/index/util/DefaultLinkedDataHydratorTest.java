@@ -97,6 +97,7 @@ class DefaultLinkedDataHydratorTest {
 		assertEquals(List.of("komedie", "rodinný"), movie.genres().stream().map(Genre::slug).toList());
 		assertEquals(OffsetDateTime.parse("2019-12-21T21:34:10+00:00"), movie.datePublished());
 		assertEquals(Duration.ofMinutes(92), movie.duration());
+		assertEquals(2015, movie.year());
 	}
 	
 	@Test
@@ -113,5 +114,45 @@ class DefaultLinkedDataHydratorTest {
 		assertEquals(List.of("ZZ"), series.countries().stream().map(Country::code).toList());
 		assertEquals(List.of("hobby"), series.genres().stream().map(Genre::slug).toList());
 		assertEquals(List.of(), series.actors());
+		assertNull(series.year());
+	}
+	
+	@Test
+	void validatesYearAndAgeRatingByTheirColumns() {
+		assertEquals(-32768, DefaultLinkedDataHydrator.validYear(-32768));
+		assertEquals(32767, DefaultLinkedDataHydrator.validYear(32767));
+		assertNull(DefaultLinkedDataHydrator.validYear(32768));
+		assertNull(DefaultLinkedDataHydrator.validYear(null));
+		
+		assertEquals(0, DefaultLinkedDataHydrator.validAgeRating(0));
+		assertEquals(18, DefaultLinkedDataHydrator.validAgeRating(18));
+		assertNull(DefaultLinkedDataHydrator.validAgeRating(-1));
+		assertNull(DefaultLinkedDataHydrator.validAgeRating(32768));
+		assertNull(DefaultLinkedDataHydrator.validAgeRating(null));
+	}
+	
+	@Test
+	void mapsYear() throws Exception {
+		DefaultLinkedDataHydrator hydrator = hydrator();
+		String[][] cases = {
+			{ "2015", "2015" },
+			{ "\"2015\"", "2015" },
+			{ "\"2015-06-01\"", "2015" },
+			{ "\" 1999 \"", "1999" },
+			{ "\"20155\"", "20155" },
+			{ "\"812\"", "812" },
+			{ "3000", "3000" },
+			{ "-50", "-50" },
+			{ "40000", null },
+			{ "\"neznámý\"", null },
+			{ "\"99999999999\"", null },
+			{ "null", null },
+		};
+		
+		for(String[] c : cases) {
+			Movie movie = new Movie();
+			hydrator.map(movie, JSON.read("{\"name\": \"M\", \"dateCreated\": " + c[0] + "}"));
+			assertEquals(c[1] == null ? null : Integer.valueOf(c[1]), movie.year(), "dateCreated: " + c[0]);
+		}
 	}
 }

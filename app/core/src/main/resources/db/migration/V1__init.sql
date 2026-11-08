@@ -32,6 +32,10 @@ CREATE TABLE program (
 	title              text,
 	description        text,
 	image              text,
+	-- Production year
+	year               smallint,
+	-- Minimum recommended audience age
+	age_rating         smallint,
 	-- Movie
 	date_published     timestamptz,
 	duration           interval,
@@ -39,6 +43,7 @@ CREATE TABLE program (
 	start_date         date,
 	end_date           date,
 	number_of_seasons  integer,
+	number_of_episodes integer,
 	-- Open-ended properties
 	extra              jsonb        NOT NULL DEFAULT '{}',
 	-- Cleaned-up source data, kept to be able to re-derive the columns without re-crawling
@@ -55,8 +60,12 @@ CREATE TABLE program (
 		type = 'movie' OR (date_published IS NULL AND duration IS NULL)
 	),
 	CONSTRAINT program_series_columns CHECK (
-		type = 'tv_series' OR (start_date IS NULL AND end_date IS NULL AND number_of_seasons IS NULL)
-	)
+		type = 'tv_series' OR (
+			start_date IS NULL AND end_date IS NULL
+			AND number_of_seasons IS NULL AND number_of_episodes IS NULL
+		)
+	),
+	CONSTRAINT program_age_rating_range CHECK (age_rating >= 0)
 );
 
 CREATE INDEX program_source_type ON program (source_id, type);

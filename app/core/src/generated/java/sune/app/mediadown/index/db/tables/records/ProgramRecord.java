@@ -138,171 +138,213 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
     }
 
     /**
+     * Setter for <code>program.year</code>.
+     */
+    public void setYear(Short value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>program.year</code>.
+     */
+    public Short getYear() {
+        return (Short) get(8);
+    }
+
+    /**
+     * Setter for <code>program.age_rating</code>.
+     */
+    public void setAgeRating(Short value) {
+        set(9, value);
+    }
+
+    /**
+     * Getter for <code>program.age_rating</code>.
+     */
+    public Short getAgeRating() {
+        return (Short) get(9);
+    }
+
+    /**
      * Setter for <code>program.date_published</code>.
      */
     public void setDatePublished(OffsetDateTime value) {
-        set(8, value);
+        set(10, value);
     }
 
     /**
      * Getter for <code>program.date_published</code>.
      */
     public OffsetDateTime getDatePublished() {
-        return (OffsetDateTime) get(8);
+        return (OffsetDateTime) get(10);
     }
 
     /**
      * Setter for <code>program.duration</code>.
      */
     public void setDuration(Duration value) {
-        set(9, value);
+        set(11, value);
     }
 
     /**
      * Getter for <code>program.duration</code>.
      */
     public Duration getDuration() {
-        return (Duration) get(9);
+        return (Duration) get(11);
     }
 
     /**
      * Setter for <code>program.start_date</code>.
      */
     public void setStartDate(LocalDate value) {
-        set(10, value);
+        set(12, value);
     }
 
     /**
      * Getter for <code>program.start_date</code>.
      */
     public LocalDate getStartDate() {
-        return (LocalDate) get(10);
+        return (LocalDate) get(12);
     }
 
     /**
      * Setter for <code>program.end_date</code>.
      */
     public void setEndDate(LocalDate value) {
-        set(11, value);
+        set(13, value);
     }
 
     /**
      * Getter for <code>program.end_date</code>.
      */
     public LocalDate getEndDate() {
-        return (LocalDate) get(11);
+        return (LocalDate) get(13);
     }
 
     /**
      * Setter for <code>program.number_of_seasons</code>.
      */
     public void setNumberOfSeasons(Integer value) {
-        set(12, value);
+        set(14, value);
     }
 
     /**
      * Getter for <code>program.number_of_seasons</code>.
      */
     public Integer getNumberOfSeasons() {
-        return (Integer) get(12);
+        return (Integer) get(14);
+    }
+
+    /**
+     * Setter for <code>program.number_of_episodes</code>.
+     */
+    public void setNumberOfEpisodes(Integer value) {
+        set(15, value);
+    }
+
+    /**
+     * Getter for <code>program.number_of_episodes</code>.
+     */
+    public Integer getNumberOfEpisodes() {
+        return (Integer) get(15);
     }
 
     /**
      * Setter for <code>program.extra</code>.
      */
     public void setExtra(JSONB value) {
-        set(13, value);
+        set(16, value);
     }
 
     /**
      * Getter for <code>program.extra</code>.
      */
     public JSONB getExtra() {
-        return (JSONB) get(13);
+        return (JSONB) get(16);
     }
 
     /**
      * Setter for <code>program.source_data</code>.
      */
     public void setSourceData(JSONB value) {
-        set(14, value);
+        set(17, value);
     }
 
     /**
      * Getter for <code>program.source_data</code>.
      */
     public JSONB getSourceData() {
-        return (JSONB) get(14);
+        return (JSONB) get(17);
     }
 
     /**
      * Setter for <code>program.source_data_format</code>.
      */
     public void setSourceDataFormat(String value) {
-        set(15, value);
+        set(18, value);
     }
 
     /**
      * Getter for <code>program.source_data_format</code>.
      */
     public String getSourceDataFormat() {
-        return (String) get(15);
+        return (String) get(18);
     }
 
     /**
      * Setter for <code>program.active</code>.
      */
     public void setActive(Boolean value) {
-        set(16, value);
+        set(19, value);
     }
 
     /**
      * Getter for <code>program.active</code>.
      */
     public Boolean getActive() {
-        return (Boolean) get(16);
+        return (Boolean) get(19);
     }
 
     /**
      * Setter for <code>program.synced_at</code>.
      */
     public void setSyncedAt(OffsetDateTime value) {
-        set(17, value);
+        set(20, value);
     }
 
     /**
      * Getter for <code>program.synced_at</code>.
      */
     public OffsetDateTime getSyncedAt() {
-        return (OffsetDateTime) get(17);
+        return (OffsetDateTime) get(20);
     }
 
     /**
      * Setter for <code>program.modified_at</code>.
      */
     public void setModifiedAt(OffsetDateTime value) {
-        set(18, value);
+        set(21, value);
     }
 
     /**
      * Getter for <code>program.modified_at</code>.
      */
     public OffsetDateTime getModifiedAt() {
-        return (OffsetDateTime) get(18);
+        return (OffsetDateTime) get(21);
     }
 
     /**
      * Setter for <code>program.inaccessible_since</code>.
      */
     public void setInaccessibleSince(OffsetDateTime value) {
-        set(19, value);
+        set(22, value);
     }
 
     /**
      * Getter for <code>program.inaccessible_since</code>.
      */
     public OffsetDateTime getInaccessibleSince() {
-        return (OffsetDateTime) get(19);
+        return (OffsetDateTime) get(22);
     }
 
     // -------------------------------------------------------------------------
@@ -328,7 +370,7 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
     /**
      * Create a detached, initialised ProgramRecord
      */
-    public ProgramRecord(Long id, String uid, URI uri, ProgramType type, Short sourceId, String title, String description, URI image, OffsetDateTime datePublished, Duration duration, LocalDate startDate, LocalDate endDate, Integer numberOfSeasons, JSONB extra, JSONB sourceData, String sourceDataFormat, Boolean active, OffsetDateTime syncedAt, OffsetDateTime modifiedAt, OffsetDateTime inaccessibleSince) {
+    public ProgramRecord(Long id, String uid, URI uri, ProgramType type, Short sourceId, String title, String description, URI image, Short year, Short ageRating, OffsetDateTime datePublished, Duration duration, LocalDate startDate, LocalDate endDate, Integer numberOfSeasons, Integer numberOfEpisodes, JSONB extra, JSONB sourceData, String sourceDataFormat, Boolean active, OffsetDateTime syncedAt, OffsetDateTime modifiedAt, OffsetDateTime inaccessibleSince) {
         super(Program.PROGRAM);
 
         setId(id);
@@ -339,11 +381,14 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
         setTitle(title);
         setDescription(description);
         setImage(image);
+        setYear(year);
+        setAgeRating(ageRating);
         setDatePublished(datePublished);
         setDuration(duration);
         setStartDate(startDate);
         setEndDate(endDate);
         setNumberOfSeasons(numberOfSeasons);
+        setNumberOfEpisodes(numberOfEpisodes);
         setExtra(extra);
         setSourceData(sourceData);
         setSourceDataFormat(sourceDataFormat);

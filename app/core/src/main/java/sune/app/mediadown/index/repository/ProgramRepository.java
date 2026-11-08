@@ -43,11 +43,14 @@ public class ProgramRepository {
 		PROGRAM.TITLE,
 		PROGRAM.DESCRIPTION,
 		PROGRAM.IMAGE,
+		PROGRAM.YEAR,
+		PROGRAM.AGE_RATING,
 		PROGRAM.DATE_PUBLISHED,
 		PROGRAM.DURATION,
 		PROGRAM.START_DATE,
 		PROGRAM.END_DATE,
 		PROGRAM.NUMBER_OF_SEASONS,
+		PROGRAM.NUMBER_OF_EPISODES,
 		PROGRAM.EXTRA,
 		PROGRAM.SOURCE_DATA,
 		PROGRAM.SOURCE_DATA_FORMAT,
@@ -78,6 +81,18 @@ public class ProgramRepository {
 		};
 	}
 
+	private static Short toShort(Integer value) {
+		if(value == null) {
+			return null;
+		}
+
+		if(value < Short.MIN_VALUE || value > Short.MAX_VALUE) {
+			throw new IllegalArgumentException("Value out of the smallint range: " + value);
+		}
+
+		return value.shortValue();
+	}
+
 	private Map<Field<?>, Object> contentValues(Program program, short sourceId) {
 		SourceData sourceData = program.sourceData();
 
@@ -91,11 +106,14 @@ public class ProgramRepository {
 		values.put(PROGRAM.TITLE, program.title());
 		values.put(PROGRAM.DESCRIPTION, program.description());
 		values.put(PROGRAM.IMAGE, program.image());
+		values.put(PROGRAM.YEAR, toShort(program.year()));
+		values.put(PROGRAM.AGE_RATING, toShort(program.ageRating()));
 		values.put(PROGRAM.DATE_PUBLISHED, program instanceof Movie m ? m.datePublished() : null);
 		values.put(PROGRAM.DURATION, program instanceof Movie m ? m.duration() : null);
 		values.put(PROGRAM.START_DATE, program instanceof TVSeries s ? s.startDate() : null);
 		values.put(PROGRAM.END_DATE, program instanceof TVSeries s ? s.endDate() : null);
 		values.put(PROGRAM.NUMBER_OF_SEASONS, program instanceof TVSeries s ? s.numberOfSeasons() : null);
+		values.put(PROGRAM.NUMBER_OF_EPISODES, program instanceof TVSeries s ? s.numberOfEpisodes() : null);
 		values.put(PROGRAM.EXTRA, JSONB.valueOf(program.extra().toString(true)));
 		values.put(PROGRAM.SOURCE_DATA, JSONB.valueOf(sourceData.json()));
 		values.put(PROGRAM.SOURCE_DATA_FORMAT, sourceData.format());

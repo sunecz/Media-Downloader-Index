@@ -1,7 +1,5 @@
 package sune.app.mediadown.index.plugin.iprima;
 
-import java.net.URI;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -13,11 +11,9 @@ import sune.app.mediadown.index.extract.ExtractionContext;
 import sune.app.mediadown.index.extract.ExtractionScope;
 import sune.app.mediadown.index.extract.Extractor;
 import sune.app.mediadown.index.extract.ProgramExtractNode;
-import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.sitemap.SitemapProcessor.SitemapUrlEntryType;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.util.Common;
-import sune.app.mediadown.index.util.DefaultLinkedDataHydrator;
 import sune.app.mediadown.index.util.LinkedDataHydrator;
 
 public final class IPrimaWebsite implements Website {
@@ -71,18 +67,6 @@ public final class IPrimaWebsite implements Website {
 	static interface IPrima {
 		
 		void extract(ExtractionScope scope) throws Exception;
-	}
-	
-	private static final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
-		
-		public IPrimaLinkedDataHydrator(Common common, Normalizer normalizer) {
-			super(common, normalizer);
-		}
-		
-		@Override
-		protected Request createRequest(URI uri) {
-			return Requests.of(uri).GET();
-		}
 	}
 	
 	private final class IPrimaProgramExtractNode extends ProgramExtractNode {

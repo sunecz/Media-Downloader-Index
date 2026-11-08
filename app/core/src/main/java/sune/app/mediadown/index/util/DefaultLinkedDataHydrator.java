@@ -16,6 +16,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.jsoup.nodes.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -51,6 +52,7 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 
 	private static final Regex REGEX_SPLIT_COUNTRIES = Regex.of("\\s*[/,]\\s*");
 	private static final Regex REGEX_DATE = Regex.of("^\\d{4}-\\d{2}-\\d{2}");
+	private static final Regex REGEX_YEAR = Regex.of("^(\\d+)(?:$|-)");
 
 	protected final Common common;
 	protected final Normalizer normalizer;
@@ -60,7 +62,7 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 		this.normalizer = Objects.requireNonNull(normalizer);
 	}
 
-	private static JSON.JSONCollection linkedData(Request request, String type) throws Exception {
+	private static Document page(Request request) throws Exception {
 		try(Response.OfStream response = Web.requestStream(request)) {
 			final int code = response.statusCode();
 
@@ -68,13 +70,7 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 				throw new HttpStatusException(code, request.uri());
 			}
 
-			LinkedData data = LinkedData.from(HTML.from(response), type);
-
-			if(data == null) {
-				throw new MissingLinkedDataException(request.uri(), type);
-			}
-
-			return data.data();
+			return HTML.from(response);
 		}
 	}
 
@@ -151,6 +147,49 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 		}, "date");
 	}
 
+	/** @return The year if it fits its smallint column, otherwise {@code null}. */
+	protected static Integer validYear(Integer year) {
+		return year != null && year >= Short.MIN_VALUE && year <= Short.MAX_VALUE ? year : null;
+	}
+
+	/** @return The age rating if non-negative and fits its smallint column, otherwise {@code null}. */
+	protected static Integer validAgeRating(Integer ageRating) {
+		return ageRating != null && ageRating >= 0 && ageRating <= Short.MAX_VALUE ? ageRating : null;
+	}
+
+	/** Parses a year from a number, or a text starting with it (e.g. a date). */
+	protected static Integer parseYear(JSON.JSONNode node) {
+		Integer year = null;
+
+		if(node instanceof JSON.JSONObject object) {
+			if(object.type() == JSON.JSONType.INTEGER) {
+				year = object.intValue();
+			} else if(object.type() == JSON.JSONType.STRING) {
+				var matcher = REGEX_YEAR.matcher(object.stringValue().strip());
+
+				if(matcher.find()) {
+					try {
+						year = Integer.valueOf(matcher.group(1));
+					} catch(NumberFormatException ex) {
+						// Too large
+					}
+				}
+			}
+		}
+
+		year = validYear(year);
+
+		if(year == null) {
+			if(node != null && !(node instanceof JSON.JSONObject object && object.type() == JSON.JSONType.NULL)) {
+				logger.warn("Invalid year: '{}'", node);
+			}
+
+			return null;
+		}
+
+		return year;
+	}
+
 	private static Duration parseDuration(String value) {
 		return parse(value, Duration::parse, "duration");
 	}
@@ -193,14 +232,14 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 			.collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
-	private JSON.JSONCollection linkedData(URI uri, String type) throws Exception {
+	private Document page(URI uri) throws Exception {
 		Web.Request request = createRequest(uri);
 
 		if(request == null) {
 			throw new IllegalArgumentException("Invalid request");
 		}
 
-		return linkedData(request, type);
+		return page(request);
 	}
 
 	protected Web.Request createRequest(URI uri) {
@@ -218,19 +257,35 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 		};
 	}
 
-	/** Fetches the program's linked data, stores them cleaned up as its source data and returns them. */
+	protected JSON.JSONCollection linkedData(Program program, Document page) throws MissingLinkedDataException {
+		String type = linkedDataType(program);
+		LinkedData data = LinkedData.from(page, type);
+
+		if(data == null) {
+			throw new MissingLinkedDataException(program.uri(), type);
+		}
+
+		return data.data();
+	}
+
+	/** The cleaned-up linked data by default, must be accepted by {@link #map(Program, JSON.JSONCollection)}. */
+	protected SourceData source(Program program, Document page) throws Exception {
+		return new SourceData(SourceData.FORMAT_JSONLD, cleaner().clean(linkedData(program, page)));
+	}
+
+	/** Stores the program's source data from its page and returns them. */
 	protected JSON.JSONCollection fetch(Program program) throws Exception {
-		JSON.JSONCollection data = linkedData(program.uri(), linkedDataType(program));
-		String json = cleaner().clean(data);
-		program.sourceData(new SourceData(SourceData.FORMAT_JSONLD, json));
+		SourceData data = source(program, page(program.uri()));
+		program.sourceData(data);
 		// Map the stored data, so that re-mapping the source data later gives the same result
-		return JSON.read(json);
+		return JSON.read(data.json());
 	}
 
 	protected void mapProgram(Program program, JSON.JSONCollection data) {
 		program.title(normalizer.normalizeText(data.getString("name")));
 		program.description(normalizer.normalizeHtmlToText(data.getString("description")));
 		program.image(imageObject(data.get("image")));
+		program.year(parseYear(data.get("dateCreated")));
 		program.countries(countries(data.get("countryOfOrigin")));
 		program.actors(persons(data.get("actor")));
 		program.directors(persons(data.get("director")));
