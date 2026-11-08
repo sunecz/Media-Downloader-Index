@@ -271,7 +271,7 @@ public final class JavaScript {
 	
 	public static JSONCollection readObject(String string) {
 		try {
-			return JSON.newReader(Utils.prefixUnicodeEscapeSequences(string, "\\"))
+			return JSON.newReader(string)
 					   .allowUnquotedNames(true).read();
 		} catch(IOException ex) {
 			// Should not happen, but still throw it as unchecked

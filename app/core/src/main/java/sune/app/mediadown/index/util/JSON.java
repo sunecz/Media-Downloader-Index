@@ -435,7 +435,9 @@ public final class JSON {
 					case CHAR_STRING_QUOTES: readString(); break;
 					case CHAR_SEPARATOR_PROPERTY:
 						c = next();
-						lastStr = str.toString();
+						lastStr = lastType == JSONType.STRING
+							? JSONString.unescape(str.toString())
+							: str.toString();
 						str.setLength(0);
 						break;
 					case CHAR_OBJECT_OPEN: readObject(); break;
@@ -573,44 +575,62 @@ public final class JSON {
 			return (negative(c - 32) | (nonZero(c - 34) ^ nonZero(c - 92))) == 1;
 		}
 		
+		private static final int hexValue(int c) {
+			if(c >= '0' && c <= '9') return c - '0';
+			if(c >= 'A' && c <= 'F') return c - 'A' + 10;
+			if(c >= 'a' && c <= 'f') return c - 'a' + 10;
+			return -1;
+		}
+
+		// Returns the value of 4 hex digits at the given index, or -1 if they are not valid
+		private static final int hex4(String string, int index) {
+			if(index + 4 > string.length()) {
+				return -1;
+			}
+
+			int value = 0;
+
+			for(int i = index, end = index + 4, v; i < end; ++i) {
+				if((v = hexValue(string.charAt(i))) < 0) {
+					return -1;
+				}
+
+				value = (value << 4) | v;
+			}
+
+			return value;
+		}
+
+		/**
+		 * Escapes only what RFC 8259 requires: quotation marks, backslashes and control characters.
+		 * Other characters, including non-ASCII ones, are written as they are.
+		 */
 		public static final void escape(String string, StringBuilder output) {
-			final char[] backslashes = { CHAR_ESCAPE_SLASH, CHAR_ESCAPE_SLASH };
-			
 			final int len = string.length();
 			int off = 0;
-			
+
 			for(int i = 0, c, v; i < len; ++i) {
 				c = string.charAt(i);
-				
-				if(shouldEscape(c)) {
-					output.append(string, off, i);
-					v = charsEscape[c];
-					
-					if((v & UE) != 0) {
-						output.append(backslashes);
-						output.append("u00")
-							.append(c >> 4)
-							.append(charsHex[c & 0xf]);
-					} else {
-						output.append((char) CHAR_ESCAPE_SLASH);
-						output.append((char) v);
-					}
-					
-					off = i + 1;
-				} else if(c > 0x7f) {
-					output.append(string, off, i);
-					
-					output.append(backslashes);
-					output.append('u')
-						.append(charsHex[(c >> 12) & 0xf])
-						.append(charsHex[(c >>  8) & 0xf])
-						.append(charsHex[(c >>  4) & 0xf])
-						.append(charsHex[(c      ) & 0xf]);
-					
-					off = i + 1;
+
+				if(!shouldEscape(c)) {
+					continue;
 				}
+
+				output.append(string, off, i);
+				output.append((char) CHAR_ESCAPE_SLASH);
+				v = charsEscape[c];
+
+				if((v & UE) != 0) {
+					output.append("u00")
+						.append(charsHex[(c >> 4) & 0xf])
+						.append(charsHex[(c     ) & 0xf]);
+				} else {
+					output.append((char) v);
+				}
+
+				off = i + 1;
 			}
-			
+
 			if(off < len) {
 				output.append(string, off, len);
 			}
@@ -623,37 +643,43 @@ public final class JSON {
 			return output.toString();
 		}
 		
+		/**
+		 * Unescapes the given string in a single pass. Invalid or unknown escape sequences
+		 * are kept as they are.
+		 */
 		public static final void unescape(String string, StringBuilder output) {
 			final int len = string.length();
 			int off = 0;
-			boolean escaped = false;
-			
-			for(int i = 0, c, v; i < len; ++i) {
-				c = string.charAt(i);
-				
-				if(escaped) {
-					if(c <= 0x7f
-							&& (v = charsUnescape[c & 0xff]) != 0) {
-						output.append(string, off, i - 1);
-						output.append((char) v);
+
+			for(int i = 0, c, v; i < len - 1; ++i) {
+				if(string.charAt(i) != CHAR_ESCAPE_SLASH) {
+					continue;
+				}
+
+				c = string.charAt(i + 1);
+
+				if(c == 'u') {
+					if((v = hex4(string, i + 2)) >= 0) {
+						output.append(string, off, i);
+						output.append((char) v); // Surrogate pairs are formed by two consecutive escapes
+						i += 5;
 						off = i + 1;
+					} else {
+						++i; // Keep the invalid sequence as-is
 					}
-					
-					escaped = false;
-				} else if(c == CHAR_ESCAPE_SLASH) {
-					escaped = true;
+				} else if(c <= 0x7f && (v = charsUnescape[c]) != 0) {
+					output.append(string, off, i);
+					output.append((char) v);
+					++i;
+					off = i + 1;
+				} else {
+					++i; // Keep the unknown sequence as-is
 				}
 			}
-			
+
 			if(off < len) {
 				output.append(string, off, len);
 			}
-			
-			StringBuilder input = output;
-			output = Utils.utf16StringBuilder(input.length());
-			Utils.UnicodeEscapeSequence.replace(input, output);
-			input.setLength(0);
-			input.append(output);
 		}
 		
 		public static final String unescape(String string) {
@@ -788,7 +814,7 @@ public final class JSON {
 				case BOOLEAN: return ofBoolean(Boolean.valueOf(value));
 				case INTEGER: return ofLong(Long.valueOf(value));
 				case DECIMAL: return ofDouble(Double.valueOf(value));
-				case STRING: return ofString(value);
+				case STRING: return ofStringEscaped(value);
 				case STRING_UNQUOTED: return ofStringUnquoted(value);
 				default: throw new IllegalArgumentException("Invalid type");
 			}
@@ -803,11 +829,21 @@ public final class JSON {
 		public static final JSONObject ofFloat(float value) { return new JSONObject(JSONType.DECIMAL, (double) value); }
 		public static final JSONObject ofDouble(double value) { return new JSONObject(JSONType.DECIMAL, value); }
 		
+		/** Creates a string object of the given raw (not escaped) value. */
 		public static final JSONObject ofString(String value) {
 			if(value == null) {
 				return ofNull();
 			}
-			
+
+			return new JSONObject(JSONType.STRING, value);
+		}
+
+		// Escaped value, as read from a JSON text
+		private static final JSONObject ofStringEscaped(String value) {
+			if(value == null) {
+				return ofNull();
+			}
+
 			return new JSONObject(JSONType.STRING, JSONString.unescape(value));
 		}
 		
@@ -1454,7 +1490,9 @@ public final class JSON {
 				}
 				
 				if(!isArray) {
-					builder.append('"').append(node.name()).append('"').append(':');
+					builder.append('"');
+					JSONString.escape(node.name(), builder);
+					builder.append('"').append(':');
 					
 					if(!compress) {
 						builder.append(' ');
