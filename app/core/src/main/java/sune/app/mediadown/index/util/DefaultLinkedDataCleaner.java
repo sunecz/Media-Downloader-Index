@@ -4,7 +4,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Removes nulls, blank strings, empty collections and the given volatile keys, and strips strings.
+ * Removes nulls, blank strings, empty collections and the given volatile keys, and strips strings
+ * and removes U+0000 characters from them.
  * Volatile keys are keys whose values change without the content actually changing.
  */
 public class DefaultLinkedDataCleaner implements LinkedDataCleaner {
@@ -38,7 +39,8 @@ public class DefaultLinkedDataCleaner implements LinkedDataCleaner {
 				out.append(object.value());
 				return true;
 			default: {
-				String value = String.valueOf(object.value()).strip();
+				// U+0000 is not supported by PostgreSQL's jsonb
+				String value = String.valueOf(object.value()).replace("\u0000", "").strip();
 				
 				if(value.isEmpty()) {
 					return false;
