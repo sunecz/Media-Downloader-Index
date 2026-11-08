@@ -51,7 +51,9 @@ import sune.app.mediadown.index.repository.GenreRepository;
 import sune.app.mediadown.index.repository.PersonRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.repository.SourceRepository;
+import sune.app.mediadown.index.util.DefaultLinkedDataCleaner;
 import sune.app.mediadown.index.util.DefaultTransactions;
+import sune.app.mediadown.index.util.JSON;
 
 class ExtractionContextPostgresTest {
 
@@ -403,5 +405,22 @@ class ExtractionContextPostgresTest {
 		int version = datasetMeta.version();
 		assertEquals(version + 1, datasetMeta.bump());
 		assertEquals(version + 1, datasetMeta.version());
+	}
+
+	@Test
+	void nonAsciiJsonIsStoredAsUtf8() throws Exception {
+		String sourceData = DefaultLinkedDataCleaner.INSTANCE.clean(
+			JSON.read("{\"@type\": \"Movie\", \"name\": \"T\\u00e1ta je doma\", \"path\": \"C:\\\\new\"}")
+		);
+		Movie movie = movie("Táta je doma", sourceData);
+		movie.extra().set("note", "Žluťoučký kůň \\ \"x\"");
+		context.doUpdate(movie);
+
+		Field<String> name = DSL.field("source_data->>'name'", String.class);
+		Field<String> path = DSL.field("source_data->>'path'", String.class);
+		Field<String> note = DSL.field("extra->>'note'", String.class);
+		assertEquals("Táta je doma", column(name));
+		assertEquals("C:\\new", column(path));
+		assertEquals("Žluťoučký kůň \\ \"x\"", column(note));
 	}
 }

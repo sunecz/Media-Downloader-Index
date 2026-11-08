@@ -35,6 +35,16 @@ class DefaultLinkedDataCleanerTest {
 	}
 	
 	@Test
+	void keepsNonAsciiAsUtf8() {
+		assertEquals("{\"t\":\"Táta 😀\"}", clean("{\"t\": \"T\\u00e1ta \\ud83d\\ude00\"}"));
+	}
+	
+	@Test
+	void removesNullCharacters() {
+		assertEquals("{\"t\":\"ab\"}", clean("{\"t\": \"a\\u0000b\", \"n\": \"\\u0000\"}"));
+	}
+	
+	@Test
 	void removesVolatileKeys() {
 		DefaultLinkedDataCleaner cleaner = new DefaultLinkedDataCleaner(Set.of("ts"));
 		assertEquals("{\"a\":{\"b\":1}}", cleaner.clean(JSON.read("{\"ts\": 5, \"a\": {\"ts\": 6, \"b\": 1}}")));
