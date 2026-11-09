@@ -98,6 +98,29 @@ class SitemapProcessorTest {
 	}
 	
 	@Test
+	void forceSelectsAllCurrentEntries() throws Exception {
+		Sitemap sitemap = SitemapTestUtils.sitemap(
+			dir.resolve("sitemap.xml"), "https://a/same|2024-01-01", "https://a/new|2024-03-01"
+		);
+		Map<URI, ProgramState> states = Map.of(
+			URI.create("https://a/same"), state("2024-06-01T00:00:00Z", true)
+		);
+		
+		List<String> selected = new ArrayList<>();
+		SitemapProcessor<String> processor = new SitemapProcessor<>(sitemap, sitemap, states, true) {
+			
+			@Override
+			public String processEntry(SitemapUrlEntry entry, SitemapUrlEntryType type) {
+				return type + " " + entry.loc();
+			}
+		};
+		
+		processor.process(selected::add);
+		
+		assertEquals(List.of("SYNC https://a/same", "SYNC https://a/new"), selected);
+	}
+	
+	@Test
 	void failingEntryDoesNotStopTheOthers() throws Exception {
 		Sitemap baseline = SitemapTestUtils.sitemap(dir.resolve("baseline.xml"));
 		Sitemap current = SitemapTestUtils.sitemap(

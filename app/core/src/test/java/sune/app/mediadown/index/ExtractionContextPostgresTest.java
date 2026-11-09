@@ -45,6 +45,7 @@ import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.extract.ExtractionContext;
+import sune.app.mediadown.index.extract.ExtractionMode;
 import sune.app.mediadown.index.extract.ProgramState;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.repository.CountryResolver;
@@ -455,5 +456,55 @@ class ExtractionContextPostgresTest {
 			.set(PROGRAM.NUMBER_OF_EPISODES, 3)
 			.where(PROGRAM.URI.eq(uri))
 			.execute());
+	}
+
+	@Test
+	void reindexUpdatesDataButKeepsSyncState() throws Exception {
+		context.doUpdate(movie("A"));
+		context.markInaccessible(Movie.class, uri);
+		OffsetDateTime synced = column(PROGRAM.SYNCED_AT);
+		OffsetDateTime inaccessible = column(PROGRAM.INACCESSIBLE_SINCE);
+		OffsetDateTime modified = column(PROGRAM.MODIFIED_AT);
+		context.resetChangeCount();
+
+		Thread.sleep(20);
+		context.mode(ExtractionMode.REINDEX);
+
+		try {
+			context.doUpdate(movie("B"));
+		} finally {
+			context.mode(ExtractionMode.NORMAL);
+		}
+
+		assertEquals("B", column(PROGRAM.TITLE));
+		assertEquals(1, context.changeCount());
+		assertEquals(synced, column(PROGRAM.SYNCED_AT));
+		assertEquals(inaccessible, column(PROGRAM.INACCESSIBLE_SINCE));
+		assertTrue(column(PROGRAM.MODIFIED_AT).isAfter(modified));
+	}
+
+	@Test
+	void reindexOfUnchangedProgramChangesNothing() throws Exception {
+		context.doUpdate(movieWithLinks());
+		OffsetDateTime synced = column(PROGRAM.SYNCED_AT);
+		OffsetDateTime modified = column(PROGRAM.MODIFIED_AT);
+		context.resetChangeCount();
+
+		Thread.sleep(20);
+		context.mode(ExtractionMode.REINDEX);
+
+		try {
+			context.doUpdate(movieWithLinks());
+			context.markInaccessible(Movie.class, uri);
+			context.deactivate(Movie.class, uri);
+		} finally {
+			context.mode(ExtractionMode.NORMAL);
+		}
+
+		assertEquals(0, context.changeCount());
+		assertEquals(synced, column(PROGRAM.SYNCED_AT));
+		assertEquals(modified, column(PROGRAM.MODIFIED_AT));
+		assertNull(column(PROGRAM.INACCESSIBLE_SINCE));
+		assertTrue(state().active());
 	}
 }

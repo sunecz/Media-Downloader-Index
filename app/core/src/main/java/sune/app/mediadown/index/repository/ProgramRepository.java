@@ -179,6 +179,15 @@ public class ProgramRepository {
 	 *         changed, or it was inaccessible before.
 	 */
 	public boolean sync(Program program, OffsetDateTime now) {
+		return sync(program, now, false);
+	}
+
+	/** As {@link #sync(Program, OffsetDateTime)}, but keeps the sync and inaccessible timestamps. */
+	public boolean resync(Program program, OffsetDateTime now) {
+		return sync(program, now, true);
+	}
+
+	private boolean sync(Program program, OffsetDateTime now, boolean keepSyncState) {
 		short sourceId = sources.idOf(program.source());
 
 		Map<Field<?>, Object> values = new LinkedHashMap<>();
@@ -213,6 +222,14 @@ public class ProgramRepository {
 			+ syncCredits(id, program, sourceId);
 
 		changed |= linksChanged > 0;
+
+		if(keepSyncState) {
+			if(changed) {
+				ctx.update(PROGRAM).set(PROGRAM.MODIFIED_AT, now).where(PROGRAM.ID.eq(id)).execute();
+			}
+
+			return changed;
+		}
 
 		var update = ctx.update(PROGRAM)
 			.set(PROGRAM.SYNCED_AT, now)

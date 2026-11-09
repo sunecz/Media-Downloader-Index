@@ -73,6 +73,17 @@ The script requires a `.envrc` file with the following environment variables:
 	export APP_SCHEDULER_ZONE="UTC"               # Time zone for Spring Boot scheduler
 	export APP_PROXY_CZ="http://proxy-cz:3128"    # CZ proxy URI used by the application (use localhost:$PROXY_CZ_PORT when running locally, proxy-cz:3128 when running in Docker)
 	export APP_PROXY_SK="http://proxy-sk:3128"    # SK proxy URI used by the application (use localhost:$PROXY_SK_PORT when running locally, proxy-cz:3128 when running in Docker)
+	export APP_ARCHIVE="on"                       # Optional: record archive snapshots, see Archive (on, off; default off)
+	export APP_ARCHIVE_DIR=""                     # Optional: archive directory (default $APP_STORAGE_DIR/archive)
+	export APP_INITIAL_RUN="normal"               # Optional: mode of the first run, see Archive (normal, full, reindex; default normal)
+
+### Archive
+With `APP_ARCHIVE=on`, the data obtained while extracting an entity are saved as one ZIP snapshot per entity, e.g. the raw responses as `web/N.meta` (request, status, headers) and `web/N.body`. A snapshot is replaced only on a successful sync, so a failed or inaccessible entity keeps its last good one. Saving is asynchronous and best effort.
+
+`APP_INITIAL_RUN` sets the mode of the first run after start, later runs are `normal`:
+- `normal`: syncs only the changed entities.
+- `full`: syncs all entities, e.g. to fill the archive.
+- `reindex`: syncs all entities of the last downloaded listings (e.g. sitemaps) from their snapshots, without any requests, skipping those without one. The sync state (synced at, inaccessible since, active) is kept.
 
 ### Country proxies
 Running country proxies requires additional setup in the form of placing a `wg0.conf` WireGuard configuration file in the `docker/proxy/COUNTRY/wireguard` directory (where `COUNTRY` is e.g. `CZ` or `SK`).
@@ -86,7 +97,7 @@ If you want to disable the usage of proxies, you have to disable it in the code 
 -       private static final Web.Proxy PROXY = Proxies.CZ;
 +       private static final Web.Proxy PROXY = Proxies.NONE;
 ```
-(in `sune.app.mediadown.index.plugin.iprima.Requests:14`)
+(in `sune.app.mediadown.index.plugin.iprima.Requests:15`)
 
 ### Running the script
 You can run the script as follows:

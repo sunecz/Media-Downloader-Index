@@ -7,7 +7,8 @@ import sune.app.mediadown.index.net.Web;
 
 /**
  * Helper class to create Requests without the need to always
- * specify a Proxy that the Website requires.
+ * specify a Proxy that the Website requires. The responses are
+ * {@link sune.app.mediadown.index.archive.Archive archived}.
  */
 public final class Requests {
 	
@@ -17,6 +18,6 @@ public final class Requests {
 	}
 	
 	public static Web.Request.Builder of(URI uri) {
-		return Web.Request.of(uri).proxy(PROXY);
+		return Web.Request.of(uri).proxy(PROXY).archive(true);
 	}
 }

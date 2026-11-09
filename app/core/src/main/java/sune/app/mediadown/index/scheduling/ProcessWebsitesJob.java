@@ -9,12 +9,14 @@ import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.stereotype.Component;
 
 import sune.app.mediadown.index.Arguments;
 import sune.app.mediadown.index.Website;
 import sune.app.mediadown.index.Websites;
+import sune.app.mediadown.index.extract.ExtractionMode;
 import sune.app.mediadown.index.extract.ExtractionResult;
 import sune.app.mediadown.index.extract.Extractor;
 import sune.app.mediadown.index.extract.WebsiteExtractNode;
@@ -30,15 +32,18 @@ public class ProcessWebsitesJob extends CoalescingJob {
 	private final DatasetMetaRepository datasetMeta;
 	
 	private List<Website> websites;
+	private ExtractionMode nextMode;
 	
 	public ProcessWebsitesJob(
 		ApplicationArguments args,
 		Extractor extractor,
-		DatasetMetaRepository datasetMeta
+		DatasetMetaRepository datasetMeta,
+		@Value("${APP_INITIAL_RUN:normal}") String initialRun
 	) {
 		this.arguments = Arguments.parse(args.getSourceArgs());
 		this.extractor = extractor;
 		this.datasetMeta = datasetMeta;
+		this.nextMode = ExtractionMode.of(initialRun);
 	}
 	
 	// The Website list must be created after this component's construction due to
@@ -76,11 +81,22 @@ public class ProcessWebsitesJob extends CoalescingJob {
 			String.join(", ", websites.stream().map(Website::name).toArray(String[]::new))
 		);
 		
+		ExtractionMode mode = nextMode;
+		nextMode = ExtractionMode.NORMAL;
+		logger.info("Mode: {}", mode);
+		
 		for(Website website : websites) {
 			extractor.addNode(new WebsiteExtractNode(website));
 		}
 		
-		ExtractionResult result = extractor.process();
+		ExtractionResult result;
+		extractor.context().mode(mode);
+		
+		try {
+			result = extractor.process();
+		} finally {
+			extractor.context().mode(ExtractionMode.NORMAL);
+		}
 		
 		logger.info(
 			"Extraction finished: processed={}, failures={}, interrupted={}",

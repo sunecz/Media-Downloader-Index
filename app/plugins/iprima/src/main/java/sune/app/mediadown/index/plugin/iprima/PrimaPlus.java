@@ -16,6 +16,7 @@ import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.exception.HttpStatusException;
 import sune.app.mediadown.index.extract.ExtractionBatch;
+import sune.app.mediadown.index.extract.ExtractionMode;
 import sune.app.mediadown.index.extract.ExtractionScope;
 import sune.app.mediadown.index.extract.ProgramExtractNode;
 import sune.app.mediadown.index.extract.ProgramState;
@@ -80,19 +81,24 @@ final class PrimaPlus implements IPrima {
 	) throws Exception {
 		Path storageDir = Storage.directory().resolve("plugin/iprima/primaplus");
 		SitemapSession session = new SitemapSession(storageDir, name);
+		ExtractionMode mode = scope.context().mode();
+		boolean reindex = mode == ExtractionMode.REINDEX;
 		
-		try(ExtractionBatch batch = scope.batch(session::commit, session::discard)) {
+		try(ExtractionBatch batch = reindex
+				? scope.batch(() -> {}, () -> {})
+				: scope.batch(session::commit, session::discard)) {
 			Sitemap baseline = Sitemap.of(session.previousFile());
-			Sitemap current = download(sitemapUri, session.currentFile());
+			// Re-index the last committed sitemap, so nothing is removed
+			Sitemap current = reindex ? baseline : download(sitemapUri, session.currentFile());
 			
-			if(isEmpty(current) && !isEmpty(baseline)) {
+			if(!reindex && isEmpty(current) && !isEmpty(baseline)) {
 				// Would otherwise remove all the programs
 				throw new IllegalStateException("Downloaded sitemap is empty: " + sitemapUri);
 			}
 			
 			Map<URI, ProgramState> states = scope.context().programStates(programType, context.name());
 			SitemapProcessor<ProgramExtractNode> processor = new PrimaSitemapProcessor(
-				baseline, current, states, programFactory
+				baseline, current, states, programFactory, mode.forceSync()
 			);
 			
 			processor.process(batch::add);
@@ -158,9 +164,10 @@ final class PrimaPlus implements IPrima {
 			Sitemap baseline,
 			Sitemap current,
 			Map<URI, ProgramState> states,
-			Supplier<Program> programFactory
+			Supplier<Program> programFactory,
+			boolean force
 		) {
-			super(baseline, current, states);
+			super(baseline, current, states, force);
 			this.programFactory = programFactory;
 		}
 		

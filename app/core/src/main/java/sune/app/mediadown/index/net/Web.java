@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import sune.app.mediadown.index.Shared;
+import sune.app.mediadown.index.archive.Archive;
 import sune.app.mediadown.index.concurrent.VarLoader;
 import sune.app.mediadown.index.util.Opt;
 import sune.app.mediadown.index.util.Range;
@@ -306,7 +307,14 @@ public final class Web {
 	}
 	
 	public static Response.OfStream requestStream(Request request) throws Exception {
-		return doRequest(request, Response.OfStream::new, BodyHandlers.ofInputStream());
+		Archive.Scope scope = ArchivedResponses.scopeFor(request);
+		
+		if(scope != null && scope.isReplay()) {
+			return ArchivedResponses.replay(scope, request);
+		}
+		
+		Response.OfStream response = doRequest(request, Response.OfStream::new, BodyHandlers.ofInputStream());
+		return scope != null ? ArchivedResponses.record(scope, request, response) : response;
 	}
 	
 	public static Response.OfVoid peek(Request request) throws Exception {
@@ -565,6 +573,7 @@ public final class Web {
 		protected final int retry;
 		protected final Version version;
 		protected final Proxy proxy;
+		protected final boolean archive;
 		
 		protected Request(String method, Builder builder) {
 			this.method = Objects.requireNonNull(method);
@@ -579,6 +588,7 @@ public final class Web {
 			this.retry = builder.retry();
 			this.version = builder.version();
 			this.proxy = builder.proxy();
+			this.archive = builder.archive();
 		}
 		
 		public static Builder of(URI uri) {
@@ -659,6 +669,8 @@ public final class Web {
 		public int retry() { return retry; }
 		public Version version() { return version; }
 		public Proxy proxy() { return proxy; }
+		/** Whether the response can be archived, see {@link Archive}. */
+		public boolean archive() { return archive; }
 		
 		protected static class GET extends Request {
 			
@@ -779,6 +791,7 @@ public final class Web {
 			private int retry;
 			private Version version;
 			private Proxy proxy;
+			private boolean archive;
 			
 			private Builder(URI uri) {
 				this.uri = Objects.requireNonNull(uri);
@@ -799,6 +812,7 @@ public final class Web {
 				retry = request.retry();
 				version = request.version();
 				proxy = request.proxy();
+				archive = request.archive();
 			}
 			
 			protected static <T> List<T> merge(List<T> list, Collection<T> values) {
@@ -954,6 +968,7 @@ public final class Web {
 			public Builder retry(int retry) { this.retry = retry; return this; }
 			public Builder version(Version version) { this.version = version; return this; }
 			public Builder proxy(Proxy proxy) { this.proxy = proxy; return this; }
+			public Builder archive(boolean archive) { this.archive = archive; return this; }
 			
 			public URI uri() { return uri; }
 			public String userAgent() { return userAgent; }
@@ -966,6 +981,7 @@ public final class Web {
 			public int retry() { return retry; }
 			public Version version() { return version; }
 			public Proxy proxy() { return proxy; }
+			public boolean archive() { return archive; }
 		}
 	}
 	

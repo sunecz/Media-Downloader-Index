@@ -21,11 +21,18 @@ public abstract class SitemapProcessor<T> {
 	private final Sitemap baseline;
 	private final Sitemap current;
 	private final Map<URI, ProgramState> states;
+	private final boolean force;
 	
 	public SitemapProcessor(Sitemap baseline, Sitemap current, Map<URI, ProgramState> states) {
+		this(baseline, current, states, false);
+	}
+	
+	/** @param force sync also the unchanged entries */
+	public SitemapProcessor(Sitemap baseline, Sitemap current, Map<URI, ProgramState> states, boolean force) {
 		this.baseline = Objects.requireNonNull(baseline);
 		this.current = Objects.requireNonNull(current);
 		this.states = Objects.requireNonNull(states);
+		this.force = force;
 	}
 	
 	// An unknown lastmod counts as changed
@@ -52,7 +59,7 @@ public abstract class SitemapProcessor<T> {
 			try {
 				currentLocs.add(entry.loc());
 				
-				if(!needsSync(entry, states.get(entry.loc()))) {
+				if(!force && !needsSync(entry, states.get(entry.loc()))) {
 					continue;
 				}
 				

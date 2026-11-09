@@ -13,6 +13,9 @@ services:
       APP_SCHEDULER_ZONE: ${APP_SCHEDULER_ZONE}
       APP_PROXY_CZ: ${APP_PROXY_CZ}
       APP_PROXY_SK: ${APP_PROXY_SK}
+      APP_ARCHIVE: ${APP_ARCHIVE:-off}
+      APP_ARCHIVE_DIR: ${APP_ARCHIVE_DIR:-}
+      APP_INITIAL_RUN: ${APP_INITIAL_RUN:-normal}
       JAVA_TOOL_OPTIONS: >-
         -XX:InitialRAMPercentage=25
         -XX:MaxRAMPercentage=60

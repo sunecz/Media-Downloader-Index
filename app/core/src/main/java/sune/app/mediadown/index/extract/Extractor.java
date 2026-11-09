@@ -1,5 +1,6 @@
 package sune.app.mediadown.index.extract;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
@@ -10,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import sune.app.mediadown.index.archive.Archive;
 import sune.app.mediadown.index.util.CheckedRunnable;
 
 @Component
@@ -43,7 +45,7 @@ public class Extractor implements ExtractionScope {
 		boolean failed = false;
 		
 		try {
-			entry.node().extract(this, context);
+			extract(entry.node());
 		} catch(Exception ex) {
 			failed = true;
 			++failures;
@@ -52,6 +54,20 @@ public class Extractor implements ExtractionScope {
 		
 		if(entry.batch() != null) {
 			entry.batch().nodeDone(failed);
+		}
+	}
+	
+	private void extract(ExtractNode node) throws Exception {
+		URI key = node.archiveKey();
+		boolean replay = context.mode() == ExtractionMode.REINDEX;
+		
+		try(Archive.Scope scope = key == null ? null : replay ? Archive.replay(key) : Archive.record(key)) {
+			if(replay && key != null && scope == null) {
+				logger.info("No snapshot, skipped: {}", key);
+				return;
+			}
+			
+			node.extract(this, context);
 		}
 	}
 	
