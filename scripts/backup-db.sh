@@ -16,5 +16,5 @@ source .envrc
 mkdir -p "$OUT_DIR"
 FILE="$OUT_DIR/mdi_$(date -u +%Y-%m-%d_%H-%M-%S).dump"
 
-docker exec mdi-postgres pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB" > "$FILE"
+docker exec mdi-db pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB" > "$FILE"
 echo "Backup created: $FILE"

@@ -65,25 +65,23 @@ The script requires a `.envrc` file with the following environment variables:
 	export POSTGRES_PASSWORD="password"           # PostgreSQL password
 	export POSTGRES_PORT=5432                     # PostgreSQL local port
 
-	export APP_DB_URL="jdbc:postgresql://mdi-postgres:5432/mdi" # JDBC URL used by the application (use localhost:$POSTGRES_PORT when running locally)
+	export APP_DB_URL="jdbc:postgresql://mdi-db:5432/mdi" # JDBC URL used by the application (use localhost:$POSTGRES_PORT when running locally)
 	export APP_DB_USER="mdi"                      # PostgreSQL user (the same as the $POSTGRES_USER)
 	export APP_DB_PASS="password"                 # PostgreSQL password (the same as the $POSTGRES_PASSWORD)
 	export APP_STORAGE_DIR="/storage"             # Path to a storage directory used by the application (for temporary files, etc.)
-	export APP_SCHEDULER_CRON="0 30 */1 * * *"    # CRON expression for Spring Boot scheduler
-	export APP_SCHEDULER_ZONE="UTC"               # Time zone for Spring Boot scheduler
 	export APP_PROXY_CZ="http://proxy-cz:3128"    # CZ proxy URI used by the application (use localhost:$PROXY_CZ_PORT when running locally, proxy-cz:3128 when running in Docker)
 	export APP_PROXY_SK="http://proxy-sk:3128"    # SK proxy URI used by the application (use localhost:$PROXY_SK_PORT when running locally, proxy-cz:3128 when running in Docker)
 	export APP_ARCHIVE="on"                       # Optional: record archive snapshots, see Archive (on, off; default off)
 	export APP_ARCHIVE_DIR=""                     # Optional: archive directory (default $APP_STORAGE_DIR/archive)
-	export APP_INITIAL_RUN="normal"               # Optional: mode of the first run, see Archive (normal, full, reindex; default normal)
+	export APP_INITIAL_RUN="normal"               # Optional: action on start, see Archive (normal, full, reindex; default normal)
 
 ### Archive
 With `APP_ARCHIVE=on`, the data obtained while extracting an entity are saved as one ZIP snapshot per entity, e.g. the raw responses as `web/N.meta` (request, status, headers) and `web/N.body`. A snapshot is replaced only on a successful sync, so a failed or inaccessible entity keeps its last good one. Saving is asynchronous and best effort.
 
-`APP_INITIAL_RUN` sets the mode of the first run after start, later runs are `normal`:
-- `normal`: syncs only the changed entities.
-- `full`: syncs all entities, e.g. to fill the archive.
-- `reindex`: syncs all entities of the last downloaded listings (e.g. sitemaps) from their snapshots, without any requests, skipping those without one. The sync state (synced at, inaccessible since, active) is kept.
+`APP_INITIAL_RUN` sets an action run once on start, before the worker (see [Scheduling](#scheduling)):
+- `normal`: none.
+- `full`: makes all active entries due, refetched at the budget pace (e.g. to fill the archive).
+- `reindex`: re-extracts all active archived entries from their snapshots, without requests, keeping the scheduling and the sync state.
 
 ### Country proxies
 Running country proxies requires additional setup in the form of placing a `wg0.conf` WireGuard configuration file in the `docker/proxy/COUNTRY/wireguard` directory (where `COUNTRY` is e.g. `CZ` or `SK`).
@@ -110,8 +108,68 @@ where:
 - `ARGS` are optional args passed to the `docker compose` command, e.g. `--build`.
 
 ### Backups
-Create a backup of the database (a `pg_dump` custom-format file) by running:
+Back up the database (a `pg_dump` custom-format file):
 
 	./scripts/backup-db.sh OUTPUT_DIR
 
-Restore it with `pg_restore --clean --if-exists -d mdi FILE`.
+Restore it, with the application stopped:
+
+	./scripts/restore-db.sh FILE
+
+Always restore with the script: it keeps the dataset version from going backwards.
+
+## Scheduling
+Every indexed thing (a sitemap, a program, a source's maintenance) is a permanent row in `tracked_entry`, only ever rescheduled. A single worker processes the due entries continuously:
+- An entry is due once its `scheduled_at` passed. Claiming leases it for 10 minutes; a crashed worker's entries become due again.
+- Fetches are paced by the source's budget. Previously fetched and never fetched entries are claimed alternately.
+- Each fetch teaches the entry's change rate, which plans its next fetch: frequently changing entries are revisited often, unchanging ones rarely.
+- A listing (e.g. a sitemap) is an entry whose URLs are its children: new ones are added due now, removed ones become `inactive` (their programs deactivated) and return when listed again. Changes in a listing are [hints](#hints).
+- Each source's maintenance (every 15 minutes) learns the class priors, fits the intervals to the budget and bumps the dataset version on changes.
+
+The application can be stopped at any time and continues where it left off.
+
+### Settings
+Set by hand, everything else is learned. Defaults are created on start.
+
+`source_stats`, per source:
+- `budget_per_hour`: fetches per hour (default 60), a ceiling.
+- `max_concurrency`: concurrent fetches (default 1).
+- `i_min`: minimum interval (default 1 hour).
+
+`class_stats`, per class (rows created by the maintenance). Set on a class (e.g. `movie:old`) or on its kind (e.g. `movie`, inherited by its classes):
+- `i_max`: maximum interval (default 30 days for programs, 1 day for sitemaps).
+- `hint_miss_weight`: how much a fruitless hint counts against the hints, 0 to 1 (default 1), see [Hints](#hints).
+
+For example:
+
+	UPDATE source_stats SET budget_per_hour = 120 WHERE source_id = <source>;
+	INSERT INTO class_stats (source_id, class, i_max) VALUES (<source>, 'movie:old', '180 days')
+		ON CONFLICT (source_id, class) DO UPDATE SET i_max = EXCLUDED.i_max;
+
+Changes apply from the next batch.
+
+### Hints
+A listing may give each entry a change signal: an opaque version, optionally with the change time (sitemaps use `lastmod` for both). A changed version is a hint if the entry was fetched before and the change, when its time is known, is newer than that fetch.
+
+An entry is due once the chance that it changed reaches `1 - e^(-n)` (26% at `n = 0.3`). A hint adds its trust to that chance: if the trust alone reaches it, the entry is due at the change time (or now), otherwise sooner than its regular schedule. A hint never delays an entry, and the less budget is left, the fewer hints are fetched at once.
+
+The trust is learned per entry from how often its hints were right. Changes not reflected in the extracted data make hints look wrong; lower `hint_miss_weight` to count such misses less (0 ignores them):
+
+	UPDATE class_stats SET hint_miss_weight = 0.1 WHERE source_id = <source> AND class = '<kind>';
+
+The weight applies at once, past hints included.
+
+### Health
+Learned per source in `source_stats`, logged by each maintenance:
+- `n`: the revisit interval in units of an entry's mean time between changes, i.e. the chance it changed when fetched (`0.3` ≈ 26%, `1` ≈ 63%). At least `0.3`.
+- `s`: the stretch of the maximum intervals when the budget cannot pay for them (up to 365 days).
+- `lag`: how long the oldest due entry is overdue.
+
+`n > 1` or `s > 1` means the budget is too small. `n` at `0.3` means spare budget, left unused.
+
+### Entries
+Disable an entry, so it is never fetched, even if listed:
+
+	UPDATE tracked_entry SET status = 'disabled' WHERE uri = '...';
+
+Enable it with `status = 'active', scheduled_at = now()`.

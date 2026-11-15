@@ -4,6 +4,8 @@
 package sune.app.mediadown.index.db.tables.records;
 
 
+import java.time.OffsetDateTime;
+
 import org.jooq.Record1;
 import org.jooq.impl.UpdatableRecordImpl;
 
@@ -46,6 +48,20 @@ public class DatasetMetaRecord extends UpdatableRecordImpl<DatasetMetaRecord> {
         return (Integer) get(1);
     }
 
+    /**
+     * Setter for <code>dataset_meta.bumped_at</code>.
+     */
+    public void setBumpedAt(OffsetDateTime value) {
+        set(2, value);
+    }
+
+    /**
+     * Getter for <code>dataset_meta.bumped_at</code>.
+     */
+    public OffsetDateTime getBumpedAt() {
+        return (OffsetDateTime) get(2);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -69,11 +85,12 @@ public class DatasetMetaRecord extends UpdatableRecordImpl<DatasetMetaRecord> {
     /**
      * Create a detached, initialised DatasetMetaRecord
      */
-    public DatasetMetaRecord(Short id, Integer version) {
+    public DatasetMetaRecord(Short id, Integer version, OffsetDateTime bumpedAt) {
         super(DatasetMeta.DATASET_META);
 
         setId(id);
         setVersion(version);
+        setBumpedAt(bumpedAt);
         resetChangedOnNotNull();
     }
 }

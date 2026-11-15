@@ -10,6 +10,7 @@ import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
 
+import sune.app.mediadown.index.db.tables.ClassStats;
 import sune.app.mediadown.index.db.tables.Country;
 import sune.app.mediadown.index.db.tables.DatasetMeta;
 import sune.app.mediadown.index.db.tables.Genre;
@@ -19,6 +20,9 @@ import sune.app.mediadown.index.db.tables.ProgramCountry;
 import sune.app.mediadown.index.db.tables.ProgramCredit;
 import sune.app.mediadown.index.db.tables.ProgramGenre;
 import sune.app.mediadown.index.db.tables.Source;
+import sune.app.mediadown.index.db.tables.SourceStats;
+import sune.app.mediadown.index.db.tables.TrackedEntry;
+import sune.app.mediadown.index.db.tables.records.ClassStatsRecord;
 import sune.app.mediadown.index.db.tables.records.CountryRecord;
 import sune.app.mediadown.index.db.tables.records.DatasetMetaRecord;
 import sune.app.mediadown.index.db.tables.records.GenreRecord;
@@ -28,6 +32,8 @@ import sune.app.mediadown.index.db.tables.records.ProgramCreditRecord;
 import sune.app.mediadown.index.db.tables.records.ProgramGenreRecord;
 import sune.app.mediadown.index.db.tables.records.ProgramRecord;
 import sune.app.mediadown.index.db.tables.records.SourceRecord;
+import sune.app.mediadown.index.db.tables.records.SourceStatsRecord;
+import sune.app.mediadown.index.db.tables.records.TrackedEntryRecord;
 
 
 /**
@@ -41,6 +47,7 @@ public class Keys {
     // UNIQUE and PRIMARY KEY definitions
     // -------------------------------------------------------------------------
 
+    public static final UniqueKey<ClassStatsRecord> CLASS_STATS_PKEY = Internal.createUniqueKey(ClassStats.CLASS_STATS, DSL.name("class_stats_pkey"), new TableField[] { ClassStats.CLASS_STATS.SOURCE_ID, ClassStats.CLASS_STATS.CLASS }, true);
     public static final UniqueKey<CountryRecord> COUNTRY_PKEY = Internal.createUniqueKey(Country.COUNTRY, DSL.name("country_pkey"), new TableField[] { Country.COUNTRY.CODE }, true);
     public static final UniqueKey<DatasetMetaRecord> DATASET_META_PKEY = Internal.createUniqueKey(DatasetMeta.DATASET_META, DSL.name("dataset_meta_pkey"), new TableField[] { DatasetMeta.DATASET_META.ID }, true);
     public static final UniqueKey<GenreRecord> GENRE_PKEY = Internal.createUniqueKey(Genre.GENRE, DSL.name("genre_pkey"), new TableField[] { Genre.GENRE.ID }, true);
@@ -57,11 +64,15 @@ public class Keys {
     public static final UniqueKey<ProgramGenreRecord> PROGRAM_GENRE_PKEY = Internal.createUniqueKey(ProgramGenre.PROGRAM_GENRE, DSL.name("program_genre_pkey"), new TableField[] { ProgramGenre.PROGRAM_GENRE.PROGRAM_ID, ProgramGenre.PROGRAM_GENRE.GENRE_ID }, true);
     public static final UniqueKey<SourceRecord> SOURCE_NAME_KEY = Internal.createUniqueKey(Source.SOURCE, DSL.name("source_name_key"), new TableField[] { Source.SOURCE.NAME }, true);
     public static final UniqueKey<SourceRecord> SOURCE_PKEY = Internal.createUniqueKey(Source.SOURCE, DSL.name("source_pkey"), new TableField[] { Source.SOURCE.ID }, true);
+    public static final UniqueKey<SourceStatsRecord> SOURCE_STATS_PKEY = Internal.createUniqueKey(SourceStats.SOURCE_STATS, DSL.name("source_stats_pkey"), new TableField[] { SourceStats.SOURCE_STATS.SOURCE_ID }, true);
+    public static final UniqueKey<TrackedEntryRecord> TRACKED_ENTRY_IDENTITY = Internal.createUniqueKey(TrackedEntry.TRACKED_ENTRY, DSL.name("tracked_entry_identity"), new TableField[] { TrackedEntry.TRACKED_ENTRY.SOURCE_ID, TrackedEntry.TRACKED_ENTRY.KIND, TrackedEntry.TRACKED_ENTRY.URI }, true);
+    public static final UniqueKey<TrackedEntryRecord> TRACKED_ENTRY_PKEY = Internal.createUniqueKey(TrackedEntry.TRACKED_ENTRY, DSL.name("tracked_entry_pkey"), new TableField[] { TrackedEntry.TRACKED_ENTRY.ID }, true);
 
     // -------------------------------------------------------------------------
     // FOREIGN KEY definitions
     // -------------------------------------------------------------------------
 
+    public static final ForeignKey<ClassStatsRecord, SourceRecord> CLASS_STATS__CLASS_STATS_SOURCE_ID_FKEY = Internal.createForeignKey(ClassStats.CLASS_STATS, DSL.name("class_stats_source_id_fkey"), new TableField[] { ClassStats.CLASS_STATS.SOURCE_ID }, Keys.SOURCE_PKEY, new TableField[] { Source.SOURCE.ID }, true);
     public static final ForeignKey<PersonRecord, SourceRecord> PERSON__PERSON_SOURCE_ID_FKEY = Internal.createForeignKey(Person.PERSON, DSL.name("person_source_id_fkey"), new TableField[] { Person.PERSON.SOURCE_ID }, Keys.SOURCE_PKEY, new TableField[] { Source.SOURCE.ID }, true);
     public static final ForeignKey<ProgramRecord, SourceRecord> PROGRAM__PROGRAM_SOURCE_ID_FKEY = Internal.createForeignKey(Program.PROGRAM, DSL.name("program_source_id_fkey"), new TableField[] { Program.PROGRAM.SOURCE_ID }, Keys.SOURCE_PKEY, new TableField[] { Source.SOURCE.ID }, true);
     public static final ForeignKey<ProgramCountryRecord, CountryRecord> PROGRAM_COUNTRY__PROGRAM_COUNTRY_COUNTRY_CODE_FKEY = Internal.createForeignKey(ProgramCountry.PROGRAM_COUNTRY, DSL.name("program_country_country_code_fkey"), new TableField[] { ProgramCountry.PROGRAM_COUNTRY.COUNTRY_CODE }, Keys.COUNTRY_PKEY, new TableField[] { Country.COUNTRY.CODE }, true);
@@ -70,4 +81,7 @@ public class Keys {
     public static final ForeignKey<ProgramCreditRecord, ProgramRecord> PROGRAM_CREDIT__PROGRAM_CREDIT_PROGRAM_ID_FKEY = Internal.createForeignKey(ProgramCredit.PROGRAM_CREDIT, DSL.name("program_credit_program_id_fkey"), new TableField[] { ProgramCredit.PROGRAM_CREDIT.PROGRAM_ID }, Keys.PROGRAM_PKEY, new TableField[] { Program.PROGRAM.ID }, true);
     public static final ForeignKey<ProgramGenreRecord, GenreRecord> PROGRAM_GENRE__PROGRAM_GENRE_GENRE_ID_FKEY = Internal.createForeignKey(ProgramGenre.PROGRAM_GENRE, DSL.name("program_genre_genre_id_fkey"), new TableField[] { ProgramGenre.PROGRAM_GENRE.GENRE_ID }, Keys.GENRE_PKEY, new TableField[] { Genre.GENRE.ID }, true);
     public static final ForeignKey<ProgramGenreRecord, ProgramRecord> PROGRAM_GENRE__PROGRAM_GENRE_PROGRAM_ID_FKEY = Internal.createForeignKey(ProgramGenre.PROGRAM_GENRE, DSL.name("program_genre_program_id_fkey"), new TableField[] { ProgramGenre.PROGRAM_GENRE.PROGRAM_ID }, Keys.PROGRAM_PKEY, new TableField[] { Program.PROGRAM.ID }, true);
+    public static final ForeignKey<SourceStatsRecord, SourceRecord> SOURCE_STATS__SOURCE_STATS_SOURCE_ID_FKEY = Internal.createForeignKey(SourceStats.SOURCE_STATS, DSL.name("source_stats_source_id_fkey"), new TableField[] { SourceStats.SOURCE_STATS.SOURCE_ID }, Keys.SOURCE_PKEY, new TableField[] { Source.SOURCE.ID }, true);
+    public static final ForeignKey<TrackedEntryRecord, TrackedEntryRecord> TRACKED_ENTRY__TRACKED_ENTRY_PARENT_ID_FKEY = Internal.createForeignKey(TrackedEntry.TRACKED_ENTRY, DSL.name("tracked_entry_parent_id_fkey"), new TableField[] { TrackedEntry.TRACKED_ENTRY.PARENT_ID }, Keys.TRACKED_ENTRY_PKEY, new TableField[] { TrackedEntry.TRACKED_ENTRY.ID }, true);
+    public static final ForeignKey<TrackedEntryRecord, SourceRecord> TRACKED_ENTRY__TRACKED_ENTRY_SOURCE_ID_FKEY = Internal.createForeignKey(TrackedEntry.TRACKED_ENTRY, DSL.name("tracked_entry_source_id_fkey"), new TableField[] { TrackedEntry.TRACKED_ENTRY.SOURCE_ID }, Keys.SOURCE_PKEY, new TableField[] { Source.SOURCE.ID }, true);
 }

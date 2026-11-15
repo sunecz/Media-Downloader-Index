@@ -11,6 +11,7 @@ import org.jooq.Catalog;
 import org.jooq.Table;
 import org.jooq.impl.SchemaImpl;
 
+import sune.app.mediadown.index.db.tables.ClassStats;
 import sune.app.mediadown.index.db.tables.Country;
 import sune.app.mediadown.index.db.tables.DatasetMeta;
 import sune.app.mediadown.index.db.tables.Genre;
@@ -20,6 +21,8 @@ import sune.app.mediadown.index.db.tables.ProgramCountry;
 import sune.app.mediadown.index.db.tables.ProgramCredit;
 import sune.app.mediadown.index.db.tables.ProgramGenre;
 import sune.app.mediadown.index.db.tables.Source;
+import sune.app.mediadown.index.db.tables.SourceStats;
+import sune.app.mediadown.index.db.tables.TrackedEntry;
 
 
 /**
@@ -34,6 +37,11 @@ public class DefaultSchema extends SchemaImpl {
      * The reference instance of <code>DEFAULT_SCHEMA</code>
      */
     public static final DefaultSchema DEFAULT_SCHEMA = new DefaultSchema();
+
+    /**
+     * The table <code>class_stats</code>.
+     */
+    public final ClassStats CLASS_STATS = ClassStats.CLASS_STATS;
 
     /**
      * The table <code>country</code>.
@@ -81,6 +89,16 @@ public class DefaultSchema extends SchemaImpl {
     public final Source SOURCE = Source.SOURCE;
 
     /**
+     * The table <code>source_stats</code>.
+     */
+    public final SourceStats SOURCE_STATS = SourceStats.SOURCE_STATS;
+
+    /**
+     * The table <code>tracked_entry</code>.
+     */
+    public final TrackedEntry TRACKED_ENTRY = TrackedEntry.TRACKED_ENTRY;
+
+    /**
      * No further instances allowed
      */
     private DefaultSchema() {
@@ -96,6 +114,7 @@ public class DefaultSchema extends SchemaImpl {
     @Override
     public final List<Table<?>> getTables() {
         return Arrays.asList(
+            ClassStats.CLASS_STATS,
             Country.COUNTRY,
             DatasetMeta.DATASET_META,
             Genre.GENRE,
@@ -104,7 +123,9 @@ public class DefaultSchema extends SchemaImpl {
             ProgramCountry.PROGRAM_COUNTRY,
             ProgramCredit.PROGRAM_CREDIT,
             ProgramGenre.PROGRAM_GENRE,
-            Source.SOURCE
+            Source.SOURCE,
+            SourceStats.SOURCE_STATS,
+            TrackedEntry.TRACKED_ENTRY
         );
     }
 }

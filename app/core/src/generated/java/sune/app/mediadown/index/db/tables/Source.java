@@ -32,8 +32,11 @@ import org.jooq.impl.TableImpl;
 
 import sune.app.mediadown.index.db.DefaultSchema;
 import sune.app.mediadown.index.db.Keys;
+import sune.app.mediadown.index.db.tables.ClassStats.ClassStatsPath;
 import sune.app.mediadown.index.db.tables.Person.PersonPath;
 import sune.app.mediadown.index.db.tables.Program.ProgramPath;
+import sune.app.mediadown.index.db.tables.SourceStats.SourceStatsPath;
+import sune.app.mediadown.index.db.tables.TrackedEntry.TrackedEntryPath;
 import sune.app.mediadown.index.db.tables.records.SourceRecord;
 
 
@@ -155,6 +158,18 @@ public class Source extends TableImpl<SourceRecord> {
         return Arrays.asList(Keys.SOURCE_NAME_KEY);
     }
 
+    private transient ClassStatsPath _classStats;
+
+    /**
+     * Get the implicit to-many join path to the <code>class_stats</code> table
+     */
+    public ClassStatsPath classStats() {
+        if (_classStats == null)
+            _classStats = new ClassStatsPath(this, null, Keys.CLASS_STATS__CLASS_STATS_SOURCE_ID_FKEY.getInverseKey());
+
+        return _classStats;
+    }
+
     private transient PersonPath _person;
 
     /**
@@ -177,6 +192,31 @@ public class Source extends TableImpl<SourceRecord> {
             _program = new ProgramPath(this, null, Keys.PROGRAM__PROGRAM_SOURCE_ID_FKEY.getInverseKey());
 
         return _program;
+    }
+
+    private transient SourceStatsPath _sourceStats;
+
+    /**
+     * Get the implicit to-many join path to the <code>source_stats</code> table
+     */
+    public SourceStatsPath sourceStats() {
+        if (_sourceStats == null)
+            _sourceStats = new SourceStatsPath(this, null, Keys.SOURCE_STATS__SOURCE_STATS_SOURCE_ID_FKEY.getInverseKey());
+
+        return _sourceStats;
+    }
+
+    private transient TrackedEntryPath _trackedEntry;
+
+    /**
+     * Get the implicit to-many join path to the <code>tracked_entry</code>
+     * table
+     */
+    public TrackedEntryPath trackedEntry() {
+        if (_trackedEntry == null)
+            _trackedEntry = new TrackedEntryPath(this, null, Keys.TRACKED_ENTRY__TRACKED_ENTRY_SOURCE_ID_FKEY.getInverseKey());
+
+        return _trackedEntry;
     }
 
     @Override

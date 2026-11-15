@@ -4,6 +4,7 @@
 package sune.app.mediadown.index.db;
 
 
+import sune.app.mediadown.index.db.tables.ClassStats;
 import sune.app.mediadown.index.db.tables.Country;
 import sune.app.mediadown.index.db.tables.DatasetMeta;
 import sune.app.mediadown.index.db.tables.Genre;
@@ -13,6 +14,8 @@ import sune.app.mediadown.index.db.tables.ProgramCountry;
 import sune.app.mediadown.index.db.tables.ProgramCredit;
 import sune.app.mediadown.index.db.tables.ProgramGenre;
 import sune.app.mediadown.index.db.tables.Source;
+import sune.app.mediadown.index.db.tables.SourceStats;
+import sune.app.mediadown.index.db.tables.TrackedEntry;
 
 
 /**
@@ -20,6 +23,11 @@ import sune.app.mediadown.index.db.tables.Source;
  */
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class Tables {
+
+    /**
+     * The table <code>class_stats</code>.
+     */
+    public static final ClassStats CLASS_STATS = ClassStats.CLASS_STATS;
 
     /**
      * The table <code>country</code>.
@@ -65,4 +73,14 @@ public class Tables {
      * The table <code>source</code>.
      */
     public static final Source SOURCE = Source.SOURCE;
+
+    /**
+     * The table <code>source_stats</code>.
+     */
+    public static final SourceStats SOURCE_STATS = SourceStats.SOURCE_STATS;
+
+    /**
+     * The table <code>tracked_entry</code>.
+     */
+    public static final TrackedEntry TRACKED_ENTRY = TrackedEntry.TRACKED_ENTRY;
 }

@@ -15,6 +15,7 @@ import java.lang.reflect.Constructor;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import javax.sql.DataSource;
@@ -36,17 +37,16 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 import org.testcontainers.containers.PostgreSQLContainer;
 
+import sune.app.mediadown.index.db.Tables;
 import sune.app.mediadown.index.db.support.Uid;
 import sune.app.mediadown.index.entity.Country;
 import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
+import sune.app.mediadown.index.entity.Program;
 import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
-import sune.app.mediadown.index.extract.ExtractionContext;
-import sune.app.mediadown.index.extract.ExtractionMode;
-import sune.app.mediadown.index.extract.ProgramState;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.repository.CountryResolver;
 import sune.app.mediadown.index.repository.DatasetMetaRepository;
@@ -54,17 +54,19 @@ import sune.app.mediadown.index.repository.GenreRepository;
 import sune.app.mediadown.index.repository.PersonRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.repository.SourceRepository;
+import sune.app.mediadown.index.tracking.ExtractionMode;
 import sune.app.mediadown.index.util.DefaultLinkedDataCleaner;
 import sune.app.mediadown.index.util.DefaultTransactions;
 import sune.app.mediadown.index.util.JSON;
+import sune.app.mediadown.index.util.Transactions;
 
-class ExtractionContextPostgresTest {
+class ProgramRepositoryPostgresTest {
 
 	private static final String SOURCE = "iprima";
 
 	private static PostgreSQLContainer<?> database;
 	private static DSLContext ctx;
-	private static ExtractionContext context;
+	private static Writes context;
 	private static CountryResolver countries;
 	private static DatasetMetaRepository datasetMeta;
 
@@ -99,7 +101,7 @@ class ExtractionContextPostgresTest {
 			ctx, sources, new GenreRepository(ctx), new PersonRepository(ctx)
 		);
 
-		context = new ExtractionContext(
+		context = new Writes(
 			programs,
 			new DefaultTransactions(new DataSourceTransactionManager(dataSource))
 		);
@@ -495,8 +497,6 @@ class ExtractionContextPostgresTest {
 
 		try {
 			context.doUpdate(movieWithLinks());
-			context.markInaccessible(Movie.class, uri);
-			context.deactivate(Movie.class, uri);
 		} finally {
 			context.mode(ExtractionMode.NORMAL);
 		}
@@ -506,5 +506,72 @@ class ExtractionContextPostgresTest {
 		assertEquals(modified, column(PROGRAM.MODIFIED_AT));
 		assertNull(column(PROGRAM.INACCESSIBLE_SINCE));
 		assertTrue(state().active());
+	}
+
+	private static final record ProgramState(OffsetDateTime syncedAt, boolean active) {
+	}
+
+	/** The program writes of the entry handlers, counting the dataset changes. */
+	private static final class Writes {
+
+		private final ProgramRepository programs;
+		private final Transactions transactions;
+		private ExtractionMode mode = ExtractionMode.NORMAL;
+		private int changes;
+
+		Writes(ProgramRepository programs, Transactions transactions) {
+			this.programs = programs;
+			this.transactions = transactions;
+		}
+
+		private void count(boolean changed) {
+			if(changed) {
+				++changes;
+			}
+		}
+
+		void doUpdate(Program program) throws Exception {
+			OffsetDateTime now = OffsetDateTime.now();
+			count(transactions.doTransaction(() -> mode == ExtractionMode.REINDEX
+				? programs.resync(program, now)
+				: programs.sync(program, now)));
+		}
+
+		void markInaccessible(Class<? extends Program> clazz, URI uri) throws Exception {
+			count(transactions.doTransaction(() -> programs.markInaccessible(
+				ProgramType.of(clazz), uri, OffsetDateTime.now()
+			)));
+		}
+
+		void deactivate(Class<? extends Program> clazz, URI uri) throws Exception {
+			count(transactions.doTransaction(() -> programs.deactivate(
+				ProgramType.of(clazz), uri, OffsetDateTime.now()
+			)));
+		}
+
+		Map<URI, ProgramState> programStates(ProgramType type, String source) {
+			return ctx.select(PROGRAM.URI, PROGRAM.SYNCED_AT, PROGRAM.ACTIVE)
+				.from(PROGRAM)
+				.join(Tables.SOURCE).on(Tables.SOURCE.ID.eq(PROGRAM.SOURCE_ID))
+				.where(
+					PROGRAM.TYPE.eq(type == ProgramType.MOVIE
+						? sune.app.mediadown.index.db.enums.ProgramType.movie
+						: sune.app.mediadown.index.db.enums.ProgramType.tv_series),
+					Tables.SOURCE.NAME.eq(source)
+				)
+				.fetchMap((r) -> r.value1(), (r) -> new ProgramState(r.value2(), r.value3()));
+		}
+
+		void mode(ExtractionMode mode) {
+			this.mode = mode;
+		}
+
+		int changeCount() {
+			return changes;
+		}
+
+		void resetChangeCount() {
+			changes = 0;
+		}
 	}
 }

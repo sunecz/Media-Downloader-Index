@@ -4,6 +4,7 @@
 package sune.app.mediadown.index.db.tables;
 
 
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -62,6 +63,11 @@ public class DatasetMeta extends TableImpl<DatasetMetaRecord> {
      * The column <code>dataset_meta.version</code>.
      */
     public final TableField<DatasetMetaRecord, Integer> VERSION = createField(DSL.name("version"), SQLDataType.INTEGER.nullable(false), this, "");
+
+    /**
+     * The column <code>dataset_meta.bumped_at</code>.
+     */
+    public final TableField<DatasetMetaRecord, OffsetDateTime> BUMPED_AT = createField(DSL.name("bumped_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
 
     private DatasetMeta(Name alias, Table<DatasetMetaRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);

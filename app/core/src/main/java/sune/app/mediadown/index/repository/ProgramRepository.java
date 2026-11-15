@@ -4,7 +4,6 @@ import static sune.app.mediadown.index.db.Tables.PROGRAM;
 import static sune.app.mediadown.index.db.Tables.PROGRAM_COUNTRY;
 import static sune.app.mediadown.index.db.Tables.PROGRAM_CREDIT;
 import static sune.app.mediadown.index.db.Tables.PROGRAM_GENRE;
-import static sune.app.mediadown.index.db.Tables.SOURCE;
 
 import java.net.URI;
 import java.time.OffsetDateTime;
@@ -31,7 +30,6 @@ import sune.app.mediadown.index.entity.Program;
 import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
-import sune.app.mediadown.index.extract.ProgramState;
 
 @Repository
 public class ProgramRepository {
@@ -269,11 +267,8 @@ public class ProgramRepository {
 			.execute() > 0;
 	}
 
-	public Map<URI, ProgramState> programStates(ProgramType type, String source) {
-		return ctx.select(PROGRAM.URI, PROGRAM.SYNCED_AT, PROGRAM.ACTIVE)
-			.from(PROGRAM)
-			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
-			.where(PROGRAM.TYPE.eq(dbType(type)), SOURCE.NAME.eq(source))
-			.fetchMap((r) -> r.value1(), (r) -> new ProgramState(r.value2(), r.value3()));
+	/** @return the program's ID, {@code null} if it does not exist */
+	public Long idOf(URI uri) {
+		return ctx.select(PROGRAM.ID).from(PROGRAM).where(PROGRAM.URI.eq(uri)).fetchOne(PROGRAM.ID);
 	}
 }

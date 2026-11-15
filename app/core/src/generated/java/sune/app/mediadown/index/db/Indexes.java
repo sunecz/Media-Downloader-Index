@@ -10,6 +10,7 @@ import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
 
 import sune.app.mediadown.index.db.tables.Program;
+import sune.app.mediadown.index.db.tables.TrackedEntry;
 
 
 /**
@@ -22,5 +23,10 @@ public class Indexes {
     // INDEX definitions
     // -------------------------------------------------------------------------
 
+    public static final Index PROGRAM_SOURCE_TITLE_ORDER = Internal.createIndex(DSL.name("program_source_title_order"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.SOURCE_ID, Program.PROGRAM.TITLE, Program.PROGRAM.URI }, false);
     public static final Index PROGRAM_SOURCE_TYPE = Internal.createIndex(DSL.name("program_source_type"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.SOURCE_ID, Program.PROGRAM.TYPE }, false);
+    public static final Index PROGRAM_TITLE_ORDER = Internal.createIndex(DSL.name("program_title_order"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.TITLE, Program.PROGRAM.URI }, false);
+    public static final Index TRACKED_ENTRY_DUE = Internal.createIndex(DSL.name("tracked_entry_due"), TrackedEntry.TRACKED_ENTRY, new OrderField[] { TrackedEntry.TRACKED_ENTRY.SOURCE_ID, TrackedEntry.TRACKED_ENTRY.SCHEDULED_AT }, false);
+    public static final Index TRACKED_ENTRY_FRESH = Internal.createIndex(DSL.name("tracked_entry_fresh"), TrackedEntry.TRACKED_ENTRY, new OrderField[] { TrackedEntry.TRACKED_ENTRY.SOURCE_ID, TrackedEntry.TRACKED_ENTRY.SCHEDULED_AT }, false);
+    public static final Index TRACKED_ENTRY_PARENT = Internal.createIndex(DSL.name("tracked_entry_parent"), TrackedEntry.TRACKED_ENTRY, new OrderField[] { TrackedEntry.TRACKED_ENTRY.PARENT_ID }, false);
 }

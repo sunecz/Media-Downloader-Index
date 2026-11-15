@@ -1,109 +1,54 @@
 package sune.app.mediadown.index.plugin.iprima;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import sune.app.mediadown.index.Website;
-import sune.app.mediadown.index.entity.Program;
-import sune.app.mediadown.index.exception.HttpStatusException;
-import sune.app.mediadown.index.exception.MissingLinkedDataException;
-import sune.app.mediadown.index.extract.ExtractionContext;
-import sune.app.mediadown.index.extract.ExtractionScope;
-import sune.app.mediadown.index.extract.Extractor;
-import sune.app.mediadown.index.extract.ProgramExtractNode;
-import sune.app.mediadown.index.sitemap.SitemapProcessor.SitemapUrlEntryType;
+import sune.app.mediadown.index.entity.Movie;
+import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.normalization.Normalizer;
+import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.ProgramRepository;
+import sune.app.mediadown.index.tracking.EntryRegistrar;
 import sune.app.mediadown.index.util.Common;
 import sune.app.mediadown.index.util.LinkedDataHydrator;
 
 public final class IPrimaWebsite implements Website {
-	
+
 	private final LinkedDataHydrator hydrator;
+	private final ProgramRepository programs;
 	private final IPrima[] webs;
-	
+
 	// Allow to create an instance when registering the engine
-	public IPrimaWebsite(Common common, Normalizer normalizer) {
+	public IPrimaWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
 		this.hydrator = new IPrimaLinkedDataHydrator(common, normalizer);
+		this.programs = programs;
 		this.webs = new IPrima[] {
-			new PrimaPlus(this),
+			new PrimaPlus(),
 		};
 	}
-	
+
 	@Override
-	public void extract(ExtractionScope scope) throws Exception {
-		Exception failure = null;
-		
+	public void register(EntryRegistrar registrar) {
+		// The programs of all the webs share the handlers, each web registers its listings
+		registrar.handler(ProgramEntryHandler.KIND_MOVIE, new ProgramEntryHandler(hydrator, Movie::new, programs));
+		registrar.handler(ProgramEntryHandler.KIND_TV_SERIES, new ProgramEntryHandler(hydrator, TVSeries::new, programs));
+
 		for(IPrima web : webs) {
-			try {
-				web.extract(scope);
-			} catch(Exception ex) {
-				if(failure == null) {
-					failure = ex;
-				} else {
-					failure.addSuppressed(ex);
-				}
-			}
-		}
-		
-		if(failure != null) {
-			throw failure;
+			web.register(registrar);
 		}
 	}
-	
-	ProgramExtractNode newProgramNode(Program program, SitemapUrlEntryType type) {
-		return new IPrimaProgramExtractNode(program, type);
-	}
-	
+
 	@Override
 	public String name() {
 		return "iprima";
 	}
-	
+
 	@Override
 	public String title() {
 		return "iPrima";
 	}
-	
+
 	static interface IPrima {
-		
-		void extract(ExtractionScope scope) throws Exception;
-	}
-	
-	private final class IPrimaProgramExtractNode extends ProgramExtractNode {
-		
-		private static final Logger logger = LoggerFactory.getLogger(IPrimaProgramExtractNode.class);
-		
-		private final SitemapUrlEntryType type;
-		
-		public IPrimaProgramExtractNode(Program program, SitemapUrlEntryType type) {
-			super(program);
-			this.type = type;
-		}
-		
-		private static boolean isPageFailure(Exception ex) {
-			return (ex instanceof HttpStatusException status && status.isPageFailure())
-						|| ex instanceof MissingLinkedDataException;
-		}
-		
-		@Override
-		public void extract(Extractor extractor, ExtractionContext context) throws Exception {
-			logger.info("Processing {}: {}", program.getClass().getSimpleName(), program.uri());
-			
-			try {
-				if(type == SitemapUrlEntryType.REMOVED) {
-					context.deactivate(program.getClass(), program.uri());
-				} else {
-					context.doUpdate(hydrator.hydrate(program));
-				}
-			} catch(Exception ex) {
-				if(!isPageFailure(ex)) {
-					throw ex;
-				}
-				
-				// Still active in the sitemap, only its data are outdated
-				logger.warn("Page not accessible: {}: {}", program.uri(), ex.getMessage());
-				context.markInaccessible(program.getClass(), program.uri());
-			}
-		}
+
+		/** Registers the web's listings (e.g. sitemaps) and their handlers. */
+		void register(EntryRegistrar registrar);
 	}
 }

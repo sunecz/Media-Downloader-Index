@@ -26,4 +26,20 @@ public class DatasetMetaRepository {
 			.fetchSingle()
 			.value1();
 	}
+
+	/**
+	 * Increments the dataset version if a program was modified after the last bump.
+	 *
+	 * @return the new version, {@code null} if not bumped
+	 */
+	public Integer bumpIfChanged() {
+		return ctx.fetchOptional("""
+			UPDATE dataset_meta d SET version = d.version + 1, bumped_at = m.newest
+			FROM (SELECT max(modified_at) AS newest FROM program) m
+			WHERE m.newest IS NOT NULL AND (d.bumped_at IS NULL OR m.newest > d.bumped_at)
+			RETURNING d.version
+			""")
+			.map((r) -> r.get(0, Integer.class))
+			.orElse(null);
+	}
 }

@@ -1,11 +1,12 @@
 package sune.app.mediadown.index;
 
-import sune.app.mediadown.index.extract.ExtractionScope;
+import sune.app.mediadown.index.tracking.EntryRegistrar;
 
 public interface Website {
-	
-	void extract(ExtractionScope scope) throws Exception;
-	
+
+	/** Registers the website's entry handlers and seed entries (e.g. sitemaps). */
+	void register(EntryRegistrar registrar);
+
 	String name();
 	String title();
 }

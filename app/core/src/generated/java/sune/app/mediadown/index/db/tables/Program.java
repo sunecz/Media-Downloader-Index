@@ -257,7 +257,7 @@ public class Program extends TableImpl<ProgramRecord> {
 
     @Override
     public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.PROGRAM_SOURCE_TYPE);
+        return Arrays.asList(Indexes.PROGRAM_SOURCE_TITLE_ORDER, Indexes.PROGRAM_SOURCE_TYPE, Indexes.PROGRAM_TITLE_ORDER);
     }
 
     @Override
