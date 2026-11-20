@@ -32,7 +32,8 @@ import sune.app.mediadown.index.util.LinkedDataCleaner;
 /**
  * Hydrates iPrima programs from the JSON-LD and, if available, the Nuxt data of their pages.
  * The source data are {@code {"jsonld": {...}, "nuxt": {...}}}, where {@code nuxt} is the program's
- * object in the Nuxt data.
+ * object in the Nuxt data. Subdomain pages have none, theirs are
+ * {@code {"jsonld": {...}, "hasEpisodes": bool}}.
  */
 final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 
@@ -42,6 +43,13 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 
 	private static final String KEY_JSONLD = "jsonld";
 	private static final String KEY_NUXT = "nuxt";
+	/** Source and extra key. */
+	static final String KEY_HAS_EPISODES = "hasEpisodes";
+
+	private static final String SELECTOR_NUXT = "script#__NUXT_DATA__";
+	// Excludes bonuses (trailers, clips). CNN's carousel lacks the section's first episodes.
+	private static final String SELECTOR_EPISODES = "#episodes-video-holder article, "
+		+ "section:has(> #episode-videos-infinite-carousel) article";
 
 	// Volatile or incomplete (episodes) keys
 	private static final LinkedDataCleaner NUXT_CLEANER = new DefaultLinkedDataCleaner(Set.of(
@@ -54,7 +62,7 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 	// Extra keys owned by this hydrator
 	private static final List<String> EXTRA_KEYS = List.of(
 		"ids", "availability", "links", "images", "airStatus", "productionType", "durationRange",
-		"flags", "labels", "sections"
+		"flags", "labels", "sections", KEY_HAS_EPISODES
 	);
 
 	// Nuxt key, extra key; 16x9 is the program's image
@@ -94,6 +102,14 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 		}
 
 		return null;
+	}
+
+	static boolean hasNuxt(Document page) {
+		return page.selectFirst(SELECTOR_NUXT) != null;
+	}
+
+	static boolean hasEpisodes(Document page) {
+		return page.selectFirst(SELECTOR_EPISODES) != null;
 	}
 
 	// Null if not available
@@ -357,10 +373,17 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 	protected SourceData source(Program program, Document page) throws Exception {
 		StringBuilder json = new StringBuilder();
 		json.append("{\"").append(KEY_JSONLD).append("\":").append(cleaner().clean(linkedData(program, page)));
-		String nuxt = nuxtData(program, page);
 
-		if(nuxt != null) {
-			json.append(",\"").append(KEY_NUXT).append("\":").append(nuxt);
+		if(hasNuxt(page)) {
+			String nuxt = nuxtData(program, page);
+
+			if(nuxt != null) {
+				json.append(",\"").append(KEY_NUXT).append("\":").append(nuxt);
+			}
+		} else if(PrimaPlus.HOST.equalsIgnoreCase(program.uri().getHost())) {
+			logger.warn("Missing Nuxt data: {}", program.uri());
+		} else {
+			json.append(",\"").append(KEY_HAS_EPISODES).append("\":").append(hasEpisodes(page));
 		}
 
 		return new SourceData(FORMAT, json.append('}').toString());
@@ -380,6 +403,12 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 
 		if(nuxt != null) {
 			mapNuxt(program, nuxt);
+		}
+
+		JSONObject hasEpisodes = data.getObject(KEY_HAS_EPISODES);
+
+		if(hasEpisodes != null && hasEpisodes.type() == JSONType.BOOLEAN) {
+			program.extra().set(KEY_HAS_EPISODES, hasEpisodes.booleanValue());
 		}
 	}
 }

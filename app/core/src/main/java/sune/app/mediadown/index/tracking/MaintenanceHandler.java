@@ -104,7 +104,7 @@ public class MaintenanceHandler implements EntryHandler {
 				continue;
 			}
 
-			Limits limits = settings.limits(row.entryClass(), row.kind(), handler.defaultMaxInterval());
+			Limits limits = settings.limits(row.entryClass(), row.kind(), handler.defaultMaxInterval(row.entryClass()));
 			double lambda = RevisitPolicy.lambda(row.stats(), settings.priors(row.entryClass(), row.kind()));
 			BucketKey key = new BucketKey(
 				limits.iMax(), (int) Math.floor(Math.log(lambda) / Math.log(2.0) * BUCKETS_PER_OCTAVE)
@@ -150,7 +150,7 @@ public class MaintenanceHandler implements EntryHandler {
 		if(result.s() < settings.s()) {
 			for(Row row : classes.values()) {
 				EntryHandler handler = handlers.handler(source, row.kind());
-				Duration iMax = settings.iMax(row.entryClass(), row.kind(), handler.defaultMaxInterval());
+				Duration iMax = settings.iMax(row.entryClass(), row.kind(), handler.defaultMaxInterval(row.entryClass()));
 				pulled += entries.pullIn(sourceId, row.entryClass(), RevisitPolicy.effectiveMax(iMax, result.s()));
 			}
 		}

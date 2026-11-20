@@ -14,6 +14,8 @@ final class PrimaPlus implements IPrima {
 	static final String KIND_SITEMAP_MOVIES = "sitemap_movie";
 	static final String KIND_SITEMAP_TVSERIES = "sitemap_tv_series";
 
+	static final String HOST = "www.iprima.cz";
+
 	private static final URI URI_SITEMAP_MOVIES = Net.uri("https://www.iprima.cz/sitemap-movie.xml");
 	private static final URI URI_SITEMAP_TVSERIES = Net.uri("https://www.iprima.cz/sitemap-series.xml");
 

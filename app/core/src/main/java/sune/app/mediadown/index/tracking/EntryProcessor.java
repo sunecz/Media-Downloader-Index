@@ -56,7 +56,7 @@ public class EntryProcessor {
 	}
 
 	private Limits limits(TrackedEntry entry, EntryHandler handler, SourceSettings settings, String entryClass) {
-		Duration defaultMax = handler != null ? handler.defaultMaxInterval() : Duration.ofDays(30);
+		Duration defaultMax = handler != null ? handler.defaultMaxInterval(entryClass) : Duration.ofDays(30);
 		return settings.limits(entryClass, entry.kind(), defaultMax);
 	}
 

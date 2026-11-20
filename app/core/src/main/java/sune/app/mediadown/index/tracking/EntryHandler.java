@@ -22,6 +22,11 @@ public interface EntryHandler {
 		return Duration.ofDays(30);
 	}
 
+	/** @return the default maximum interval of the class ({@code null} if unknown) */
+	default Duration defaultMaxInterval(String entryClass) {
+		return defaultMaxInterval();
+	}
+
 	/** @return a fixed interval instead of a learned one, {@code null} if learned */
 	default Duration fixedInterval() {
 		return null;

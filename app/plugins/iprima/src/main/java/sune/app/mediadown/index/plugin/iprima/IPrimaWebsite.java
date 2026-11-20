@@ -22,6 +22,7 @@ public final class IPrimaWebsite implements Website {
 		this.programs = programs;
 		this.webs = new IPrima[] {
 			new PrimaPlus(),
+			new PrimaSubdomains(),
 		};
 	}
 
@@ -29,7 +30,10 @@ public final class IPrimaWebsite implements Website {
 	public void register(EntryRegistrar registrar) {
 		// The programs of all the webs share the handlers, each web registers its listings
 		registrar.handler(ProgramEntryHandler.KIND_MOVIE, new ProgramEntryHandler(hydrator, Movie::new, programs));
-		registrar.handler(ProgramEntryHandler.KIND_TV_SERIES, new ProgramEntryHandler(hydrator, TVSeries::new, programs));
+		registrar.handler(
+			ProgramEntryHandler.KIND_TV_SERIES,
+			new ProgramEntryHandler(hydrator, TVSeries::new, programs, new IPrimaLifecycle())
+		);
 
 		for(IPrima web : webs) {
 			web.register(registrar);

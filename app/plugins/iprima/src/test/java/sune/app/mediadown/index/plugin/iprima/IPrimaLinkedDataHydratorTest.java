@@ -235,6 +235,55 @@ class IPrimaLinkedDataHydratorTest {
 		assertTrue(movie.extra().isEmpty());
 	}
 
+	private static TVSeries subdomainSeries(String url, String fixture) throws Exception {
+		return hydrate(hydrator(), program(new TVSeries(), url), page(fixture));
+	}
+
+	@Test
+	void flagsSubdomainSeriesWithEpisodes() throws Exception {
+		TVSeries zoom = subdomainSeries("https://zoom.iprima.cz/porady/dinosauri-se-stephenem-fryem", "zoom-dinosauri-se-stephenem-fryem");
+		assertEquals(List.of("jsonld", "hasEpisodes"), names(JSON.read(zoom.sourceData().json())));
+		assertEquals(nfkd("Dinosauři se Stephenem Fryem"), nfkd(zoom.title()));
+		assertTrue(zoom.extra().getBoolean("hasEpisodes", false));
+
+		// The infinite carousel
+		TVSeries cnn = subdomainSeries("https://cnn.iprima.cz/porady/partie", "cnn-partie");
+		assertTrue(cnn.extra().getBoolean("hasEpisodes", false));
+	}
+
+	@Test
+	void flagsEpisodesOutsideCnnCarousel() throws Exception {
+		// The section's first episodes, its carousel empty
+		Document page = page("cnn-muze-se-to-stat-i-vam");
+		assertTrue(IPrimaLinkedDataHydrator.hasEpisodes(page));
+
+		// Only the newest videos of other programs left
+		page.selectFirst("section:has(> #episode-videos-infinite-carousel)").remove();
+		assertFalse(IPrimaLinkedDataHydrator.hasEpisodes(page));
+	}
+
+	@Test
+	void flagsSubdomainSeriesWithoutEpisodes() throws Exception {
+		// Only bonuses (trailers, clips)
+		TVSeries bonuses = subdomainSeries("https://zoom.iprima.cz/porady/10-koncu-sveta", "zoom-10-koncu-sveta");
+		assertFalse(bonuses.extra().getBoolean("hasEpisodes", true));
+
+		// No videos at all
+		TVSeries none = subdomainSeries("https://zoom.iprima.cz/porady/divoky-balt", "zoom-divoky-balt");
+		assertFalse(none.extra().getBoolean("hasEpisodes", true));
+		assertEquals(List.of("hasEpisodes"), names(none.extra()));
+	}
+
+	@Test
+	void remappingClearsEpisodesFlag() throws Exception {
+		IPrimaLinkedDataHydrator hydrator = hydrator();
+		TVSeries series = hydrate(hydrator, program(new TVSeries(), "https://zoom.iprima.cz/porady/divoky-balt"), page("zoom-divoky-balt"));
+		JSONCollection data = JSON.read(series.sourceData().json());
+		data.remove("hasEpisodes");
+		hydrator.map(series, data);
+		assertNull(series.extra().getObject("hasEpisodes"));
+	}
+
 	private static List<String> names(JSONCollection collection) {
 		List<String> names = new java.util.ArrayList<>();
 		collection.forEach((node) -> names.add(node.name()));

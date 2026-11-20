@@ -1,6 +1,7 @@
 package sune.app.mediadown.index.program;
 
 import java.net.URI;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -29,7 +30,8 @@ import sune.app.mediadown.index.util.LinkedDataHydrator;
  * archived; re-indexing re-extracts from the snapshot, keeping the sync state.
  * <p>
  * The class is {@code kind:lifecycle}, e.g. {@code movie:old} or {@code tv_series:running:young}.
- * The age counts from the publication (or start) date, else from discovery.
+ * The age counts from the publication (or start) date, else from discovery. A {@link Lifecycle}
+ * may classify differently and set its classes' default maximum intervals.
  */
 public final class ProgramEntryHandler implements EntryHandler {
 
@@ -45,15 +47,26 @@ public final class ProgramEntryHandler implements EntryHandler {
 	private final LinkedDataHydrator hydrator;
 	private final Supplier<? extends Program> factory;
 	private final ProgramRepository programs;
+	private final Lifecycle lifecycle;
 
 	public ProgramEntryHandler(
 		LinkedDataHydrator hydrator,
 		Supplier<? extends Program> factory,
 		ProgramRepository programs
 	) {
+		this(hydrator, factory, programs, Lifecycle.DEFAULT);
+	}
+
+	public ProgramEntryHandler(
+		LinkedDataHydrator hydrator,
+		Supplier<? extends Program> factory,
+		ProgramRepository programs,
+		Lifecycle lifecycle
+	) {
 		this.hydrator = Objects.requireNonNull(hydrator);
 		this.factory = Objects.requireNonNull(factory);
 		this.programs = Objects.requireNonNull(programs);
+		this.lifecycle = Objects.requireNonNull(lifecycle);
 	}
 
 	/** @return the kind's program type, {@code null} if not a program kind */
@@ -70,7 +83,8 @@ public final class ProgramEntryHandler implements EntryHandler {
 					|| ex instanceof MissingLinkedDataException;
 	}
 
-	private static String age(LocalDate published, OffsetDateTime firstSeen, LocalDate today) {
+	/** @return the class' age part, from {@code published} if known, else from {@code firstSeen} */
+	public static String age(LocalDate published, OffsetDateTime firstSeen, LocalDate today) {
 		LocalDate since = published != null ? published : firstSeen.atZoneSameInstant(ZoneOffset.UTC).toLocalDate();
 		long days = ChronoUnit.DAYS.between(since, today);
 		return days < YOUNG_DAYS ? "young" : days < RECENT_DAYS ? "recent" : "old";
@@ -117,7 +131,7 @@ public final class ProgramEntryHandler implements EntryHandler {
 			return Outcome.inaccessible((c) -> programs.markInaccessible(type, uri, OffsetDateTime.now()));
 		}
 
-		String entryClass = classOf(kind, program, context.entry().firstSeenAt(), LocalDate.now(ZoneOffset.UTC));
+		String entryClass = lifecycle.classOf(kind, program, context.entry().firstSeenAt(), LocalDate.now(ZoneOffset.UTC));
 
 		return Outcome.ok(entryClass, (c) -> {
 			OffsetDateTime now = OffsetDateTime.now();
@@ -138,5 +152,26 @@ public final class ProgramEntryHandler implements EntryHandler {
 	@Override
 	public boolean archives() {
 		return true;
+	}
+
+	@Override
+	public Duration defaultMaxInterval(String entryClass) {
+		Duration max = entryClass != null ? lifecycle.maxInterval(entryClass) : null;
+		return max != null ? max : defaultMaxInterval();
+	}
+
+	/** Hand-set {@code class_stats} intervals, of the class or its kind, take precedence. */
+	public static interface Lifecycle {
+
+		public static final Lifecycle DEFAULT = new Lifecycle() {};
+
+		default String classOf(String kind, Program program, OffsetDateTime firstSeen, LocalDate today) {
+			return ProgramEntryHandler.classOf(kind, program, firstSeen, today);
+		}
+
+		/** @return {@code null} for the handler's default */
+		default Duration maxInterval(String entryClass) {
+			return null;
+		}
 	}
 }
