@@ -1,0 +1,25 @@
+# Reference WireGuard client config; point HOST_WG0_CONF at the real one.
+#
+# PostUp/PreDown are the kill switch (see README, Kill switch & DNS): keep
+# them verbatim, and AllowedIPs = 0.0.0.0/0, ::/0 (wg-quick then sets the
+# fwmark they match). ESTABLISHED,RELATED lets replies to inbound
+# connections (the application, the published port) through.
+#
+# IPv4-only provider: drop ::/0 and set net.ipv6.conf.all.disable_ipv6=1 in
+# compose.yml.
+
+[Interface]
+PrivateKey = <your private key>
+Address = <your address>/32
+DNS = <optional; not used by Squid>
+
+PostUp   = iptables  -I OUTPUT ! -o %i -m mark ! --mark $(wg show %i fwmark) -m addrtype ! --dst-type LOCAL -m conntrack ! --ctstate ESTABLISHED,RELATED -j REJECT
+PostUp   = ip6tables -I OUTPUT ! -o %i -m mark ! --mark $(wg show %i fwmark) -m addrtype ! --dst-type LOCAL -m conntrack ! --ctstate ESTABLISHED,RELATED -j REJECT
+PreDown  = iptables  -D OUTPUT ! -o %i -m mark ! --mark $(wg show %i fwmark) -m addrtype ! --dst-type LOCAL -m conntrack ! --ctstate ESTABLISHED,RELATED -j REJECT
+PreDown  = ip6tables -D OUTPUT ! -o %i -m mark ! --mark $(wg show %i fwmark) -m addrtype ! --dst-type LOCAL -m conntrack ! --ctstate ESTABLISHED,RELATED -j REJECT
+
+[Peer]
+PublicKey = <provider's public key>
+Endpoint = <provider's endpoint>:<port>
+AllowedIPs = 0.0.0.0/0, ::/0
+PersistentKeepalive = 25

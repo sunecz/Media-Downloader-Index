@@ -18,7 +18,7 @@ The project consists of 3 main parts:
 	- There are currently 2 Maven modules: `core` and `plugins/iprima`.
 	- Docker files are in the `app` and `docker/app` directories.
 - **Country proxies**
-	- Each country proxy is in its own subdirectory in the `docker/proxy` directory.
+	- One shared WireGuard + Squid stack in `docker/proxy`, run once per country.
 	- There are currently 2 countries predefined: `CZ`, `SK`.
 	- Using proxies requires further configuration, for more information see [Country proxies](#country-proxies) section.
 - **Database**
@@ -54,11 +54,8 @@ The Docker containers are all running in the same external Docker network `net-m
 ### Environment variables
 The script requires a `.envrc` file with the following environment variables:
 
-	export PROXY_CZ_DIRECTORY="./docker/proxy/cz" # Path to CZ proxy files (keep it as-is)
-	export PROXY_CZ_PORT=8001                     # CZ proxy local port
-
-	export PROXY_SK_DIRECTORY="./docker/proxy/sk" # Path to SK proxy files (keep it as-is)
-	export PROXY_SK_PORT=8002                     # SK proxy local port
+	export PROXY_CZ_ENV_FILE="./docker/proxy/cz/.env" # CZ proxy env file, see Country proxies
+	export PROXY_SK_ENV_FILE="./docker/proxy/sk/.env" # SK proxy env file, see Country proxies
 
 	export POSTGRES_DB="mdi"                      # PostgreSQL database (will be created automatically)
 	export POSTGRES_USER="mdi"                    # PostgreSQL user
@@ -69,8 +66,8 @@ The script requires a `.envrc` file with the following environment variables:
 	export APP_DB_USER="mdi"                      # PostgreSQL user (the same as the $POSTGRES_USER)
 	export APP_DB_PASS="password"                 # PostgreSQL password (the same as the $POSTGRES_PASSWORD)
 	export APP_STORAGE_DIR="/storage"             # Path to a storage directory used by the application (for temporary files, etc.)
-	export APP_PROXY_CZ="http://proxy-cz:3128"    # CZ proxy URI used by the application (use localhost:$PROXY_CZ_PORT when running locally, proxy-cz:3128 when running in Docker)
-	export APP_PROXY_SK="http://proxy-sk:3128"    # SK proxy URI used by the application (use localhost:$PROXY_SK_PORT when running locally, proxy-cz:3128 when running in Docker)
+	export APP_PROXY_CZ="http://proxy-cz:3128"    # CZ proxy URI used by the application (use localhost:8001 when running locally, proxy-cz:3128 when running in Docker)
+	export APP_PROXY_SK="http://proxy-sk:3128"    # SK proxy URI used by the application (use localhost:8002 when running locally, proxy-sk:3128 when running in Docker)
 	export APP_ARCHIVE="on"                       # Optional: record archive snapshots, see Archive (on, off; default off)
 	export APP_ARCHIVE_DIR=""                     # Optional: archive directory (default $APP_STORAGE_DIR/archive)
 	export APP_INITIAL_RUN="normal"               # Optional: action on start, see Archive (normal, full, reindex; default normal)
@@ -84,9 +81,22 @@ With `APP_ARCHIVE=on`, the data obtained while extracting an entity are saved as
 - `reindex`: re-extracts all active archived entries from their snapshots, without requests, keeping the scheduling and the sync state.
 
 ### Country proxies
-Running country proxies requires additional setup in the form of placing a `wg0.conf` WireGuard configuration file in the `docker/proxy/COUNTRY/wireguard` directory (where `COUNTRY` is e.g. `CZ` or `SK`).
+All countries share `docker/proxy` (WireGuard + Squid). Each runs as its own Docker Compose project with its own env file (for `run.sh`, set by `PROXY_CZ_ENV_FILE`, `PROXY_SK_ENV_FILE` in `.envrc`), see `docker/proxy/.env.example`:
+- `CONTAINER_NAME`: container name and hostname in `net-mdi`, must match `APP_PROXY_*`.
+- `PROXY_PORT`: local port.
+- `HOST_WG0_CONF`: WireGuard configuration path, absolute or relative to `docker/proxy` (not to the env file).
+- `TUNNEL_CHECK_URL`: optional, health check URL.
 
-You can obtain this file by downloading it from a VPN provider or by constructing it yourself when running your own WireGuard server. See [WireGuard official website](https://www.wireguard.com/) for more information.
+`.envrc` must not export these, as the shell environment takes precedence.
+
+The WireGuard configuration can be obtained from a VPN provider or written for your own WireGuard server, see [WireGuard official website](https://www.wireguard.com/). It must contain the kill switch, see `docker/proxy/wg0.conf.example`.
+
+#### Kill switch & DNS
+Requests never leave with the server's own IP address:
+1. The kill switch in `wg0.conf` rejects outgoing packets not going through the tunnel, except replies to incoming connections.
+2. Squid starts only once the tunnel passes the health check and stops when `wg0` disappears.
+
+Squid resolves DNS via Quad9, through the tunnel, never via Docker's resolver. It also refuses private destinations, e.g. other containers.
 
 Each plugin may, or may not use a proxy. Proxies are used for hiding the IP address of the actual server making the requests.
 
@@ -100,12 +110,12 @@ If you want to disable the usage of proxies, you have to disable it in the code 
 ### Running the script
 You can run the script as follows:
 
-	./run.sh GROUPS COMMAND [ARGS]
+	./run.sh GROUP COMMAND [ARGS]
 
 where:
-- `GROUPS` is at least one of: `app`, `db`, `proxy-cz`, `proxy-sk`. If specifying more than one, separate them by comma, e.g. `proxy-cz,proxy-sk`.
+- `GROUP` is one of: `app`, `db`, `proxy-cz`, `proxy-sk`.
 - `COMMAND` is one of: `start`, `stop`.
-- `ARGS` are optional args passed to the `docker compose` command, e.g. `--build`.
+- `ARGS` are optional args passed to the `docker compose` command, e.g. `--build` or `-d`.
 
 ### Backups
 Back up the database (a `pg_dump` custom-format file):

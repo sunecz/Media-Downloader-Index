@@ -1,0 +1,51 @@
+# Country proxy, run once per country with its env file (see .env.example).
+# Relative paths resolve against this directory.
+services:
+  squid:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mdi-proxy-squid
+    container_name: "${CONTAINER_NAME:?}-squid"
+    restart: unless-stopped
+    network_mode: service:wireguard
+    depends_on:
+      wireguard:
+        condition: service_healthy
+    volumes:
+      - ./squid.conf:/etc/squid/squid.conf:ro
+
+  wireguard:
+    image: lscr.io/linuxserver/wireguard:latest
+    # Hostname on net-mdi, used by APP_PROXY_*.
+    container_name: "${CONTAINER_NAME:?}"
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    volumes:
+      - ${HOST_WG0_CONF:?}:/config/wg_confs/wg0.conf:ro
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv6.conf.all.disable_ipv6=0
+    networks:
+      - default
+      - net-mdi
+    ports:
+      - "127.0.0.1:${PROXY_PORT:?}:3128/tcp"
+    # squid starts once traffic passes through wg0.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wg show wg0 >/dev/null && curl -fsS --max-time 5 --interface wg0 -o /dev/null ${TUNNEL_CHECK_URL:-https://1.1.1.1/cdn-cgi/trace}",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+      retries: 2
+
+networks:
+  net-mdi:
+    external: true
