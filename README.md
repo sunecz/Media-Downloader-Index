@@ -10,12 +10,13 @@ The project uses:
 
 ## Supported websites
 - [Prima+](https://www.iprima.cz/)
+- [Oneplay](https://www.oneplay.cz/)
 
 ## Project structure
 The project consists of 3 main parts:
 - **Application**
 	- All source files are located in the `app` directory.
-	- There are currently 2 Maven modules: `core` and `plugins/iprima`.
+	- There are currently 3 Maven modules: `core`, `plugins/iprima` and `plugins/oneplay`.
 	- Docker files are in the `app` and `docker/app` directories.
 - **Country proxies**
 	- One shared WireGuard + Squid stack in `docker/proxy`, run once per country.
@@ -105,7 +106,7 @@ If you want to disable the usage of proxies, you have to disable it in the code 
 -       private static final Web.Proxy PROXY = Proxies.CZ;
 +       private static final Web.Proxy PROXY = Proxies.NONE;
 ```
-(in `sune.app.mediadown.index.plugin.iprima.Requests:15`)
+(in `sune.app.mediadown.index.plugin.iprima.Requests:15`, the same for Oneplay in `sune.app.mediadown.index.plugin.oneplay.Requests:15`)
 
 ### Running the script
 You can run the script as follows:

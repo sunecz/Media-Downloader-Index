@@ -71,16 +71,21 @@ public final class Sitemap implements Iterable<SitemapUrlEntry> {
 		return new Sitemap(path);
 	}
 	
-	private final SitemapUrlIterator newIterator() throws IOException {
+	private final SitemapUrlIterator newIterator(SitemapUrlIterator.Type type) throws IOException {
 		return new SitemapUrlIterator(
-			new BufferedInputStream(Files.newInputStream(path, OPTS_READ))
+			new BufferedInputStream(Files.newInputStream(path, OPTS_READ)),
+			type
 		);
 	}
 	
 	@Override
 	public SitemapUrlIterator iterator() {
+		return iterator(SitemapUrlIterator.Type.URLSET);
+	}
+	
+	public SitemapUrlIterator iterator(SitemapUrlIterator.Type type) {
 		try {
-			return newIterator();
+			return newIterator(type);
 		} catch(IOException ex) {
 			throw new RuntimeException(ex);
 		}

@@ -18,6 +18,7 @@
 	
 	<modules>
 		<module>iprima</module>
+		<module>oneplay</module>
 	</modules>
 	
 	<dependencyManagement>

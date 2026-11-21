@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
@@ -15,7 +16,33 @@ import sune.app.mediadown.index.Shared;
 
 public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, AutoCloseable {
 	
+	/** Sitemap document type: its root and entry elements. */
+	public static enum Type {
+		
+		/** {@code <urlset><url>} */
+		URLSET("urlset", "url"),
+		/** {@code <sitemapindex><sitemap>} */
+		INDEX("sitemapindex", "sitemap");
+		
+		private final String root;
+		private final String item;
+		
+		private Type(String root, String item) {
+			this.root = root;
+			this.item = item;
+		}
+		
+		public String root() {
+			return root;
+		}
+		
+		public String item() {
+			return item;
+		}
+	}
+	
 	private final XMLEventReader reader;
+	private final Type type;
 	private SitemapUrlEntry next;
 	private SitemapUrlEntry.Builder builder = new SitemapUrlEntry.Builder();
 	private String lastName;
@@ -23,6 +50,11 @@ public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, Auto
 	private boolean rootChecked;
 	
 	public SitemapUrlIterator(InputStream in) throws IOException {
+		this(in, Type.URLSET);
+	}
+	
+	public SitemapUrlIterator(InputStream in, Type type) throws IOException {
+		this.type = Objects.requireNonNull(type);
 		XMLInputFactory f = XMLInputFactory.newFactory();
 		f.setProperty(XMLInputFactory.IS_COALESCING, true);
 		f.setProperty(XMLInputFactory.SUPPORT_DTD, false);
@@ -53,14 +85,14 @@ public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, Auto
 						if(!rootChecked) {
 							rootChecked = true;
 							
-							if(!"urlset".equals(name)) {
+							if(!type.root().equals(name)) {
 								throw new IllegalStateException(
 									"Unexpected sitemap root element: " + name
 								);
 							}
 						}
 						
-						if("url".equals(name)) {
+						if(type.item().equals(name)) {
 							inUrl = true;
 							builder.reset();
 						}
@@ -83,7 +115,7 @@ public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, Auto
 						String name = event.asEndElement().getName().getLocalPart();
 						lastName = null;
 						
-						if("url".equals(name)) {
+						if(type.item().equals(name)) {
 							inUrl = false;
 							next = builder.build();
 							return; // Entry is ready
