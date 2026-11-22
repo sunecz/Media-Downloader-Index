@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.net.Web.Request;
@@ -45,6 +46,8 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 	private static final String KEY_NUXT = "nuxt";
 	/** Source and extra key. */
 	static final String KEY_HAS_EPISODES = "hasEpisodes";
+	/** Extra key, from the Nuxt {@code distributions}. */
+	static final String KEY_DISTRIBUTION = "distribution";
 
 	private static final String SELECTOR_NUXT = "script#__NUXT_DATA__";
 	// Excludes bonuses (trailers, clips). CNN's carousel lacks the section's first episodes.
@@ -61,7 +64,7 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 
 	// Extra keys owned by this hydrator
 	private static final List<String> EXTRA_KEYS = List.of(
-		"ids", "availability", "links", "images", "airStatus", "productionType", "durationRange",
+		"ids", KEY_DISTRIBUTION, "links", "images", "airStatus", "productionType", "durationRange",
 		"flags", "labels", "sections", KEY_HAS_EPISODES
 	);
 
@@ -179,8 +182,8 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 		return ids;
 	}
 
-	private static JSONCollection availability(JSONCollection nuxt) {
-		JSONCollection availability = JSONCollection.empty();
+	private static JSONCollection distribution(JSONCollection nuxt) {
+		JSONCollection result = JSONCollection.empty();
 		JSONCollection tiers = JSONCollection.empty();
 		String geoLock = null;
 
@@ -207,10 +210,10 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 			}
 		}
 
-		putString(availability, "state", string(nuxt, "publishingState"));
-		putCollection(availability, "tiers", tiers);
-		putString(availability, "geoLock", geoLock);
-		return availability;
+		putString(result, "state", string(nuxt, "publishingState"));
+		putCollection(result, "tiers", tiers);
+		putString(result, "geoLock", geoLock);
+		return result;
 	}
 
 	private static JSONCollection links(JSONCollection nuxt) {
@@ -265,6 +268,22 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 		return flags;
 	}
 
+	private static boolean isPlayable(JSONCollection distribution) {
+		JSONCollection tiers = distribution.getCollection("tiers");
+
+		if(tiers == null) {
+			return false;
+		}
+
+		for(JSONObject tier : tiers.objectsIterable()) {
+			if(tier.type() == JSONType.STRING) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private static JSONCollection copy(JSONCollection data, String name) {
 		JSONCollection collection = data.getCollection(name);
 		return collection != null ? collection.copy() : null;
@@ -273,7 +292,13 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 	private void fillExtra(Program program, JSONCollection nuxt, JSONCollection details) {
 		JSONCollection extra = program.extra();
 		putCollection(extra, "ids", ids(nuxt));
-		putCollection(extra, "availability", availability(nuxt));
+		JSONCollection distribution = distribution(nuxt);
+		putCollection(extra, KEY_DISTRIBUTION, distribution);
+
+		if(!distribution.isEmpty()) {
+			program.availability(isPlayable(distribution) ? ProgramAvailability.VOD : ProgramAvailability.UNAVAILABLE);
+		}
+
 		putCollection(extra, "links", links(nuxt));
 		putCollection(extra, "images", images(nuxt));
 		putString(extra, "airStatus", string(nuxt, "airStatus"));
@@ -399,6 +424,7 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 			program.extra().remove(key);
 		}
 
+		program.availability(null);
 		super.map(program, jsonld != null ? jsonld : data);
 
 		if(nuxt != null) {
@@ -409,6 +435,10 @@ final class IPrimaLinkedDataHydrator extends DefaultLinkedDataHydrator {
 
 		if(hasEpisodes != null && hasEpisodes.type() == JSONType.BOOLEAN) {
 			program.extra().set(KEY_HAS_EPISODES, hasEpisodes.booleanValue());
+
+			if(program.availability() == null) {
+				program.availability(hasEpisodes.booleanValue() ? ProgramAvailability.VOD : ProgramAvailability.UNAVAILABLE);
+			}
 		}
 	}
 }

@@ -26,6 +26,7 @@ import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.exception.HttpStatusException;
@@ -67,14 +68,11 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 	private static final String KEY_NEXT = "next";
 	private static final String KEY_CREATORS_PAGE = "creatorsPage";
 
-	/** Extra key, one of the {@code AVAILABILITY_*} values, as Oneplay's. */
-	static final String KEY_AVAILABILITY = "availability";
-	static final String AVAILABILITY_AVAILABLE = "available";
-	static final String AVAILABILITY_UNAVAILABLE = "unavailable";
+	static final String KEY_IS_PLAYABLE = "isPlayable";
 
 	// Extra keys owned by this hydrator
 	private static final List<String> EXTRA_KEYS = List.of(
-		"ids", "showType", KEY_AVAILABILITY, "playabilityError", "playableEpisodeCount", "expires",
+		"ids", "showType", KEY_IS_PLAYABLE, "playabilityError", "playableEpisodeCount", "expires",
 		"shortDescription", "labels", "properties", "images", "genres"
 	);
 
@@ -475,7 +473,8 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 		JSONObject playable = next.getObject("isPlayable");
 
 		if(playable != null && playable.type() == JSONType.BOOLEAN) {
-			extra.set(KEY_AVAILABILITY, playable.booleanValue() ? AVAILABILITY_AVAILABLE : AVAILABILITY_UNAVAILABLE);
+			extra.set(KEY_IS_PLAYABLE, playable.booleanValue());
+			program.availability(playable.booleanValue() ? ProgramAvailability.VOD : ProgramAvailability.UNAVAILABLE);
 		}
 
 		putString(extra, "playabilityError", string(next, "playabilityError"));
@@ -607,6 +606,8 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 		for(String key : EXTRA_KEYS) {
 			program.extra().remove(key);
 		}
+
+		program.availability(null);
 
 		if(jsonld != null) {
 			super.map(program, jsonld);

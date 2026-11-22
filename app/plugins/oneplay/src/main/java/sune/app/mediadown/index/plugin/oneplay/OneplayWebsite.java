@@ -39,14 +39,13 @@ public final class OneplayWebsite implements Website {
 
 	@Override
 	public void register(EntryRegistrar registrar) {
-		OneplayLifecycle lifecycle = new OneplayLifecycle();
 		registrar.handler(
 			ProgramEntryHandler.KIND_MOVIE,
-			new ProgramEntryHandler(hydrator, Movie::new, programs, lifecycle)
+			new ProgramEntryHandler(hydrator, Movie::new, programs)
 		);
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
-			new ProgramEntryHandler(hydrator, TVSeries::new, programs, lifecycle)
+			new ProgramEntryHandler(hydrator, TVSeries::new, programs)
 		);
 
 		registrar.handler(

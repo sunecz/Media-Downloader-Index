@@ -32,7 +32,7 @@ public final class IPrimaWebsite implements Website {
 		registrar.handler(ProgramEntryHandler.KIND_MOVIE, new ProgramEntryHandler(hydrator, Movie::new, programs));
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
-			new ProgramEntryHandler(hydrator, TVSeries::new, programs, new IPrimaLifecycle())
+			new ProgramEntryHandler(hydrator, TVSeries::new, programs)
 		);
 
 		for(IPrima web : webs) {

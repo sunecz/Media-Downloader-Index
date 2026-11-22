@@ -24,6 +24,7 @@ import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.exception.MissingLinkedDataException;
 import sune.app.mediadown.index.net.HTML;
@@ -102,7 +103,9 @@ class CeskaTelevizeLinkedDataHydratorTest {
 		assertEquals(List.of("name:jean marais"), keys(movie.actors()).subList(0, 1));
 
 		var extra = movie.extra();
-		assertEquals("unavailable", extra.getString("availability"));
+		assertEquals(ProgramAvailability.UNAVAILABLE, movie.availability());
+		assertFalse(extra.getBoolean("isPlayable", true));
+		assertFalse(extra.has("availability"));
 		assertEquals(nfkd("ČT nemá práva pro internet"), nfkd(extra.getString("playabilityError")));
 		assertEquals("movie", extra.getString("showType"));
 		assertEquals("16699", extra.getString("ids.id"));
@@ -134,6 +137,7 @@ class CeskaTelevizeLinkedDataHydratorTest {
 		assertEquals(movie.year(), remapped.year());
 		assertEquals(movie.credits(), remapped.credits());
 		assertEquals(movie.extra().toString(true), remapped.extra().toString(true));
+		assertEquals(movie.availability(), remapped.availability());
 	}
 
 	@Test
@@ -146,7 +150,8 @@ class CeskaTelevizeLinkedDataHydratorTest {
 		assertEquals(2010, movie.year());
 		assertEquals(Duration.ofSeconds(3330), movie.duration());
 		assertEquals(List.of("CZ"), codes(movie));
-		assertEquals("available", movie.extra().getString("availability"));
+		assertEquals(ProgramAvailability.VOD, movie.availability());
+		assertTrue(movie.extra().getBoolean("isPlayable", false));
 		assertEquals(1, movie.extra().getInt("playableEpisodeCount"));
 		assertEquals(Map.of(), movie.credits());
 		assertFalse(movie.sourceData().json().contains("\"creatorsPage\":"));

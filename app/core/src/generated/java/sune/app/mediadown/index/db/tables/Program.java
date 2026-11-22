@@ -40,6 +40,7 @@ import org.jooq.impl.TableImpl;
 import sune.app.mediadown.index.db.DefaultSchema;
 import sune.app.mediadown.index.db.Indexes;
 import sune.app.mediadown.index.db.Keys;
+import sune.app.mediadown.index.db.enums.ProgramAvailability;
 import sune.app.mediadown.index.db.enums.ProgramType;
 import sune.app.mediadown.index.db.support.DurationConverter;
 import sune.app.mediadown.index.db.support.UriConverter;
@@ -188,6 +189,11 @@ public class Program extends TableImpl<ProgramRecord> {
      */
     public final TableField<ProgramRecord, OffsetDateTime> INACCESSIBLE_SINCE = createField(DSL.name("inaccessible_since"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
 
+    /**
+     * The column <code>program.availability</code>.
+     */
+    public final TableField<ProgramRecord, ProgramAvailability> AVAILABILITY = createField(DSL.name("availability"), SQLDataType.VARCHAR.asEnumDataType(ProgramAvailability.class), this, "");
+
     private Program(Name alias, Table<ProgramRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -257,7 +263,7 @@ public class Program extends TableImpl<ProgramRecord> {
 
     @Override
     public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.PROGRAM_SOURCE_TITLE_ORDER, Indexes.PROGRAM_SOURCE_TYPE, Indexes.PROGRAM_TITLE_ORDER);
+        return Arrays.asList(Indexes.PROGRAM_AVAILABILITY_LISTED, Indexes.PROGRAM_SOURCE_TITLE_ORDER, Indexes.PROGRAM_SOURCE_TYPE, Indexes.PROGRAM_TITLE_ORDER);
     }
 
     @Override

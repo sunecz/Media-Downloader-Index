@@ -27,6 +27,7 @@ public interface Program extends Entity, Sourceable {
 	/** Replaces all the credits. */
 	void credits(Map<String, List<Person>> credits);
 	void genres(Set<Genre> genres);
+	void availability(ProgramAvailability availability);
 	void sourceData(SourceData sourceData);
 	
 	URI uri();
@@ -41,6 +42,8 @@ public interface Program extends Entity, Sourceable {
 	/** The people by role, in the billing order. */
 	Map<String, List<Person>> credits();
 	Set<Genre> genres();
+	/** {@code null} if unknown. */
+	ProgramAvailability availability();
 	SourceData sourceData();
 	
 	default List<Person> credits(String role) {

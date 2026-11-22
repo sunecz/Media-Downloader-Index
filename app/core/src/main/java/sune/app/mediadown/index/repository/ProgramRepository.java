@@ -28,6 +28,7 @@ import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
@@ -50,6 +51,7 @@ public class ProgramRepository {
 		PROGRAM.END_DATE,
 		PROGRAM.NUMBER_OF_SEASONS,
 		PROGRAM.NUMBER_OF_EPISODES,
+		PROGRAM.AVAILABILITY,
 		PROGRAM.EXTRA,
 		PROGRAM.SOURCE_DATA,
 		PROGRAM.SOURCE_DATA_FORMAT,
@@ -77,6 +79,18 @@ public class ProgramRepository {
 		return switch(type) {
 			case MOVIE -> sune.app.mediadown.index.db.enums.ProgramType.movie;
 			case TV_SERIES -> sune.app.mediadown.index.db.enums.ProgramType.tv_series;
+		};
+	}
+
+	static sune.app.mediadown.index.db.enums.ProgramAvailability dbAvailability(ProgramAvailability availability) {
+		if(availability == null) {
+			return null;
+		}
+
+		return switch(availability) {
+			case VOD -> sune.app.mediadown.index.db.enums.ProgramAvailability.vod;
+			case EPG -> sune.app.mediadown.index.db.enums.ProgramAvailability.epg;
+			case UNAVAILABLE -> sune.app.mediadown.index.db.enums.ProgramAvailability.unavailable;
 		};
 	}
 
@@ -113,6 +127,7 @@ public class ProgramRepository {
 		values.put(PROGRAM.END_DATE, program instanceof TVSeries s ? s.endDate() : null);
 		values.put(PROGRAM.NUMBER_OF_SEASONS, program instanceof TVSeries s ? s.numberOfSeasons() : null);
 		values.put(PROGRAM.NUMBER_OF_EPISODES, program instanceof TVSeries s ? s.numberOfEpisodes() : null);
+		values.put(PROGRAM.AVAILABILITY, dbAvailability(program.availability()));
 		values.put(PROGRAM.EXTRA, JSONB.valueOf(program.extra().toString(true)));
 		values.put(PROGRAM.SOURCE_DATA, JSONB.valueOf(sourceData.json()));
 		values.put(PROGRAM.SOURCE_DATA_FORMAT, sourceData.format());

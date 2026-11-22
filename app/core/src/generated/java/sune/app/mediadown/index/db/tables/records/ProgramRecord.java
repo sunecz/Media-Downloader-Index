@@ -13,6 +13,7 @@ import org.jooq.JSONB;
 import org.jooq.Record1;
 import org.jooq.impl.UpdatableRecordImpl;
 
+import sune.app.mediadown.index.db.enums.ProgramAvailability;
 import sune.app.mediadown.index.db.enums.ProgramType;
 import sune.app.mediadown.index.db.tables.Program;
 
@@ -347,6 +348,20 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
         return (OffsetDateTime) get(22);
     }
 
+    /**
+     * Setter for <code>program.availability</code>.
+     */
+    public void setAvailability(ProgramAvailability value) {
+        set(23, value);
+    }
+
+    /**
+     * Getter for <code>program.availability</code>.
+     */
+    public ProgramAvailability getAvailability() {
+        return (ProgramAvailability) get(23);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -370,7 +385,7 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
     /**
      * Create a detached, initialised ProgramRecord
      */
-    public ProgramRecord(Long id, String uid, URI uri, ProgramType type, Short sourceId, String title, String description, URI image, Short year, Short ageRating, OffsetDateTime datePublished, Duration duration, LocalDate startDate, LocalDate endDate, Integer numberOfSeasons, Integer numberOfEpisodes, JSONB extra, JSONB sourceData, String sourceDataFormat, Boolean active, OffsetDateTime syncedAt, OffsetDateTime modifiedAt, OffsetDateTime inaccessibleSince) {
+    public ProgramRecord(Long id, String uid, URI uri, ProgramType type, Short sourceId, String title, String description, URI image, Short year, Short ageRating, OffsetDateTime datePublished, Duration duration, LocalDate startDate, LocalDate endDate, Integer numberOfSeasons, Integer numberOfEpisodes, JSONB extra, JSONB sourceData, String sourceDataFormat, Boolean active, OffsetDateTime syncedAt, OffsetDateTime modifiedAt, OffsetDateTime inaccessibleSince, ProgramAvailability availability) {
         super(Program.PROGRAM);
 
         setId(id);
@@ -396,6 +411,7 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
         setSyncedAt(syncedAt);
         setModifiedAt(modifiedAt);
         setInaccessibleSince(inaccessibleSince);
+        setAvailability(availability);
         resetChangedOnNotNull();
     }
 }

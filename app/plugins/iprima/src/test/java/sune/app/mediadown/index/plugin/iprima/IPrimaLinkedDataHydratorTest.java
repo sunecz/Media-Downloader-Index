@@ -23,6 +23,7 @@ import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.util.Common;
@@ -127,8 +128,10 @@ class IPrimaLinkedDataHydratorTest {
 		assertEquals(
 			"{\"state\":\"published\",\"tiers\":{\"unregistered\":null,\"free\":null,"
 				+ "\"light\":\"HVOD\",\"premium\":\"SVOD\"},\"geoLock\":\"eu\"}",
-			extra.getCollection("availability").toString(true)
+			extra.getCollection("distribution").toString(true)
 		);
+		assertEquals(ProgramAvailability.VOD, movie.availability());
+		assertFalse(extra.has("availability"));
 		assertEquals("https://www.csfd.cz/film/996579", extra.getCollection("links").getString("csfd"));
 		assertEquals(List.of("poster", "square", "logo"), names(extra.getCollection("images")));
 	}
@@ -150,8 +153,9 @@ class IPrimaLinkedDataHydratorTest {
 		assertEquals(List.of("id:465e7b42-0d14-4d98-b768-594a53d73076"), keys(movie.directors()));
 		assertEquals(
 			"{\"state\":\"inactive\",\"tiers\":{\"unregistered\":null,\"free\":null,\"light\":null,\"premium\":null}}",
-			movie.extra().getCollection("availability").toString(true)
+			movie.extra().getCollection("distribution").toString(true)
 		);
+		assertEquals(ProgramAvailability.UNAVAILABLE, movie.availability());
 		// No logo in the Nuxt data
 		assertEquals(List.of("poster", "square"), names(movie.extra().getCollection("images")));
 	}
@@ -169,7 +173,7 @@ class IPrimaLinkedDataHydratorTest {
 
 		JSONCollection extra = series.extra();
 		assertEquals(
-			List.of("ids", "availability", "links", "images", "airStatus", "productionType", "durationRange"),
+			List.of("ids", "distribution", "links", "images", "airStatus", "productionType", "durationRange"),
 			names(extra)
 		);
 		assertEquals("off-air", extra.getString("airStatus"));
@@ -245,10 +249,12 @@ class IPrimaLinkedDataHydratorTest {
 		assertEquals(List.of("jsonld", "hasEpisodes"), names(JSON.read(zoom.sourceData().json())));
 		assertEquals(nfkd("Dinosauři se Stephenem Fryem"), nfkd(zoom.title()));
 		assertTrue(zoom.extra().getBoolean("hasEpisodes", false));
+		assertEquals(ProgramAvailability.VOD, zoom.availability());
 
 		// The infinite carousel
 		TVSeries cnn = subdomainSeries("https://cnn.iprima.cz/porady/partie", "cnn-partie");
 		assertTrue(cnn.extra().getBoolean("hasEpisodes", false));
+		assertEquals(ProgramAvailability.VOD, cnn.availability());
 	}
 
 	@Test
@@ -267,11 +273,13 @@ class IPrimaLinkedDataHydratorTest {
 		// Only bonuses (trailers, clips)
 		TVSeries bonuses = subdomainSeries("https://zoom.iprima.cz/porady/10-koncu-sveta", "zoom-10-koncu-sveta");
 		assertFalse(bonuses.extra().getBoolean("hasEpisodes", true));
+		assertEquals(ProgramAvailability.UNAVAILABLE, bonuses.availability());
 
 		// No videos at all
 		TVSeries none = subdomainSeries("https://zoom.iprima.cz/porady/divoky-balt", "zoom-divoky-balt");
 		assertFalse(none.extra().getBoolean("hasEpisodes", true));
 		assertEquals(List.of("hasEpisodes"), names(none.extra()));
+		assertEquals(ProgramAvailability.UNAVAILABLE, none.availability());
 	}
 
 	@Test
@@ -282,6 +290,7 @@ class IPrimaLinkedDataHydratorTest {
 		data.remove("hasEpisodes");
 		hydrator.map(series, data);
 		assertNull(series.extra().getObject("hasEpisodes"));
+		assertNull(series.availability());
 	}
 
 	private static List<String> names(JSONCollection collection) {

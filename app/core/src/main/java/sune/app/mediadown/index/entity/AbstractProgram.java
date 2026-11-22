@@ -23,6 +23,7 @@ public abstract class AbstractProgram implements Program {
 	private Set<Country> countries = Set.of();
 	private final Map<String, List<Person>> credits = new LinkedHashMap<>();
 	private Set<Genre> genres = Set.of();
+	private ProgramAvailability availability;
 	private SourceData sourceData;
 	private final JSON.JSONCollection extra = JSON.JSONCollection.empty();
 	private boolean active = true;
@@ -99,6 +100,11 @@ public abstract class AbstractProgram implements Program {
 	}
 	
 	@Override
+	public void availability(ProgramAvailability availability) {
+		this.availability = availability;
+	}
+	
+	@Override
 	public void sourceData(SourceData sourceData) {
 		this.sourceData = sourceData;
 	}
@@ -156,6 +162,11 @@ public abstract class AbstractProgram implements Program {
 	@Override
 	public Set<Genre> genres() {
 		return genres;
+	}
+	
+	@Override
+	public ProgramAvailability availability() {
+		return availability;
 	}
 	
 	@Override

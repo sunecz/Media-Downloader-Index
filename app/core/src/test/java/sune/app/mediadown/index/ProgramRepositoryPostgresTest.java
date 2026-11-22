@@ -44,6 +44,7 @@ import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
@@ -224,6 +225,25 @@ class ProgramRepositoryPostgresTest {
 
 		assertEquals(1, context.changeCount());
 		assertTrue(column(PROGRAM.MODIFIED_AT).isAfter(modified));
+	}
+
+	@Test
+	void availabilityIsStoredAndItsChangeAloneIsCounted() throws Exception {
+		Movie movie = movie("A");
+		movie.availability(ProgramAvailability.UNAVAILABLE);
+		context.doUpdate(movie);
+		assertEquals(sune.app.mediadown.index.db.enums.ProgramAvailability.unavailable, column(PROGRAM.AVAILABILITY));
+		context.resetChangeCount();
+
+		Movie available = movie("A");
+		available.availability(ProgramAvailability.VOD);
+		context.doUpdate(available);
+
+		assertEquals(1, context.changeCount());
+		assertEquals(sune.app.mediadown.index.db.enums.ProgramAvailability.vod, column(PROGRAM.AVAILABILITY));
+
+		context.doUpdate(movie("A"));
+		assertNull(column(PROGRAM.AVAILABILITY));
 	}
 
 	@Test

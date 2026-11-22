@@ -21,6 +21,7 @@ import sune.app.mediadown.index.entity.Country;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.util.JSON;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
@@ -110,7 +111,10 @@ class OneplayLinkedDataHydratorTest {
 		assertNotNull(extra.getCollection("images").getString("logo"));
 		assertFalse(extra.has("yearRange"));
 		assertFalse(extra.has("originalTitle"));
-		assertEquals(OneplayLinkedDataHydrator.AVAILABILITY_AVAILABLE, extra.getString("availability"));
+		assertEquals(ProgramAvailability.VOD, movie.availability());
+		assertEquals("user.registration.start", extra.getCollection("distribution").getCollection("mainAction").getString("call"));
+		assertFalse(extra.getCollection("distribution").has("tileTypes"));
+		assertFalse(extra.has("availability"));
 	}
 
 	@Test
@@ -130,7 +134,8 @@ class OneplayLinkedDataHydratorTest {
 		);
 		assertEquals(73, movie.extra().getInt("rating"));
 		assertFalse(movie.extra().has("links"));
-		assertEquals(OneplayLinkedDataHydrator.AVAILABILITY_UNAVAILABLE, movie.extra().getString("availability"));
+		assertEquals(ProgramAvailability.UNAVAILABLE, movie.availability());
+		assertFalse(movie.extra().getCollection("distribution").getCollection("mainAction").has("call"));
 	}
 
 	@Test
@@ -146,7 +151,22 @@ class OneplayLinkedDataHydratorTest {
 		assertTrue(series.directors().isEmpty());
 		assertEquals("show.15002", series.extra().getCollection("ids").getString("contentId"));
 		assertEquals("Show", series.extra().getString("category"));
-		assertEquals(OneplayLinkedDataHydrator.AVAILABILITY_VOD, series.extra().getString("availability"));
+		assertEquals(ProgramAvailability.VOD, series.availability());
+		assertEquals("episode", series.extra().getCollection("distribution").getCollection("tileTypes").getString(0));
+	}
+
+	@Test
+	void mapsSeriesWithoutEpisodesOrBroadcasts() throws Exception {
+		OneplayLinkedDataHydrator hydrator = hydrator();
+		TVSeries series = hydrate(hydrator, program(new TVSeries(), URL_SERIES_VOD), page("bomby-na-ledu"));
+		JSONCollection data = JSON.read(series.sourceData().json());
+		data.getCollection("page").remove("tileTypes");
+
+		hydrator.map(series, data);
+
+		assertEquals(ProgramAvailability.UNAVAILABLE, series.availability());
+		assertNotNull(series.extra().getCollection("distribution").getCollection("mainAction"));
+		assertFalse(series.extra().getCollection("distribution").has("tileTypes"));
 	}
 
 	@Test
@@ -172,7 +192,8 @@ class OneplayLinkedDataHydratorTest {
 		assertEquals(2019, extra.getCollection("yearRange").getInt("to"));
 		assertEquals("https://www.csfd.cz/film/307987", extra.getCollection("links").getString("csfd"));
 		assertEquals("Series", extra.getString("category"));
-		assertEquals(OneplayLinkedDataHydrator.AVAILABILITY_TV_ONLY, extra.getString("availability"));
+		assertEquals(ProgramAvailability.EPG, series.availability());
+		assertEquals("epgitem", extra.getCollection("distribution").getCollection("tileTypes").getString(0));
 	}
 
 	@Test
@@ -206,6 +227,7 @@ class OneplayLinkedDataHydratorTest {
 		hydrator.map(movie, JSON.read(movie.sourceData().json()));
 
 		assertEquals(extra, movie.extra().toString(true));
+		assertEquals(ProgramAvailability.VOD, movie.availability());
 		assertEquals(actors, keys(movie.actors()));
 		assertEquals(Duration.ofMinutes(83), movie.duration());
 	}
@@ -220,7 +242,8 @@ class OneplayLinkedDataHydratorTest {
 		assertEquals(nfkd("Star Trek 4: Návrat domů"), movie.title());
 		assertEquals(List.of("US"), countries(movie));
 		assertNull(movie.year());
-		assertFalse(movie.extra().has("availability"));
+		assertNull(movie.availability());
+		assertFalse(movie.extra().has("distribution"));
 		// JSON-LD people, without identifiers
 		assertEquals("name:leonard nimoy", movie.directors().get(0).key());
 	}

@@ -23,6 +23,7 @@ import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
 import sune.app.mediadown.index.entity.Program;
+import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.net.Web.Request;
@@ -50,21 +51,13 @@ final class OneplayLinkedDataHydrator extends DefaultLinkedDataHydrator {
 	private static final String KEY_JSONLD = "jsonld";
 	private static final String KEY_PAGE = "page";
 
-	/** Extra key, one of the {@code AVAILABILITY_*} values. */
-	static final String KEY_AVAILABILITY = "availability";
-	static final String AVAILABILITY_AVAILABLE = "available";
-	static final String AVAILABILITY_UNAVAILABLE = "unavailable";
-	/** Series with VOD episodes. */
-	static final String AVAILABILITY_VOD = "vod";
-	/** Series with TV broadcasts only. */
-	static final String AVAILABILITY_TV_ONLY = "tv_only";
-	/** Series with neither. */
-	static final String AVAILABILITY_NONE = "none";
+	/** Extra key, the page's {@code mainAction} and {@code tileTypes}. */
+	static final String KEY_DISTRIBUTION = "distribution";
 
 	// Extra keys owned by this hydrator
 	private static final List<String> EXTRA_KEYS = List.of(
 		"ids", "originalTitle", "rating", "audioLanguages", "yearRange", "links", "images", "category",
-		KEY_AVAILABILITY
+		KEY_DISTRIBUTION
 	);
 
 	// Volatile or unrelated to the content
@@ -431,12 +424,12 @@ final class OneplayLinkedDataHydrator extends DefaultLinkedDataHydrator {
 		return types;
 	}
 
-	private static String availability(Program program, JSONCollection page) {
+	private static ProgramAvailability availability(Program program, JSONCollection page) {
 		if(program instanceof TVSeries) {
 			Set<String> types = tileTypes(page);
-			return types.contains(TILE_EPISODE) ? AVAILABILITY_VOD
-				: types.contains(TILE_EPG_ITEM) ? AVAILABILITY_TV_ONLY
-				: AVAILABILITY_NONE;
+			return types.contains(TILE_EPISODE) ? ProgramAvailability.VOD
+				: types.contains(TILE_EPG_ITEM) ? ProgramAvailability.EPG
+				: ProgramAvailability.UNAVAILABLE;
 		}
 
 		JSONCollection mainAction = collection(page, "header", "mainAction");
@@ -445,7 +438,23 @@ final class OneplayLinkedDataHydrator extends DefaultLinkedDataHydrator {
 			return null;
 		}
 
-		return string(mainAction, "call") != null ? AVAILABILITY_AVAILABLE : AVAILABILITY_UNAVAILABLE;
+		return string(mainAction, "call") != null ? ProgramAvailability.VOD : ProgramAvailability.UNAVAILABLE;
+	}
+
+	private static JSONCollection distribution(JSONCollection page) {
+		JSONCollection distribution = JSONCollection.empty();
+		JSONCollection mainAction = collection(page, "header", "mainAction");
+		JSONCollection tileTypes = page.getCollection("tileTypes");
+
+		if(mainAction != null) {
+			distribution.set("mainAction", mainAction.copy());
+		}
+
+		if(tileTypes != null) {
+			distribution.set("tileTypes", tileTypes.copy());
+		}
+
+		return distribution;
 	}
 
 	private void fillExtra(Program program, JSONCollection page, Map<String, List<JSONCollection>> rows) {
@@ -499,7 +508,7 @@ final class OneplayLinkedDataHydrator extends DefaultLinkedDataHydrator {
 		putCollection(extra, "images", images);
 
 		putString(extra, "category", string(header, "contentCategory"));
-		putString(extra, KEY_AVAILABILITY, availability(program, page));
+		putCollection(extra, KEY_DISTRIBUTION, distribution(page));
 	}
 
 	private void mapPage(Program program, JSONCollection page) {
@@ -560,6 +569,7 @@ final class OneplayLinkedDataHydrator extends DefaultLinkedDataHydrator {
 		}
 
 		fillExtra(program, page, rows);
+		program.availability(availability(program, page));
 	}
 
 	/** Accepts both this hydrator's format and plain JSON-LD. */
@@ -571,6 +581,8 @@ final class OneplayLinkedDataHydrator extends DefaultLinkedDataHydrator {
 		for(String key : EXTRA_KEYS) {
 			program.extra().remove(key);
 		}
+
+		program.availability(null);
 
 		super.map(program, jsonld != null ? jsonld : data);
 

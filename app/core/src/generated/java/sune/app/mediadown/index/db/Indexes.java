@@ -23,6 +23,7 @@ public class Indexes {
     // INDEX definitions
     // -------------------------------------------------------------------------
 
+    public static final Index PROGRAM_AVAILABILITY_LISTED = Internal.createIndex(DSL.name("program_availability_listed"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.AVAILABILITY, Program.PROGRAM.TITLE, Program.PROGRAM.URI }, false);
     public static final Index PROGRAM_SOURCE_TITLE_ORDER = Internal.createIndex(DSL.name("program_source_title_order"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.SOURCE_ID, Program.PROGRAM.TITLE, Program.PROGRAM.URI }, false);
     public static final Index PROGRAM_SOURCE_TYPE = Internal.createIndex(DSL.name("program_source_type"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.SOURCE_ID, Program.PROGRAM.TYPE }, false);
     public static final Index PROGRAM_TITLE_ORDER = Internal.createIndex(DSL.name("program_title_order"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.TITLE, Program.PROGRAM.URI }, false);

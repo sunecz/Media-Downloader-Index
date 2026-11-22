@@ -35,7 +35,7 @@ public final class CeskaTelevizeWebsite implements Website {
 	public void register(EntryRegistrar registrar) {
 		registrar.handler(
 			ProgramEntryHandler.KIND_PROGRAM,
-			new ProgramEntryHandler(hydrator, programs, new CeskaTelevizeLifecycle())
+			new ProgramEntryHandler(hydrator, programs)
 		);
 		registrar.handler(
 			KIND_SITEMAP_INDEX,

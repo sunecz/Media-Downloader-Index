@@ -140,6 +140,11 @@ Every indexed thing (a sitemap, a program, a source's maintenance) is a permanen
 
 The application can be stopped at any time and continues where it left off.
 
+### Programs
+`program.availability` is the best way to watch a program, shared by all sources: `vod` (on demand, in any tier, paid ones included) > `epg` (only as a broadcast listed in the TV guide) > `unavailable`. NULL means unknown. The source's raw signals stay in `extra`.
+
+A program's class is `<kind>:<lifecycle>:<age>`, e.g. `movie:old` or `tv_series:running:young`. Programs that cannot be watched on demand are `<kind>:epg:<age>` or `<kind>:unavailable:<age>`, revisited at most every 60 days. The age (`young` < 7 days, `recent` < 60 days, `old`) counts from the publication or start date, else from the discovery.
+
 ### Settings
 Set by hand, everything else is learned. Defaults are created on start.
 
@@ -149,7 +154,7 @@ Set by hand, everything else is learned. Defaults are created on start.
 - `i_min`: minimum interval (default 1 hour).
 
 `class_stats`, per class (rows created by the maintenance). Set on a class (e.g. `movie:old`) or on its kind (e.g. `movie`, inherited by its classes):
-- `i_max`: maximum interval (default 30 days for programs, 1 day for sitemaps).
+- `i_max`: maximum interval (default 30 days for programs, 60 days for the `epg` and `unavailable` classes, 1 day for sitemaps).
 - `hint_miss_weight`: how much a fruitless hint counts against the hints, 0 to 1 (default 1), see [Hints](#hints).
 
 For example:
