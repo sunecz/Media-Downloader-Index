@@ -19,6 +19,7 @@
 	<modules>
 		<module>iprima</module>
 		<module>oneplay</module>
+		<module>ceskatelevize</module>
 	</modules>
 	
 	<dependencyManagement>

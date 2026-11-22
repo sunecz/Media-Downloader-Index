@@ -7,7 +7,6 @@ package sune.app.mediadown.index.db.tables.records;
 import org.jooq.Record3;
 import org.jooq.impl.UpdatableRecordImpl;
 
-import sune.app.mediadown.index.db.enums.CreditRole;
 import sune.app.mediadown.index.db.tables.ProgramCredit;
 
 
@@ -36,15 +35,15 @@ public class ProgramCreditRecord extends UpdatableRecordImpl<ProgramCreditRecord
     /**
      * Setter for <code>program_credit.role</code>.
      */
-    public void setRole(CreditRole value) {
+    public void setRole(String value) {
         set(1, value);
     }
 
     /**
      * Getter for <code>program_credit.role</code>.
      */
-    public CreditRole getRole() {
-        return (CreditRole) get(1);
+    public String getRole() {
+        return (String) get(1);
     }
 
     /**
@@ -80,7 +79,7 @@ public class ProgramCreditRecord extends UpdatableRecordImpl<ProgramCreditRecord
     // -------------------------------------------------------------------------
 
     @Override
-    public Record3<Long, CreditRole, Integer> key() {
+    public Record3<Long, String, Integer> key() {
         return (Record3) super.key();
     }
 
@@ -98,7 +97,7 @@ public class ProgramCreditRecord extends UpdatableRecordImpl<ProgramCreditRecord
     /**
      * Create a detached, initialised ProgramCreditRecord
      */
-    public ProgramCreditRecord(Long programId, CreditRole role, Integer personId, Short position) {
+    public ProgramCreditRecord(Long programId, String role, Integer personId, Short position) {
         super(ProgramCredit.PROGRAM_CREDIT);
 
         setProgramId(programId);

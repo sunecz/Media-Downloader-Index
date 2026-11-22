@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,6 +65,21 @@ public final class SitemapIndexEntryHandler implements EntryHandler {
 			}
 
 			return false;
+		};
+	}
+
+	/** @return a filter of the locations whose last path segment matches the pattern */
+	public static Predicate<URI> withFileName(Pattern pattern) {
+		Objects.requireNonNull(pattern);
+
+		return (uri) -> {
+			String path = uri.getPath();
+
+			if(path == null) {
+				return false;
+			}
+
+			return pattern.matcher(path.substring(path.lastIndexOf('/') + 1)).matches();
 		};
 	}
 

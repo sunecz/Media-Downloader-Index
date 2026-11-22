@@ -32,6 +32,9 @@ import sune.app.mediadown.index.util.LinkedDataHydrator;
  * The class is {@code kind:lifecycle}, e.g. {@code movie:old} or {@code tv_series:running:young}.
  * The age counts from the publication (or start) date, else from discovery. A {@link Lifecycle}
  * may classify differently and set its classes' default maximum intervals.
+ * <p>
+ * Entries of {@link #KIND_PROGRAM} get their type from the page, see {@link TypedHydrator}. Their
+ * classes are named by the program's type, as those of the typed kinds.
  */
 public final class ProgramEntryHandler implements EntryHandler {
 
@@ -39,13 +42,14 @@ public final class ProgramEntryHandler implements EntryHandler {
 
 	public static final String KIND_MOVIE = "movie";
 	public static final String KIND_TV_SERIES = "tv_series";
+	/** A program whose type is known only from its page. */
+	public static final String KIND_PROGRAM = "program";
 
 	/** Age limits in days of {@code young} and {@code recent}. */
 	public static final long YOUNG_DAYS = 7L;
 	public static final long RECENT_DAYS = 60L;
 
-	private final LinkedDataHydrator hydrator;
-	private final Supplier<? extends Program> factory;
+	private final TypedHydrator hydrator;
 	private final ProgramRepository programs;
 	private final Lifecycle lifecycle;
 
@@ -63,10 +67,25 @@ public final class ProgramEntryHandler implements EntryHandler {
 		ProgramRepository programs,
 		Lifecycle lifecycle
 	) {
+		this(typed(hydrator, factory), programs, lifecycle);
+	}
+
+	/** For {@link #KIND_PROGRAM} entries. */
+	public ProgramEntryHandler(TypedHydrator hydrator, ProgramRepository programs, Lifecycle lifecycle) {
 		this.hydrator = Objects.requireNonNull(hydrator);
-		this.factory = Objects.requireNonNull(factory);
 		this.programs = Objects.requireNonNull(programs);
 		this.lifecycle = Objects.requireNonNull(lifecycle);
+	}
+
+	private static TypedHydrator typed(LinkedDataHydrator hydrator, Supplier<? extends Program> factory) {
+		Objects.requireNonNull(hydrator);
+		Objects.requireNonNull(factory);
+
+		return (uri) -> {
+			Program program = factory.get();
+			program.uri(uri);
+			return hydrator.hydrate(program);
+		};
 	}
 
 	/** @return the kind's program type, {@code null} if not a program kind */
@@ -75,6 +94,14 @@ public final class ProgramEntryHandler implements EntryHandler {
 			case KIND_MOVIE -> ProgramType.MOVIE;
 			case KIND_TV_SERIES -> ProgramType.TV_SERIES;
 			default -> null;
+		};
+	}
+
+	/** @return the kind of the program's type */
+	public static String kindOf(Program program) {
+		return switch(program.type()) {
+			case MOVIE -> KIND_MOVIE;
+			case TV_SERIES -> KIND_TV_SERIES;
 		};
 	}
 
@@ -110,17 +137,15 @@ public final class ProgramEntryHandler implements EntryHandler {
 	public Outcome handle(EntryContext context) throws Exception {
 		URI uri = Objects.requireNonNull(context.entry().uri());
 		String kind = context.entry().kind();
-		ProgramType type = Objects.requireNonNull(typeOf(kind), () -> "Not a program kind: " + kind);
+		ProgramType type = KIND_PROGRAM.equals(kind)
+			? null
+			: Objects.requireNonNull(typeOf(kind), () -> "Not a program kind: " + kind);
 
-		Program program = factory.get();
-		program.source(context.entry().source());
-		program.uri(uri);
-		program.active(true);
-
-		logger.info("Processing {}: {}", program.getClass().getSimpleName(), uri);
+		logger.info("Processing {}: {}", kind, uri);
+		Program program;
 
 		try {
-			hydrator.hydrate(program);
+			program = hydrator.hydrate(uri);
 		} catch(Exception ex) {
 			if(!isPageFailure(ex)) {
 				throw ex;
@@ -128,10 +153,19 @@ public final class ProgramEntryHandler implements EntryHandler {
 
 			// Still listed, only its data are outdated
 			logger.warn("Page not accessible: {}: {}", uri, ex.getMessage());
-			return Outcome.inaccessible((c) -> programs.markInaccessible(type, uri, OffsetDateTime.now()));
+			return Outcome.inaccessible((c) -> type == null
+				? programs.markInaccessible(uri, OffsetDateTime.now())
+				: programs.markInaccessible(type, uri, OffsetDateTime.now())
+			);
 		}
 
-		String entryClass = lifecycle.classOf(kind, program, context.entry().firstSeenAt(), LocalDate.now(ZoneOffset.UTC));
+		program.source(context.entry().source());
+		program.uri(uri);
+		program.active(true);
+
+		String entryClass = lifecycle.classOf(
+			kindOf(program), program, context.entry().firstSeenAt(), LocalDate.now(ZoneOffset.UTC)
+		);
 
 		return Outcome.ok(entryClass, (c) -> {
 			OffsetDateTime now = OffsetDateTime.now();
@@ -158,6 +192,13 @@ public final class ProgramEntryHandler implements EntryHandler {
 	public Duration defaultMaxInterval(String entryClass) {
 		Duration max = entryClass != null ? lifecycle.maxInterval(entryClass) : null;
 		return max != null ? max : defaultMaxInterval();
+	}
+
+	/** Creates the program of the page, a {@link Movie} or a {@link TVSeries}, and hydrates it. */
+	@FunctionalInterface
+	public static interface TypedHydrator {
+
+		Program hydrate(URI uri) throws Exception;
 	}
 
 	/** Hand-set {@code class_stats} intervals, of the class or its kind, take precedence. */

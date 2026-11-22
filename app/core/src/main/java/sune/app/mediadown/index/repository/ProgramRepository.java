@@ -15,10 +15,11 @@ import java.util.Optional;
 
 import org.jooq.DSLContext;
 import org.jooq.Field;
+import org.jooq.Condition;
 import org.jooq.JSONB;
+import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
-import sune.app.mediadown.index.db.enums.CreditRole;
 import sune.app.mediadown.index.db.support.Links;
 import sune.app.mediadown.index.db.support.Uid;
 import sune.app.mediadown.index.db.support.Upserts;
@@ -147,7 +148,7 @@ public class ProgramRepository {
 
 	private void addCredits(
 		List<List<?>> rows,
-		CreditRole role,
+		String role,
 		List<Person> credited,
 		short sourceId,
 		String sourceName
@@ -161,8 +162,7 @@ public class ProgramRepository {
 
 	private int syncCredits(long programId, Program program, short sourceId) {
 		List<List<?>> rows = new ArrayList<>();
-		addCredits(rows, CreditRole.actor, program.actors(), sourceId, program.source());
-		addCredits(rows, CreditRole.director, program.directors(), sourceId, program.source());
+		program.credits().forEach((role, credited) -> addCredits(rows, role, credited, sourceId, program.source()));
 
 		return Links.sync(
 			ctx, PROGRAM_CREDIT, PROGRAM_CREDIT.PROGRAM_ID, programId,
@@ -243,27 +243,37 @@ public class ProgramRepository {
 
 	/** @return {@code true} if the program was accessible before. */
 	public boolean markInaccessible(ProgramType type, URI uri, OffsetDateTime now) {
+		return markInaccessible(PROGRAM.TYPE.eq(dbType(type)), uri, now);
+	}
+
+	/** As {@link #markInaccessible(ProgramType, URI, OffsetDateTime)}, of any type. */
+	public boolean markInaccessible(URI uri, OffsetDateTime now) {
+		return markInaccessible(DSL.noCondition(), uri, now);
+	}
+
+	private boolean markInaccessible(Condition type, URI uri, OffsetDateTime now) {
 		return ctx.update(PROGRAM)
 			.set(PROGRAM.INACCESSIBLE_SINCE, now)
-			.where(
-				PROGRAM.URI.eq(uri),
-				PROGRAM.TYPE.eq(dbType(type)),
-				PROGRAM.INACCESSIBLE_SINCE.isNull()
-			)
+			.where(PROGRAM.URI.eq(uri), type, PROGRAM.INACCESSIBLE_SINCE.isNull())
 			.execute() > 0;
 	}
 
 	/** @return {@code true} if the program was active before. */
 	public boolean deactivate(ProgramType type, URI uri, OffsetDateTime now) {
+		return deactivate(PROGRAM.TYPE.eq(dbType(type)), uri, now);
+	}
+
+	/** As {@link #deactivate(ProgramType, URI, OffsetDateTime)}, of any type. */
+	public boolean deactivate(URI uri, OffsetDateTime now) {
+		return deactivate(DSL.noCondition(), uri, now);
+	}
+
+	private boolean deactivate(Condition type, URI uri, OffsetDateTime now) {
 		return ctx.update(PROGRAM)
 			.set(PROGRAM.ACTIVE, false)
 			.set(PROGRAM.SYNCED_AT, now)
 			.set(PROGRAM.MODIFIED_AT, now)
-			.where(
-				PROGRAM.URI.eq(uri),
-				PROGRAM.TYPE.eq(dbType(type)),
-				PROGRAM.ACTIVE.isTrue()
-			)
+			.where(PROGRAM.URI.eq(uri), type, PROGRAM.ACTIVE.isTrue())
 			.execute() > 0;
 	}
 

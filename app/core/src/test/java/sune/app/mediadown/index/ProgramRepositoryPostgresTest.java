@@ -253,9 +253,35 @@ class ProgramRepositoryPostgresTest {
 			ctx.select(PROGRAM_CREDIT.POSITION)
 				.from(PROGRAM_CREDIT)
 				.where(PROGRAM_CREDIT.PROGRAM_ID.eq(programId()))
-				.and(PROGRAM_CREDIT.ROLE.eq(sune.app.mediadown.index.db.enums.CreditRole.actor))
+				.and(PROGRAM_CREDIT.ROLE.eq(Program.ROLE_ACTOR))
 				.orderBy(PROGRAM_CREDIT.PERSON_ID)
 				.fetch(PROGRAM_CREDIT.POSITION)
+		);
+	}
+
+	@Test
+	void sourceRolesAreStoredAsGiven() throws Exception {
+		context.doUpdate(movieWithLinks());
+		context.resetChangeCount();
+
+		Movie movie = movieWithLinks();
+		movie.credits("kamera", List.of(new Person("name:d", "D"), new Person("name:a", "A")));
+		context.doUpdate(movie);
+		assertEquals(1, context.changeCount());
+		assertEquals(
+			List.of("actor:0", "actor:1", "director:0", "kamera:0", "kamera:1"),
+			ctx.select(PROGRAM_CREDIT.ROLE, PROGRAM_CREDIT.POSITION)
+				.from(PROGRAM_CREDIT)
+				.where(PROGRAM_CREDIT.PROGRAM_ID.eq(programId()))
+				.orderBy(PROGRAM_CREDIT.ROLE, PROGRAM_CREDIT.POSITION)
+				.fetch((r) -> r.value1() + ":" + r.value2())
+		);
+
+		context.doUpdate(movieWithLinks());
+		assertEquals(2, context.changeCount());
+		assertEquals(
+			0,
+			ctx.fetchCount(PROGRAM_CREDIT, PROGRAM_CREDIT.PROGRAM_ID.eq(programId()).and(PROGRAM_CREDIT.ROLE.eq("kamera")))
 		);
 	}
 

@@ -6,6 +6,7 @@ import java.util.Iterator;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
+import javax.xml.namespace.QName;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
@@ -48,6 +49,9 @@ public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, Auto
 	private String lastName;
 	private boolean inUrl;
 	private boolean rootChecked;
+	private int depth;
+	private int itemDepth;
+	private String itemNamespace;
 	
 	public SitemapUrlIterator(InputStream in) throws IOException {
 		this(in, Type.URLSET);
@@ -79,8 +83,9 @@ public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, Auto
 				
 				switch(event.getEventType()) {
 					case XMLStreamConstants.START_ELEMENT: {
-						String name = event.asStartElement().getName().getLocalPart();
-						lastName = name;
+						QName qname = event.asStartElement().getName();
+						String name = qname.getLocalPart();
+						++depth;
 						
 						if(!rootChecked) {
 							rootChecked = true;
@@ -92,15 +97,21 @@ public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, Auto
 							}
 						}
 						
-						if(type.item().equals(name)) {
+						if(!inUrl && type.item().equals(name)) {
 							inUrl = true;
+							itemDepth = depth;
+							itemNamespace = qname.getNamespaceURI();
 							builder.reset();
 						}
 						
+						// Only the item's own fields, not those of extensions (e.g. <image:image><image:loc>)
+						lastName = inUrl && depth == itemDepth + 1 && qname.getNamespaceURI().equals(itemNamespace)
+							? name
+							: null;
 						break;
 					}
 					case XMLStreamConstants.CHARACTERS: {
-						if(inUrl && !event.asCharacters().isWhiteSpace()) {
+						if(inUrl && lastName != null && !event.asCharacters().isWhiteSpace()) {
 							String text = event.asCharacters().getData().trim();
 							
 							switch(lastName) {
@@ -114,8 +125,9 @@ public final class SitemapUrlIterator implements Iterator<SitemapUrlEntry>, Auto
 					case XMLStreamConstants.END_ELEMENT: {
 						String name = event.asEndElement().getName().getLocalPart();
 						lastName = null;
+						int closed = depth--;
 						
-						if(type.item().equals(name)) {
+						if(inUrl && closed == itemDepth && type.item().equals(name)) {
 							inUrl = false;
 							next = builder.build();
 							return; // Entry is ready

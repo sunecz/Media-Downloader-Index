@@ -31,7 +31,6 @@ import org.jooq.impl.TableImpl;
 
 import sune.app.mediadown.index.db.DefaultSchema;
 import sune.app.mediadown.index.db.Keys;
-import sune.app.mediadown.index.db.enums.CreditRole;
 import sune.app.mediadown.index.db.tables.Person.PersonPath;
 import sune.app.mediadown.index.db.tables.Program.ProgramPath;
 import sune.app.mediadown.index.db.tables.records.ProgramCreditRecord;
@@ -66,7 +65,7 @@ public class ProgramCredit extends TableImpl<ProgramCreditRecord> {
     /**
      * The column <code>program_credit.role</code>.
      */
-    public final TableField<ProgramCreditRecord, CreditRole> ROLE = createField(DSL.name("role"), SQLDataType.VARCHAR.nullable(false).asEnumDataType(CreditRole.class), this, "");
+    public final TableField<ProgramCreditRecord, String> ROLE = createField(DSL.name("role"), SQLDataType.CLOB.nullable(false), this, "");
 
     /**
      * The column <code>program_credit.person_id</code>.

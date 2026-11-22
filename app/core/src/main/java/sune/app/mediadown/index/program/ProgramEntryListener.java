@@ -22,13 +22,21 @@ public class ProgramEntryListener {
 
 	public ProgramEntryListener(TrackedEntryEvents events, ProgramRepository programs) {
 		events.add(TrackedEntryEvent.DEACTIVATED, (change) -> {
-			ProgramType type = ProgramEntryHandler.typeOf(change.kind());
-
-			if(type == null || change.uri() == null) {
+			if(change.uri() == null) {
 				return;
 			}
 
-			if(programs.deactivate(type, change.uri(), OffsetDateTime.now())) {
+			if(ProgramEntryHandler.KIND_PROGRAM.equals(change.kind())) {
+				if(programs.deactivate(change.uri(), OffsetDateTime.now())) {
+					logger.info("Deactivated program: {}", change.uri());
+				}
+
+				return;
+			}
+
+			ProgramType type = ProgramEntryHandler.typeOf(change.kind());
+
+			if(type != null && programs.deactivate(type, change.uri(), OffsetDateTime.now())) {
 				logger.info("Deactivated {}: {}", type, change.uri());
 			}
 		});

@@ -49,6 +49,7 @@ import sune.app.mediadown.index.db.tables.records.TrackedEntryRecord;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Program;
 import sune.app.mediadown.index.entity.SourceData;
+import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.exception.HttpStatusException;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.program.ProgramEntryListener;
@@ -69,6 +70,7 @@ class TrackedEntryPostgresTest {
 	private static final String KIND_PAGE = "page";
 	private static final String KIND_LIST = "list";
 	private static final String KIND_MOVIE = ProgramEntryHandler.KIND_MOVIE;
+	private static final String KIND_PROGRAM = ProgramEntryHandler.KIND_PROGRAM;
 	private static final URI LIST_URI = URI.create("https://test.example/list");
 
 	private static PostgreSQLContainer<?> database;
@@ -85,6 +87,7 @@ class TrackedEntryPostgresTest {
 	private static volatile PageBehavior page;
 	private static volatile List<Listed> listed;
 	private static volatile String title;
+	private static volatile String listKind;
 
 	@TempDir
 	Path archiveDir;
@@ -124,6 +127,13 @@ class TrackedEntryPostgresTest {
 		}
 	};
 
+	/** A series if {@link #title} starts with {@code S:}, otherwise a movie. */
+	private static final ProgramEntryHandler.TypedHydrator TYPED_HYDRATOR = (uri) -> {
+		Program program = title.startsWith("S:") ? new TVSeries() : new Movie();
+		program.uri(uri);
+		return HYDRATOR.hydrate(program);
+	};
+
 	private static final class TestWebsite implements Website {
 
 		@Override
@@ -142,9 +152,13 @@ class TrackedEntryPostgresTest {
 			});
 			registrar.handler(KIND_LIST, (context) -> {
 				List<Listed> children = listed;
-				return Outcome.ok(null, (c) -> c.discovery().sync(KIND_MOVIE, children).changed());
+				return Outcome.ok(null, (c) -> c.discovery().sync(listKind, children).changed());
 			});
 			registrar.handler(KIND_MOVIE, new ProgramEntryHandler(HYDRATOR, Movie::new, programs));
+			registrar.handler(
+				KIND_PROGRAM,
+				new ProgramEntryHandler(TYPED_HYDRATOR, programs, ProgramEntryHandler.Lifecycle.DEFAULT)
+			);
 			registrar.seed(KIND_LIST, LIST_URI);
 		}
 
@@ -206,6 +220,7 @@ class TrackedEntryPostgresTest {
 		page = (context) -> Outcome.ok("page:x", (c) -> true);
 		listed = List.of();
 		title = "A";
+		listKind = KIND_MOVIE;
 
 		ctx.execute("TRUNCATE tracked_entry, program, class_stats CASCADE");
 		ctx.execute("UPDATE dataset_meta SET version = 0, bumped_at = NULL");
@@ -285,6 +300,10 @@ class TrackedEntryPostgresTest {
 
 	private static Boolean programActive(URI uri) {
 		return ctx.select(PROGRAM.ACTIVE).from(PROGRAM).where(PROGRAM.URI.eq(uri)).fetchOne(PROGRAM.ACTIVE);
+	}
+
+	private static String programType(URI uri) {
+		return ctx.select(PROGRAM.TYPE).from(PROGRAM).where(PROGRAM.URI.eq(uri)).fetchSingle().value1().getLiteral();
 	}
 
 	private static TrackedEntry processList(List<Listed> children) {
@@ -490,6 +509,32 @@ class TrackedEntryPostgresTest {
 		// The fetch of the reactivated entry makes its program active again
 		assertEquals(Result.DONE, process(claimOne(a)));
 		assertEquals(Boolean.TRUE, programActive(uri("a")));
+	}
+
+	@Test
+	void pageTypedProgramTakesItsTypeFromThePage() {
+		listKind = KIND_PROGRAM;
+		processList(children("p", "q"));
+		long id = idOf(KIND_PROGRAM, uri("p"));
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+		assertEquals("movie", programType(uri("p")));
+		assertEquals("movie:young", row(id).getClass_());
+
+		title = "S:B";
+		assertEquals(Result.DONE, process(claimOne(id)));
+		assertEquals("tv_series", programType(uri("p")));
+		assertEquals("tv_series:running:young", row(id).getClass_());
+
+		title = "404";
+		assertEquals(Result.FAILED, process(claimOne(id)));
+		assertNotNull(
+			ctx.select(PROGRAM.INACCESSIBLE_SINCE).from(PROGRAM).where(PROGRAM.URI.eq(uri("p"))).fetchSingle().value1()
+		);
+
+		processList(children("q"));
+		assertEquals(TrackedStatus.inactive, row(id).getStatus());
+		assertEquals(Boolean.FALSE, programActive(uri("p")));
 	}
 
 	@Test

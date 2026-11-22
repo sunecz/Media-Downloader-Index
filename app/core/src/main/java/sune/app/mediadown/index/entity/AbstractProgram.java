@@ -1,8 +1,11 @@
 package sune.app.mediadown.index.entity;
 
 import java.net.URI;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -18,8 +21,7 @@ public abstract class AbstractProgram implements Program {
 	private Integer year;
 	private Integer ageRating;
 	private Set<Country> countries = Set.of();
-	private List<Person> actors = List.of();
-	private List<Person> directors = List.of();
+	private final Map<String, List<Person>> credits = new LinkedHashMap<>();
 	private Set<Genre> genres = Set.of();
 	private SourceData sourceData;
 	private final JSON.JSONCollection extra = JSON.JSONCollection.empty();
@@ -71,13 +73,24 @@ public abstract class AbstractProgram implements Program {
 	}
 	
 	@Override
-	public void actors(List<Person> actors) {
-		this.actors = distinct(actors);
+	public void credits(String role, List<Person> people) {
+		Objects.requireNonNull(role);
+		List<Person> list = distinct(people);
+		
+		if(list.isEmpty()) {
+			credits.remove(role);
+		} else {
+			credits.put(role, list);
+		}
 	}
 	
 	@Override
-	public void directors(List<Person> directors) {
-		this.directors = distinct(directors);
+	public void credits(Map<String, List<Person>> credits) {
+		this.credits.clear();
+		
+		if(credits != null) {
+			credits.forEach(this::credits);
+		}
 	}
 	
 	@Override
@@ -136,13 +149,8 @@ public abstract class AbstractProgram implements Program {
 	}
 	
 	@Override
-	public List<Person> actors() {
-		return actors;
-	}
-	
-	@Override
-	public List<Person> directors() {
-		return directors;
+	public Map<String, List<Person>> credits() {
+		return Collections.unmodifiableMap(credits);
 	}
 	
 	@Override

@@ -43,6 +43,32 @@ class SitemapUrlIteratorTest {
 	}
 	
 	@Test
+	void ignoresExtensionLocations() throws Exception {
+		List<SitemapUrlEntry> entries = read("""
+			<?xml version="1.0" encoding="UTF-8"?>
+			<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\
+			<url><loc>https://a/1</loc><image:image><image:loc>https://img/1.jpg</image:loc></image:image><lastmod>2024-01-01</lastmod></url>\
+			<url><loc>https://a/2</loc><image:loc>https://img/2.jpg</image:loc></url>\
+			<url><image:image><image:loc>https://img/3.jpg</image:loc></image:image><loc>https://a/3</loc></url>\
+			</urlset>
+			""");
+
+		assertEquals(List.of(
+			new SitemapUrlEntry(URI.create("https://a/1"), Instant.parse("2024-01-02T00:00:00Z")),
+			new SitemapUrlEntry(URI.create("https://a/2"), null),
+			new SitemapUrlEntry(URI.create("https://a/3"), null)
+		), entries);
+	}
+
+	@Test
+	void entryWithOnlyAnExtensionLocationIsRejected() {
+		assertThrows(RuntimeException.class, () -> read("""
+			<urlset xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\
+			<url><image:image><image:loc>https://img/1.jpg</image:loc></image:image></url></urlset>
+			"""));
+	}
+
+	@Test
 	void rejectsNonUrlSetRoot() {
 		assertThrows(RuntimeException.class, () -> read("<html><body>Bad Gateway</body></html>"));
 	}
