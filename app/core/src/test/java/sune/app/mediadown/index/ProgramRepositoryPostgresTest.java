@@ -419,6 +419,17 @@ class ProgramRepositoryPostgresTest {
 	}
 	
 	@Test
+	void countriesResolveByCodeThenName() {
+		// The deprecated CS and YU are not codes of ours, the names decide
+		assertEquals("CSHH", countries.resolve("CS", "Československo").code());
+		assertEquals("YUCS", countries.resolve("YU", "Jugoslávie").code());
+		assertEquals("FR", countries.resolve("FR", "Nesmysl").code());
+		assertEquals("FR", countries.resolve("fr", null).code());
+		assertEquals(Country.CODE_UNKNOWN, countries.resolve("CS", null).code());
+		assertEquals(Country.CODE_UNKNOWN, countries.resolve("XX", "Narnie").code());
+	}
+	
+	@Test
 	void countryCodesResolve() {
 		assertEquals("US", countries.resolveByCode("US").code());
 		assertEquals("CZ", countries.resolveByCode(" cz ").code());

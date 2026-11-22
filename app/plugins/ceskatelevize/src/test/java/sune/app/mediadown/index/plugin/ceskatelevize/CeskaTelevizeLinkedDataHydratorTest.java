@@ -232,6 +232,20 @@ class CeskaTelevizeLinkedDataHydratorTest {
 	}
 
 	@Test
+	void deprecatedCountryCodesResolveByTheirTitles() {
+		Movie movie = new Movie();
+		hydrator.map(movie, JSON.read("""
+			{"next": {"title": "X", "showType": "movie", "countriesOfOrigin": [
+				{"id": "CS", "title": "Československo"},
+				{"id": "YU", "title": "Jugoslávie"},
+				{"id": "FR", "title": "Francie"}
+			]}}
+			"""));
+
+		assertEquals(List.of("CSHH", "YUCS", "FR"), codes(movie));
+	}
+
+	@Test
 	void typeFallsBackToTheShowType() throws Exception {
 		URI uri = URI.create(BASE + "1-x/");
 		String next = """

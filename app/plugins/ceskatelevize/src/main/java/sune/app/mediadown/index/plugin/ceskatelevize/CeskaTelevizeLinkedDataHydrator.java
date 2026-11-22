@@ -425,7 +425,7 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 				String code = string(country, "id");
 
 				if(code != null) {
-					countries.add(common.getCountryByCode(code));
+					countries.add(common.getCountry(code, string(country, "title")));
 				}
 			}
 

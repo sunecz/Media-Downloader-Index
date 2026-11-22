@@ -79,10 +79,18 @@ public class CountryResolver {
 		return normalized == null ? null : normalized.toLowerCase(Locale.ROOT);
 	}
 	
+	private Country byName(Countries value, String name) {
+		return value.byAlias().get(key(name));
+	}
+	
+	private static Country byCode(Countries value, String code) {
+		return code == null ? null : value.byCode().get(code.strip().toUpperCase(Locale.ROOT));
+	}
+	
 	/** Resolves a value known to be a country name. */
 	public Country resolveByName(String name) {
 		Countries value = countries();
-		Country country = value.byAlias().get(key(name));
+		Country country = byName(value, name);
 		
 		if(country == null) {
 			logger.warn("Unknown country name: '{}'", name);
@@ -95,10 +103,30 @@ public class CountryResolver {
 	/** Resolves a value known to be an ISO 3166-1 alpha-2 or ISO 3166-3 code. */
 	public Country resolveByCode(String code) {
 		Countries value = countries();
-		Country country = code == null ? null : value.byCode().get(code.strip().toUpperCase(Locale.ROOT));
+		Country country = byCode(value, code);
 		
 		if(country == null) {
 			logger.warn("Unknown country code: '{}'", code);
+			return value.unknown();
+		}
+		
+		return country;
+	}
+	
+	/**
+	 * Resolves a value given as a code and a name, e.g. {@code CS} and {@code Československo}. The
+	 * name is used if the code is not known, e.g. a deprecated one, which is not unique in itself.
+	 */
+	public Country resolve(String code, String name) {
+		Countries value = countries();
+		Country country = byCode(value, code);
+		
+		if(country == null) {
+			country = byName(value, name);
+		}
+		
+		if(country == null) {
+			logger.warn("Unknown country: code '{}', name '{}'", code, name);
 			return value.unknown();
 		}
 		

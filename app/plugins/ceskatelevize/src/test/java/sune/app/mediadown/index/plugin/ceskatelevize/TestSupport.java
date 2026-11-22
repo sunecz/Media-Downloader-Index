@@ -39,13 +39,19 @@ final class TestSupport {
 					case "velká británie": return new Country("GB", "Spojené království");
 					case "francie": return new Country("FR", "Francie");
 					case "německo": return new Country("DE", "Německo");
+					case "československo": return new Country("CSHH", "Československo");
+					case "jugoslávie": return new Country("YUCS", "Jugoslávie");
 					default: return new Country(Country.CODE_UNKNOWN, "Neznámá");
 				}
 			}
 
 			@Override
 			public Country getCountryByCode(String code) {
-				return new Country(code, code);
+				// Deprecated codes are not known
+				return switch(code) {
+					case "CS", "YU" -> new Country(Country.CODE_UNKNOWN, "Neznámá");
+					default -> new Country(code, code);
+				};
 			}
 
 			@Override

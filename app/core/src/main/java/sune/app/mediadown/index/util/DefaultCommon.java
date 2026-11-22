@@ -30,6 +30,11 @@ public final class DefaultCommon implements Common {
 	}
 	
 	@Override
+	public Country getCountry(String code, String name) {
+		return countryResolver.resolve(code, name);
+	}
+	
+	@Override
 	public Person getPerson(String identifier, String name) {
 		String key = Person.keyOf(identifier, normalizer.normalizePersonName(name));
 		return new Person(key, normalizer.normalizeText(name));
