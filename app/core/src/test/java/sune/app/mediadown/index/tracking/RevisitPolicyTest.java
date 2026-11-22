@@ -1,9 +1,11 @@
 package sune.app.mediadown.index.tracking;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
+import java.time.OffsetDateTime;
 
 import org.junit.jupiter.api.Test;
 
@@ -193,5 +195,28 @@ class RevisitPolicyTest {
 		assertEquals(Duration.ofHours(2), RevisitPolicy.backoff(2, limits));
 		assertEquals(Duration.ofHours(8), RevisitPolicy.backoff(4, limits));
 		assertEquals(MAX, RevisitPolicy.backoff(30, limits));
+	}
+
+	@Test
+	void expectedChangeWindowStartsAtTheChangeAndLastsADay() {
+		OffsetDateTime expected = OffsetDateTime.parse("2026-12-01T00:00:00+01:00");
+
+		assertFalse(RevisitPolicy.inExpectedChangeWindow(expected, expected.minusSeconds(1)));
+		assertTrue(RevisitPolicy.inExpectedChangeWindow(expected, expected));
+		assertTrue(RevisitPolicy.inExpectedChangeWindow(expected, expected.plusHours(23)));
+		assertFalse(RevisitPolicy.inExpectedChangeWindow(expected, expected.plusHours(24)));
+		assertFalse(RevisitPolicy.inExpectedChangeWindow(null, expected));
+	}
+
+	@Test
+	void expectedChangeRetriesDoubleUpToAnHour() {
+		OffsetDateTime expected = OffsetDateTime.parse("2026-12-01T00:00:00+01:00");
+
+		assertEquals(Duration.ofMinutes(1), RevisitPolicy.expectedChangeRetry(expected, expected));
+		assertEquals(Duration.ofMinutes(1), RevisitPolicy.expectedChangeRetry(expected, expected.plusSeconds(20)));
+		assertEquals(Duration.ofMinutes(2), RevisitPolicy.expectedChangeRetry(expected, expected.plusMinutes(2)));
+		assertEquals(Duration.ofMinutes(32), RevisitPolicy.expectedChangeRetry(expected, expected.plusMinutes(32)));
+		assertEquals(Duration.ofHours(1), RevisitPolicy.expectedChangeRetry(expected, expected.plusMinutes(64)));
+		assertEquals(Duration.ofHours(1), RevisitPolicy.expectedChangeRetry(expected, expected.plusHours(20)));
 	}
 }

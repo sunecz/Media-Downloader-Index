@@ -316,6 +316,34 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
         return (String) get(20);
     }
 
+    /**
+     * Setter for <code>tracked_entry.expected_change_at</code>.
+     */
+    public void setExpectedChangeAt(OffsetDateTime value) {
+        set(21, value);
+    }
+
+    /**
+     * Getter for <code>tracked_entry.expected_change_at</code>.
+     */
+    public OffsetDateTime getExpectedChangeAt() {
+        return (OffsetDateTime) get(21);
+    }
+
+    /**
+     * Setter for <code>tracked_entry.last_observed_at</code>.
+     */
+    public void setLastObservedAt(OffsetDateTime value) {
+        set(22, value);
+    }
+
+    /**
+     * Getter for <code>tracked_entry.last_observed_at</code>.
+     */
+    public OffsetDateTime getLastObservedAt() {
+        return (OffsetDateTime) get(22);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -339,7 +367,7 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
     /**
      * Create a detached, initialised TrackedEntryRecord
      */
-    public TrackedEntryRecord(Long id, Short sourceId, String kind, URI uri, Long refId, Long parentId, String class_, TrackedStatus status, OffsetDateTime scheduledAt, OffsetDateTime lastFetchedAt, OffsetDateTime firstSeenAt, Integer attempts, Integer failCount, Double observations, Double changes, Double exposure, Double hintTrials, Double hintHits, Boolean hintPending, Boolean lastFetchHinted, String lastVersion) {
+    public TrackedEntryRecord(Long id, Short sourceId, String kind, URI uri, Long refId, Long parentId, String class_, TrackedStatus status, OffsetDateTime scheduledAt, OffsetDateTime lastFetchedAt, OffsetDateTime firstSeenAt, Integer attempts, Integer failCount, Double observations, Double changes, Double exposure, Double hintTrials, Double hintHits, Boolean hintPending, Boolean lastFetchHinted, String lastVersion, OffsetDateTime expectedChangeAt, OffsetDateTime lastObservedAt) {
         super(TrackedEntry.TRACKED_ENTRY);
 
         setId(id);
@@ -363,6 +391,8 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
         setHintPending(hintPending);
         setLastFetchHinted(lastFetchHinted);
         setLastVersion(lastVersion);
+        setExpectedChangeAt(expectedChangeAt);
+        setLastObservedAt(lastObservedAt);
         resetChangedOnNotNull();
     }
 }

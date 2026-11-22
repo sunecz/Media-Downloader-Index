@@ -1,6 +1,7 @@
 package sune.app.mediadown.index.entity;
 
 import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -24,6 +25,7 @@ public abstract class AbstractProgram implements Program {
 	private final Map<String, List<Person>> credits = new LinkedHashMap<>();
 	private Set<Genre> genres = Set.of();
 	private ProgramAvailability availability;
+	private OffsetDateTime expectedChangeAt;
 	private SourceData sourceData;
 	private final JSON.JSONCollection extra = JSON.JSONCollection.empty();
 	private boolean active = true;
@@ -105,6 +107,11 @@ public abstract class AbstractProgram implements Program {
 	}
 	
 	@Override
+	public void expectedChangeAt(OffsetDateTime expectedChangeAt) {
+		this.expectedChangeAt = expectedChangeAt;
+	}
+	
+	@Override
 	public void sourceData(SourceData sourceData) {
 		this.sourceData = sourceData;
 	}
@@ -167,6 +174,11 @@ public abstract class AbstractProgram implements Program {
 	@Override
 	public ProgramAvailability availability() {
 		return availability;
+	}
+	
+	@Override
+	public OffsetDateTime expectedChangeAt() {
+		return expectedChangeAt;
 	}
 	
 	@Override

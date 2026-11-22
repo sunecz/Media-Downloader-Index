@@ -9,8 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static sune.app.mediadown.index.plugin.ceskatelevize.TestSupport.nfkd;
 
 import java.net.URI;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -274,5 +277,53 @@ class CeskaTelevizeLinkedDataHydratorTest {
 		assertEquals("director", CeskaTelevizeLinkedDataHydrator.role("Tvůrci filmu", "režie"));
 		assertEquals("dramaturgie čt", CeskaTelevizeLinkedDataHydrator.role("Tvůrci seriálu", "dramaturgie ČT"));
 		assertEquals("moderují", CeskaTelevizeLinkedDataHydrator.role("Moderují", null));
+	}
+
+	// 22. 11. 2026 13:00 in Prague
+	private static final Clock NOW = Clock.fixed(Instant.parse("2026-11-22T12:00:00Z"), ZoneOffset.UTC);
+
+	private static Program announced(boolean playable, String message, String expires) throws Exception {
+		CeskaTelevizeLinkedDataHydrator clocked = new CeskaTelevizeLinkedDataHydrator(
+			TestSupport.common(), TestSupport.normalizer(), NOW
+		);
+		String json = "{\"next\": {\"title\": \"X\", \"showType\": \"movie\", \"isPlayable\": " + playable
+			+ (message != null ? ", \"playabilityError\": \"" + message + "\"" : "")
+			+ (expires != null ? ", \"expires\": \"" + expires + "\"" : "")
+			+ "}}";
+		Movie movie = new Movie();
+		clocked.map(movie, JSON.read(json));
+		return movie;
+	}
+
+	@Test
+	void announcedPlayabilityIsTheExpectedChange() throws Exception {
+		assertEquals(
+			OffsetDateTime.parse("2026-11-30T23:00:00Z").toInstant(),
+			announced(false, "Video půjde přehrát od 1. 12. 00:00", null).expectedChangeAt().toInstant()
+		);
+	}
+
+	@Test
+	void expiryOfAPlayableProgramIsTheExpectedChange() throws Exception {
+		OffsetDateTime expires = OffsetDateTime.parse("2026-11-25T10:00:00Z");
+
+		assertEquals(expires.toInstant(), announced(true, null, "2026-11-25T10:00:00.000Z").expectedChangeAt().toInstant());
+		assertEquals(
+			expires.toInstant(),
+			announced(true, "Video půjde přehrát od 1. 12. 00:00", "2026-11-25T10:00:00.000Z").expectedChangeAt().toInstant()
+		);
+		assertNull(announced(false, null, "2026-11-25T10:00:00.000Z").expectedChangeAt());
+	}
+
+	@Test
+	void pastAnnouncementsAreNoExpectedChange() throws Exception {
+		assertNull(announced(false, "Video půjde přehrát od 20. 11. 10:00", null).expectedChangeAt());
+		assertNull(announced(true, null, "2026-11-01T10:00:00.000Z").expectedChangeAt());
+		assertNull(announced(false, "ČT nemá práva pro internet", null).expectedChangeAt());
+	}
+
+	@Test
+	void fixturesAnnounceNothing() throws Exception {
+		assertNull(extract("hrbac", "16699-hrbac").expectedChangeAt());
 	}
 }

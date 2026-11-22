@@ -170,6 +170,16 @@ public class TrackedEntry extends TableImpl<TrackedEntryRecord> {
      */
     public final TableField<TrackedEntryRecord, String> LAST_VERSION = createField(DSL.name("last_version"), SQLDataType.CLOB, this, "");
 
+    /**
+     * The column <code>tracked_entry.expected_change_at</code>.
+     */
+    public final TableField<TrackedEntryRecord, OffsetDateTime> EXPECTED_CHANGE_AT = createField(DSL.name("expected_change_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
+
+    /**
+     * The column <code>tracked_entry.last_observed_at</code>.
+     */
+    public final TableField<TrackedEntryRecord, OffsetDateTime> LAST_OBSERVED_AT = createField(DSL.name("last_observed_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
+
     private TrackedEntry(Name alias, Table<TrackedEntryRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

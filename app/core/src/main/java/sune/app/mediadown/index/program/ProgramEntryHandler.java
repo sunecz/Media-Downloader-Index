@@ -215,7 +215,7 @@ public final class ProgramEntryHandler implements EntryHandler {
 			kindOf(program), program, context.entry().firstSeenAt(), LocalDate.now(ZoneOffset.UTC)
 		);
 
-		return Outcome.ok(entryClass, (c) -> {
+		return Outcome.ok(entryClass, program.expectedChangeAt(), (c) -> {
 			OffsetDateTime now = OffsetDateTime.now();
 			boolean changed = c.mode() == ExtractionMode.REINDEX
 				? programs.resync(program, now)

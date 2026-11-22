@@ -176,6 +176,11 @@ The trust is learned per entry from how often its hints were right. Changes not 
 
 The weight applies at once, past hints included.
 
+Hints and the change rate count from `last_observed_at`, the last fetch the learning counted, while `last_fetched_at` is the last fetch of any kind.
+
+### Expected changes
+A page may announce when its data change, e.g. a ČT program becoming playable on a date (`tracked_entry.expected_change_at`). The entry is then due shortly after that time, at the latest. If the data have not changed yet, it is retried with growing gaps (1 minute to 1 hour) for 24 hours, then the regular schedule takes over. The retries only move `scheduled_at`: the whole window counts as one fetch for the learning and the hints.
+
 ### Health
 Learned per source in `source_stats`, logged by each maintenance:
 - `n`: the revisit interval in units of an entry's mean time between changes, i.e. the chance it changed when fetched (`0.3` ≈ 26%, `1` ≈ 63%). At least `0.3`.

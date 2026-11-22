@@ -82,11 +82,28 @@ public class EntryProcessor {
 		boolean changed,
 		Long refId
 	) {
+		// Database time of the claim: the token is its now plus the lease
+		OffsetDateTime claimedAt = entry.token().minus(TrackedEntryRepository.LEASE);
+		OffsetDateTime expected = entry.expectedChangeAt();
+		OffsetDateTime next = outcome.expectedChangeAt();
+
+		if(next != null && !next.isAfter(claimedAt)) {
+			next = null;
+		}
+
+		// No change yet in the window: retry, the window counts as one observation
+		if(!changed && !entry.isFirstFetch() && RevisitPolicy.inExpectedChangeWindow(expected, claimedAt)) {
+			Duration gap = capped(RevisitPolicy.expectedChangeRetry(expected, claimedAt), next, claimedAt);
+			return entries.defer(entry, gap);
+		}
+
 		String entryClass = outcome.entryClass() != null ? outcome.entryClass() : entry.entryClass();
 		Duration fixed = handler.fixedInterval();
 
 		if(fixed != null) {
-			return entries.complete(entry, fixed, entryClass, refId, entry.stats(), false);
+			return entries.complete(
+				entry, capped(fixed, next, claimedAt), entryClass, refId, entry.stats(), false, next
+			);
 		}
 
 		Limits limits = limits(entry, handler, settings, entryClass);
@@ -94,9 +111,8 @@ public class EntryProcessor {
 		Stats stats = entry.stats();
 
 		if(!entry.isFirstFetch()) {
-			// Database time of the claim: the token is its now plus the lease
-			OffsetDateTime claimedAt = entry.token().minus(TrackedEntryRepository.LEASE);
-			Duration elapsed = Duration.between(entry.lastFetchedAt(), claimedAt);
+			OffsetDateTime observedAt = entry.lastObservedAt() != null ? entry.lastObservedAt() : entry.lastFetchedAt();
+			Duration elapsed = Duration.between(observedAt, claimedAt);
 			Duration maxCounted = RevisitPolicy.effectiveMax(limits.iMax(), limits.s());
 			double missWeight = settings.hintMissWeight(entryClass, entry.kind());
 			stats = RevisitPolicy.observe(
@@ -106,7 +122,19 @@ public class EntryProcessor {
 
 		double lambda = RevisitPolicy.lambda(stats, priors);
 		Duration interval = RevisitPolicy.interval(lambda, limits, ThreadLocalRandom.current().nextDouble());
-		return entries.complete(entry, interval, entryClass, refId, stats, entry.hintPending());
+		return entries.complete(
+			entry, capped(interval, next, claimedAt), entryClass, refId, stats, entry.hintPending(), next
+		);
+	}
+
+	/** @return the interval, capped to just after {@code next} */
+	private static Duration capped(Duration interval, OffsetDateTime next, OffsetDateTime at) {
+		if(next == null) {
+			return interval;
+		}
+
+		Duration untilNext = Duration.between(at, next).plus(RevisitPolicy.EXPECTED_CHANGE_DELAY);
+		return untilNext.compareTo(interval) < 0 ? untilNext : interval;
 	}
 
 	/** Processes a claimed entry. */

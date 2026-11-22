@@ -1,6 +1,7 @@
 package sune.app.mediadown.index.entity;
 
 import java.net.URI;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +29,7 @@ public interface Program extends Entity, Sourceable {
 	void credits(Map<String, List<Person>> credits);
 	void genres(Set<Genre> genres);
 	void availability(ProgramAvailability availability);
+	void expectedChangeAt(OffsetDateTime expectedChangeAt);
 	void sourceData(SourceData sourceData);
 	
 	URI uri();
@@ -44,6 +46,8 @@ public interface Program extends Entity, Sourceable {
 	Set<Genre> genres();
 	/** {@code null} if unknown. */
 	ProgramAvailability availability();
+	/** The next announced change, {@code null} if none. Not stored. */
+	OffsetDateTime expectedChangeAt();
 	SourceData sourceData();
 	
 	default List<Person> credits(String role) {

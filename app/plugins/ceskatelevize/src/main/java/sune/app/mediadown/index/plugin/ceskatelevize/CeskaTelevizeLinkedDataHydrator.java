@@ -3,8 +3,10 @@ package sune.app.mediadown.index.plugin.ceskatelevize;
 import java.io.IOException;
 import java.net.URI;
 import java.text.Normalizer.Form;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -101,8 +103,15 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 	private static final Pattern REGEX_SUFFIXED_SLUG = Pattern.compile("^.+-\\d+$");
 	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
+	private final Clock clock;
+
 	CeskaTelevizeLinkedDataHydrator(Common common, Normalizer normalizer) {
+		this(common, normalizer, Clock.systemUTC());
+	}
+
+	CeskaTelevizeLinkedDataHydrator(Common common, Normalizer normalizer, Clock clock) {
 		super(common, normalizer);
+		this.clock = clock;
 	}
 
 	@Override
@@ -598,6 +607,25 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 		return credits;
 	}
 
+	// The earliest future time of the message and a playable program's expiry
+	private OffsetDateTime expectedChangeAt(Program program, JSONCollection next) {
+		ZonedDateTime now = ZonedDateTime.now(clock);
+		List<OffsetDateTime> times = new ArrayList<>(PlayabilityMessage.times(string(next, "playabilityError"), now));
+
+		if(program.availability() == ProgramAvailability.VOD) {
+			OffsetDateTime expires = parseDateTime(string(next, "expires"));
+
+			if(expires != null) {
+				times.add(expires);
+			}
+		}
+
+		return times.stream()
+			.filter((time) -> time.toInstant().isAfter(now.toInstant()))
+			.min(OffsetDateTime::compareTo)
+			.orElse(null);
+	}
+
 	@Override
 	public void map(Program program, JSONCollection data) {
 		JSONCollection jsonld = data.getCollection(KEY_JSONLD);
@@ -608,6 +636,7 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 		}
 
 		program.availability(null);
+		program.expectedChangeAt(null);
 
 		if(jsonld != null) {
 			super.map(program, jsonld);
@@ -615,6 +644,7 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 
 		if(next != null) {
 			mapNext(program, next, jsonld);
+			program.expectedChangeAt(expectedChangeAt(program, next));
 		}
 
 		program.credits(credits(data.getCollection(KEY_CREATORS_PAGE), next));

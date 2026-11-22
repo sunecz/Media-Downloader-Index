@@ -1,6 +1,7 @@
 package sune.app.mediadown.index.tracking;
 
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Objects;
 
 /**
@@ -21,6 +22,13 @@ public final class RevisitPolicy {
 	public static final Duration BACKOFF_BASE = Duration.ofHours(1);
 	/** Upper bound of the stretched maximum interval. */
 	public static final Duration MAX_INTERVAL_CAP = Duration.ofDays(365);
+
+	/** The first try after an expected change, and the shortest retry. */
+	public static final Duration EXPECTED_CHANGE_DELAY = Duration.ofMinutes(1);
+	/** The longest retry after an expected change. */
+	public static final Duration EXPECTED_CHANGE_RETRY_MAX = Duration.ofHours(1);
+	/** How long an expected change is retried. */
+	public static final Duration EXPECTED_CHANGE_WINDOW = Duration.ofHours(24);
 
 	/** Prior change rate of a class without enough samples: once a week. */
 	public static final double DEFAULT_LAMBDA = 1.0 / Duration.ofDays(7).toSeconds();
@@ -174,6 +182,17 @@ public final class RevisitPolicy {
 		double max = seconds(effectiveMax(limits.iMax(), limits.s()));
 		double backoff = seconds(BACKOFF_BASE) * Math.pow(2.0, Math.max(0, failCount - 1));
 		return duration(Math.min(backoff, max));
+	}
+
+	public static boolean inExpectedChangeWindow(OffsetDateTime expected, OffsetDateTime at) {
+		return expected != null && !at.isBefore(expected) && at.isBefore(expected.plus(EXPECTED_CHANGE_WINDOW));
+	}
+
+	/** @return the time since the expected change, clamped, so retries double */
+	public static Duration expectedChangeRetry(OffsetDateTime expected, OffsetDateTime at) {
+		Duration since = Duration.between(expected, at);
+		Duration retry = since.compareTo(EXPECTED_CHANGE_DELAY) < 0 ? EXPECTED_CHANGE_DELAY : since;
+		return retry.compareTo(EXPECTED_CHANGE_RETRY_MAX) > 0 ? EXPECTED_CHANGE_RETRY_MAX : retry;
 	}
 
 	/**

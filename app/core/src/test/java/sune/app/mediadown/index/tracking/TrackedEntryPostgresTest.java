@@ -241,10 +241,11 @@ class TrackedEntryPostgresTest {
 
 	private static long insert(String kind, String uri, boolean fetched, String scheduledIn) {
 		return ctx.fetchOne("""
-			INSERT INTO tracked_entry (source_id, kind, uri, class, scheduled_at, last_fetched_at)
-			VALUES (?, ?, ?, ?, now() + ?::interval, CASE WHEN ? THEN now() - interval '1 day' END)
+			INSERT INTO tracked_entry (source_id, kind, uri, class, scheduled_at, last_fetched_at, last_observed_at)
+			VALUES (?, ?, ?, ?, now() + ?::interval,
+				CASE WHEN ? THEN now() - interval '1 day' END, CASE WHEN ? THEN now() - interval '1 day' END)
 			RETURNING id
-			""", sourceId, kind, uri, kind, scheduledIn, fetched).get(0, Long.class);
+			""", sourceId, kind, uri, kind, scheduledIn, fetched, fetched).get(0, Long.class);
 	}
 
 	private static TrackedEntryRecord row(long id) {
@@ -552,8 +553,8 @@ class TrackedEntryPostgresTest {
 	/** Makes the child look fetched a day ago, with a known lastmod and the given next fetch. */
 	private static void fetched(long id, String scheduledIn) {
 		ctx.execute("""
-			UPDATE tracked_entry SET last_version = 'v0',
-				last_fetched_at = now() - interval '1 day', scheduled_at = now() + ?::interval
+			UPDATE tracked_entry SET last_version = 'v0', last_fetched_at = now() - interval '1 day',
+				last_observed_at = now() - interval '1 day', scheduled_at = now() + ?::interval
 			WHERE id = ?
 			""", scheduledIn, id);
 	}
@@ -605,9 +606,9 @@ class TrackedEntryPostgresTest {
 		
 		TrackedEntryRecord r = row(id);
 		Duration delay = RevisitPolicy.hintDue(0.05, RevisitPolicy.DEFAULT_LAMBDA, 0.5).afterLastFetch();
-		assertEquals(r.getLastFetchedAt().plus(delay).toInstant().toEpochMilli(), r.getScheduledAt().toInstant().toEpochMilli(), 1.0);
-		// Before the regular schedule N / lambda (3.5 days after the last fetch)
-		assertTrue(r.getScheduledAt().isBefore(r.getLastFetchedAt().plusHours(84)));
+		assertEquals(r.getLastObservedAt().plus(delay).toInstant().toEpochMilli(), r.getScheduledAt().toInstant().toEpochMilli(), 1.0);
+		// Before the regular schedule N / lambda (3.5 days after the last observation)
+		assertTrue(r.getScheduledAt().isBefore(r.getLastObservedAt().plusHours(84)));
 		assertTrue(r.getHintPending());
 	}
 	
@@ -707,7 +708,10 @@ class TrackedEntryPostgresTest {
 		long leased = idOf(KIND_MOVIE, uri("leased"));
 		fetched(idle, "100 days");
 		fetched(leased, "5 minutes");
-		ctx.execute("UPDATE tracked_entry SET last_fetched_at = now() - interval '10 days' WHERE id = ?", leased);
+		ctx.execute(
+			"UPDATE tracked_entry SET last_fetched_at = now() - interval '10 days', last_observed_at = now() - interval '10 days' WHERE id = ?",
+			leased
+		);
 		OffsetDateTime leasedBefore = row(leased).getScheduledAt();
 		
 		int pulled = transactions.doTransaction(() -> entries.pullIn(sourceId, KIND_MOVIE, Duration.ofDays(2)));
@@ -727,6 +731,169 @@ class TrackedEntryPostgresTest {
 
 		assertFalse(row(a).getHintPending());
 		assertEquals(Listed.timestampVersion(t1), row(a).getLastVersion());
+	}
+
+	// ----- Expected changes
+
+	/** A page fetched a day ago, with a pending hint, its change expected in {@code expectedIn}. */
+	private static long announcedPage(String expectedIn) {
+		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
+		ctx.execute("""
+			UPDATE tracked_entry SET class = 'page:old', observations = 2, changes = 1, exposure = 86400,
+				hint_trials = 1, hint_hits = 1, hint_pending = true, expected_change_at = now() + ?::interval
+			WHERE id = ?
+			""", expectedIn, id);
+		return id;
+	}
+
+	private static void announce(boolean changed, OffsetDateTime next) {
+		page = (context) -> Outcome.ok("page:x", next, (c) -> changed);
+	}
+
+	private static void assertAround(OffsetDateTime expected, OffsetDateTime actual) {
+		assertEquals(expected.toInstant().getEpochSecond(), actual.toInstant().getEpochSecond(), 30.0);
+	}
+
+	@Test
+	void retryInTheExpectedChangeWindowOnlyMovesTheSchedule() {
+		long id = announcedPage("-10 minutes");
+		TrackedEntryRecord before = row(id);
+		announce(false, null);
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		TrackedEntryRecord r = row(id);
+		assertAround(dbNow().plusMinutes(10), r.getScheduledAt());
+		assertAround(dbNow(), r.getLastFetchedAt());
+		assertEquals(before.getLastObservedAt(), r.getLastObservedAt());
+		assertEquals(before.getExpectedChangeAt(), r.getExpectedChangeAt());
+		assertEquals("page:old", r.getClass_());
+		assertEquals(2.0, r.getObservations(), 1e-9);
+		assertEquals(1.0, r.getChanges(), 1e-9);
+		assertEquals(86400.0, r.getExposure(), 1e-9);
+		assertEquals(1.0, r.getHintTrials(), 1e-9);
+		assertTrue(r.getHintPending());
+		assertEquals(0, r.getAttempts());
+	}
+
+	@Test
+	void retryLateInTheWindowWaitsAtMostAnHour() {
+		long id = announcedPage("-5 hours");
+		announce(false, null);
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		assertAround(dbNow().plusHours(1), row(id).getScheduledAt());
+	}
+
+	@Test
+	void retryFollowsASoonerAnnouncedChange() {
+		long id = announcedPage("-30 minutes");
+		OffsetDateTime expected = row(id).getExpectedChangeAt();
+		announce(false, dbNow().plusMinutes(2));
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		assertAround(dbNow().plusMinutes(3), row(id).getScheduledAt());
+		assertEquals(expected, row(id).getExpectedChangeAt());
+	}
+
+	@Test
+	void changeInTheWindowIsOneObservation() {
+		long id = announcedPage("-10 minutes");
+		announce(true, null);
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		TrackedEntryRecord r = row(id);
+		// One observation of the whole day
+		assertEquals(2.0 * RevisitPolicy.DECAY + 1.0, r.getObservations(), 1e-9);
+		assertEquals(86400.0 * RevisitPolicy.DECAY + 86400.0, r.getExposure(), 120.0);
+		assertEquals(RevisitPolicy.DECAY + 1.0, r.getHintTrials(), 1e-9);
+		assertEquals(RevisitPolicy.DECAY + 1.0, r.getHintHits(), 1e-9);
+		assertFalse(r.getHintPending());
+		assertNull(r.getExpectedChangeAt());
+		assertAround(dbNow(), r.getLastObservedAt());
+		assertEquals("page:x", r.getClass_());
+	}
+
+	@Test
+	void windowOverWithoutAChangeCompletesNormally() {
+		long id = announcedPage("-25 hours");
+		announce(false, null);
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		TrackedEntryRecord r = row(id);
+		assertEquals(2.0 * RevisitPolicy.DECAY + 1.0, r.getObservations(), 1e-9);
+		assertEquals(RevisitPolicy.DECAY, r.getChanges(), 1e-9);
+		assertNull(r.getExpectedChangeAt());
+		assertAround(dbNow(), r.getLastObservedAt());
+	}
+
+	@Test
+	void announcedChangeCapsTheNextFetch() {
+		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
+		OffsetDateTime next = dbNow().plusHours(2);
+		announce(true, next);
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		TrackedEntryRecord r = row(id);
+		assertAround(next.plus(RevisitPolicy.EXPECTED_CHANGE_DELAY), r.getScheduledAt());
+		assertEquals(next.toInstant(), r.getExpectedChangeAt().toInstant());
+	}
+
+	@Test
+	void pastAnnouncedChangeIsNotStored() {
+		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
+		announce(true, dbNow().minusHours(1));
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		assertNull(row(id).getExpectedChangeAt());
+		assertTrue(row(id).getScheduledAt().isAfter(dbNow().plusHours(1)));
+	}
+
+	@Test
+	void failureInTheWindowKeepsTheExpectedChange() {
+		long id = announcedPage("-10 minutes");
+		TrackedEntryRecord before = row(id);
+		page = (context) -> {
+			throw new IllegalStateException("Down");
+		};
+
+		assertEquals(Result.FAILED, process(claimOne(id)));
+
+		TrackedEntryRecord r = row(id);
+		assertEquals(1, r.getFailCount());
+		assertEquals(before.getExpectedChangeAt(), r.getExpectedChangeAt());
+		assertEquals(before.getLastObservedAt(), r.getLastObservedAt());
+	}
+
+	@Test
+	void hintIsMeasuredFromTheLastObservation() {
+		long id = fetchedChild("a", "100 days");
+		// Retried an hour ago without being observed
+		ctx.execute("UPDATE tracked_entry SET last_fetched_at = now() - interval '1 hour' WHERE id = ?", id);
+
+		hint("a", dbNow().minusHours(3));
+
+		assertTrue(row(id).getHintPending());
+	}
+
+	@Test
+	void pullInIsMeasuredFromTheLastObservation() throws Exception {
+		long id = fetchedChild("a", "100 days");
+		ctx.execute("""
+			UPDATE tracked_entry SET last_fetched_at = now() - interval '1 hour', last_observed_at = now() - interval '10 days'
+			WHERE id = ?
+			""", id);
+
+		int pulled = transactions.doTransaction(() -> entries.pullIn(sourceId, KIND_MOVIE, Duration.ofDays(2)));
+
+		assertEquals(1, pulled);
+		assertAround(row(id).getLastObservedAt().plusDays(2), row(id).getScheduledAt());
 	}
 
 	// ----- Archive

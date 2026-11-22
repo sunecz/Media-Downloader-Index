@@ -49,9 +49,9 @@ public class TrackedEntryRepository {
 
 	private static final String RETURNING = """
 		RETURNING t.id, t.source_id, t.kind, t.uri, t.ref_id, t.parent_id, t.class, t.status,
-			t.scheduled_at, t.last_fetched_at, t.first_seen_at, t.attempts, t.fail_count,
+			t.scheduled_at, t.last_fetched_at, t.last_observed_at, t.first_seen_at, t.attempts, t.fail_count,
 			t.observations, t.changes, t.exposure, t.hint_trials, t.hint_hits, t.hint_pending,
-			t.last_fetch_hinted, t.last_version
+			t.last_fetch_hinted, t.last_version, t.expected_change_at
 		""";
 
 	private final DSLContext ctx;
@@ -80,10 +80,10 @@ public class TrackedEntryRepository {
 	private static TrackedEntry entry(TrackedEntryRecord r, String source) {
 		return new TrackedEntry(
 			r.getId(), r.getSourceId(), source, r.getKind(), r.getUri(), r.getRefId(), r.getParentId(),
-			r.getClass_(), r.getScheduledAt(), r.getLastFetchedAt(), r.getFirstSeenAt(),
+			r.getClass_(), r.getScheduledAt(), r.getLastFetchedAt(), r.getLastObservedAt(), r.getFirstSeenAt(),
 			r.getAttempts(), r.getFailCount(),
 			new Stats(r.getObservations(), r.getChanges(), r.getExposure(), r.getHintTrials(), r.getHintHits()),
-			r.getHintPending()
+			r.getHintPending(), r.getExpectedChangeAt()
 		);
 	}
 
@@ -206,12 +206,15 @@ public class TrackedEntryRepository {
 		String entryClass,
 		Long refId,
 		Stats stats,
-		boolean hinted
+		boolean hinted,
+		OffsetDateTime expectedChangeAt
 	) {
 		return ctx.execute("""
 			UPDATE tracked_entry SET
 				scheduled_at = now() + make_interval(secs => ?),
 				last_fetched_at = now(),
+				last_observed_at = now(),
+				expected_change_at = ?::timestamptz,
 				attempts = 0,
 				fail_count = 0,
 				class = ?,
@@ -225,9 +228,27 @@ public class TrackedEntryRepository {
 				last_fetch_hinted = ?
 			WHERE id = ? AND scheduled_at = ?::timestamptz AND status = 'active'
 			""",
-			seconds(interval), entryClass, refId,
+			seconds(interval), DSL.val(expectedChangeAt, SQLDataType.TIMESTAMPWITHTIMEZONE), entryClass, refId,
 			stats.observations(), stats.changes(), stats.exposure(), stats.hintTrials(), stats.hintHits(),
 			hinted, entry.id(), token(entry.token())
+		) > 0;
+	}
+
+	/**
+	 * Completes a fetch without counting it: only the schedule moves.
+	 *
+	 * @return see {@link #complete}
+	 */
+	public boolean defer(TrackedEntry entry, Duration gap) {
+		return ctx.execute("""
+			UPDATE tracked_entry SET
+				scheduled_at = now() + make_interval(secs => ?),
+				last_fetched_at = now(),
+				attempts = 0,
+				fail_count = 0
+			WHERE id = ? AND scheduled_at = ?::timestamptz AND status = 'active'
+			""",
+			seconds(gap), entry.id(), token(entry.token())
 		) > 0;
 	}
 
@@ -305,8 +326,8 @@ public class TrackedEntryRepository {
 	) {
 		org.jooq.Result<Record> changed = ctx.fetch("""
 			SELECT DISTINCT ON (t.id) t.*, i.version AS new_version, i.changed_at AS new_changed_at,
-				(t.last_version IS NOT NULL AND t.last_fetched_at IS NOT NULL
-					AND (i.changed_at IS NULL OR i.changed_at > t.last_fetched_at)) AS is_hint
+				(t.last_version IS NOT NULL AND t.last_observed_at IS NOT NULL
+					AND (i.changed_at IS NULL OR i.changed_at > t.last_observed_at)) AS is_hint
 			FROM tracked_entry t
 			JOIN unnest(?::text[], ?::text[], ?::timestamptz[]) AS i(uri, version, changed_at) ON i.uri = t.uri
 			WHERE t.source_id = ? AND t.kind = ? AND t.status = 'active'
@@ -353,7 +374,7 @@ public class TrackedEntryRepository {
 				scheduled_at = CASE
 					WHEN u.hinted AND %s THEN LEAST(t.scheduled_at, CASE
 						WHEN u.at_change THEN COALESCE(u.changed_at, now())
-						ELSE t.last_fetched_at + make_interval(secs => u.delay)
+						ELSE t.last_observed_at + make_interval(secs => u.delay)
 					END)
 					ELSE t.scheduled_at
 				END
@@ -546,14 +567,14 @@ public class TrackedEntryRepository {
 	}
 
 	/**
-	 * Pulls in the class' entries scheduled later than {@code max} after their last fetch, e.g. after
+	 * Pulls in the class' entries scheduled later than {@code max} after their last observation, e.g. after
 	 * the maximum interval shrank. Leaves leased entries alone.
 	 */
 	public int pullIn(short sourceId, String entryClass, Duration max) {
 		return ctx.execute("""
-			UPDATE tracked_entry t SET scheduled_at = t.last_fetched_at + make_interval(secs => ?)
-			WHERE t.source_id = ? AND t.class = ? AND t.status = 'active' AND t.last_fetched_at IS NOT NULL
-				AND t.scheduled_at > t.last_fetched_at + make_interval(secs => ?) AND %s
+			UPDATE tracked_entry t SET scheduled_at = t.last_observed_at + make_interval(secs => ?)
+			WHERE t.source_id = ? AND t.class = ? AND t.status = 'active' AND t.last_observed_at IS NOT NULL
+				AND t.scheduled_at > t.last_observed_at + make_interval(secs => ?) AND %s
 			""".formatted(idle("t.scheduled_at")),
 			seconds(max), sourceId, entryClass, seconds(max) * (1.0 + RevisitPolicy.JITTER)
 		);
