@@ -9,19 +9,17 @@ import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.repository.ProgramRepository;
-import sune.app.mediadown.index.sitemap.SitemapEntryHandler;
+import sune.app.mediadown.index.sitemap.FlatSitemapIndexEntryHandler;
 import sune.app.mediadown.index.sitemap.SitemapIndexEntryHandler;
 import sune.app.mediadown.index.tracking.EntryRegistrar;
 import sune.app.mediadown.index.util.Common;
 import sune.app.mediadown.index.util.LinkedDataHydrator;
 
-/** Oneplay, programs from the movie and show sitemaps of its index, seeded once per kind. */
+/** Oneplay, programs listed flat from the movie and show sitemaps of its index, seeded once per kind. */
 public final class OneplayWebsite implements Website {
 
 	static final String KIND_SITEMAP_INDEX_MOVIES = "sitemap_index_movie";
 	static final String KIND_SITEMAP_INDEX_TVSERIES = "sitemap_index_tv_series";
-	static final String KIND_SITEMAP_MOVIES = "sitemap_movie";
-	static final String KIND_SITEMAP_TVSERIES = "sitemap_tv_series";
 
 	static final URI URI_SITEMAP_INDEX = Net.uri("https://www.oneplay.cz/api/v1/sitemap-index");
 
@@ -53,27 +51,19 @@ public final class OneplayWebsite implements Website {
 
 		registrar.handler(
 			KIND_SITEMAP_INDEX_MOVIES,
-			new SitemapIndexEntryHandler(
-				KIND_SITEMAP_MOVIES,
+			new FlatSitemapIndexEntryHandler(
+				ProgramEntryHandler.KIND_MOVIE,
 				SitemapIndexEntryHandler.withQueryParameter(SITEMAP_TYPE, SITEMAP_TYPE_MOVIES),
 				Requests::of
 			)
 		);
 		registrar.handler(
 			KIND_SITEMAP_INDEX_TVSERIES,
-			new SitemapIndexEntryHandler(
-				KIND_SITEMAP_TVSERIES,
+			new FlatSitemapIndexEntryHandler(
+				ProgramEntryHandler.KIND_TV_SERIES,
 				SitemapIndexEntryHandler.withQueryParameter(SITEMAP_TYPE, SITEMAP_TYPE_TVSERIES),
 				Requests::of
 			)
-		);
-		registrar.handler(
-			KIND_SITEMAP_MOVIES,
-			new SitemapEntryHandler(ProgramEntryHandler.KIND_MOVIE, Requests::of)
-		);
-		registrar.handler(
-			KIND_SITEMAP_TVSERIES,
-			new SitemapEntryHandler(ProgramEntryHandler.KIND_TV_SERIES, Requests::of)
 		);
 
 		registrar.seed(KIND_SITEMAP_INDEX_MOVIES, URI_SITEMAP_INDEX);

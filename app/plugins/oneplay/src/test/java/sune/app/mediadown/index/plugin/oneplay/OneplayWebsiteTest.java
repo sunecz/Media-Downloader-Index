@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.repository.ProgramRepository;
-import sune.app.mediadown.index.sitemap.SitemapEntryHandler;
+import sune.app.mediadown.index.sitemap.FlatSitemapIndexEntryHandler;
 import sune.app.mediadown.index.sitemap.SitemapIndexEntryHandler;
 import sune.app.mediadown.index.tracking.EntryHandler;
 import sune.app.mediadown.index.tracking.EntryRegistrar;
@@ -41,12 +41,10 @@ class OneplayWebsiteTest {
 		assertEquals("oneplay", website.name());
 		assertEquals(List.of(
 			ProgramEntryHandler.KIND_MOVIE, ProgramEntryHandler.KIND_TV_SERIES,
-			"sitemap_index_movie", "sitemap_index_tv_series", "sitemap_movie", "sitemap_tv_series"
+			"sitemap_index_movie", "sitemap_index_tv_series"
 		), List.copyOf(handlers.keySet()));
-		assertInstanceOf(SitemapIndexEntryHandler.class, handlers.get("sitemap_index_movie"));
-		assertInstanceOf(SitemapIndexEntryHandler.class, handlers.get("sitemap_index_tv_series"));
-		assertInstanceOf(SitemapEntryHandler.class, handlers.get("sitemap_movie"));
-		assertInstanceOf(SitemapEntryHandler.class, handlers.get("sitemap_tv_series"));
+		assertInstanceOf(FlatSitemapIndexEntryHandler.class, handlers.get("sitemap_index_movie"));
+		assertInstanceOf(FlatSitemapIndexEntryHandler.class, handlers.get("sitemap_index_tv_series"));
 
 		URI index = URI.create("https://www.oneplay.cz/api/v1/sitemap-index");
 		assertEquals(Map.of("sitemap_index_movie", index, "sitemap_index_tv_series", index), seeds);
