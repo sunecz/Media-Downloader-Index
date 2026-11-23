@@ -74,6 +74,6 @@ public class ProgramCountryRecord extends UpdatableRecordImpl<ProgramCountryReco
 
         setProgramId(programId);
         setCountryCode(countryCode);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -167,6 +167,6 @@ public class SourceStatsRecord extends UpdatableRecordImpl<SourceStatsRecord> {
         setS(s);
         setLag(lag);
         setUpdatedAt(updatedAt);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

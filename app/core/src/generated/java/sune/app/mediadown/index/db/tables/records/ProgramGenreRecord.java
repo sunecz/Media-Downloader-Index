@@ -74,6 +74,6 @@ public class ProgramGenreRecord extends UpdatableRecordImpl<ProgramGenreRecord> 
 
         setProgramId(programId);
         setGenreId(genreId);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

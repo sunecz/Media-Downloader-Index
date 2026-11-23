@@ -19,13 +19,14 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -212,7 +213,7 @@ public class ProgramGenre extends TableImpl<ProgramGenreRecord> {
      */
     @Override
     public ProgramGenre where(Condition condition) {
-        return new ProgramGenre(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new ProgramGenre(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -279,7 +280,7 @@ public class ProgramGenre extends TableImpl<ProgramGenreRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public ProgramGenre whereExists(Select<?> select) {
+    public ProgramGenre whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -287,7 +288,7 @@ public class ProgramGenre extends TableImpl<ProgramGenreRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public ProgramGenre whereNotExists(Select<?> select) {
+    public ProgramGenre whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

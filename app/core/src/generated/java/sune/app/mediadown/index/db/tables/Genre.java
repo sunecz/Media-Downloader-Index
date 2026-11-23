@@ -20,13 +20,14 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
@@ -61,7 +62,7 @@ public class Genre extends TableImpl<GenreRecord> {
     /**
      * The column <code>genre.id</code>.
      */
-    public final TableField<GenreRecord, Integer> ID = createField(DSL.name("id"), SQLDataType.INTEGER.nullable(false).identity(true), this, "");
+    public final TableField<GenreRecord, Integer> ID = createField(DSL.name("id"), SQLDataType.INTEGER.nullable(false).generatedAlwaysAsIdentity(), this, "");
 
     /**
      * The column <code>genre.slug</code>.
@@ -219,7 +220,7 @@ public class Genre extends TableImpl<GenreRecord> {
      */
     @Override
     public Genre where(Condition condition) {
-        return new Genre(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new Genre(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -286,7 +287,7 @@ public class Genre extends TableImpl<GenreRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public Genre whereExists(Select<?> select) {
+    public Genre whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -294,7 +295,7 @@ public class Genre extends TableImpl<GenreRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public Genre whereNotExists(Select<?> select) {
+    public Genre whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

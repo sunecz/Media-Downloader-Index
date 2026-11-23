@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import sune.app.mediadown.index.db.Tables;
 import sune.app.mediadown.index.db.support.Uid;
@@ -65,7 +65,7 @@ class ProgramRepositoryPostgresTest {
 
 	private static final String SOURCE = "iprima";
 
-	private static PostgreSQLContainer<?> database;
+	private static PostgreSQLContainer database;
 	private static DSLContext ctx;
 	private static Writes context;
 	private static CountryResolver countries;
@@ -76,7 +76,7 @@ class ProgramRepositoryPostgresTest {
 
 	@BeforeAll
 	static void startDatabase() throws Exception {
-		database = new PostgreSQLContainer<>("postgres:17-alpine");
+		database = new PostgreSQLContainer("postgres:18.7-alpine3.24");
 		database.start();
 
 		Flyway.configure()

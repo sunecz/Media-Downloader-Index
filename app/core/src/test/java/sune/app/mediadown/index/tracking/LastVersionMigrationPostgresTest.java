@@ -14,18 +14,18 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import sune.app.mediadown.index.tracking.EntryContext.Listed;
 
 /** V4 converts the stored lastmods to the versions the sitemaps produce, so no false hints follow. */
 class LastVersionMigrationPostgresTest {
 
-	private static PostgreSQLContainer<?> database;
+	private static PostgreSQLContainer database;
 
 	@BeforeAll
 	static void startDatabase() {
-		database = new PostgreSQLContainer<>("postgres:17-alpine");
+		database = new PostgreSQLContainer("postgres:18.7-alpine3.24");
 		database.start();
 	}
 

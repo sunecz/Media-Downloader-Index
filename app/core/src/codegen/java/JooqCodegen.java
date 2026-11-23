@@ -9,7 +9,7 @@ import org.jooq.meta.jaxb.Generate;
 import org.jooq.meta.jaxb.Generator;
 import org.jooq.meta.jaxb.Jdbc;
 import org.jooq.meta.jaxb.Target;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Generates the jOOQ classes from the Flyway migrations. Starts a temporary PostgreSQL
@@ -18,14 +18,14 @@ import org.testcontainers.containers.PostgreSQLContainer;
  */
 public final class JooqCodegen {
 	
-	private static final String IMAGE = "postgres:17-alpine";
+	private static final String IMAGE = "postgres:18.7-alpine3.24";
 	private static final String PACKAGE = "sune.app.mediadown.index.db";
 	private static final String SUPPORT = PACKAGE + ".support";
 	
 	public static void main(String[] args) throws Exception {
 		Path module = Path.of(args[0]).toAbsolutePath();
 		
-		try(PostgreSQLContainer<?> db = new PostgreSQLContainer<>(IMAGE)) {
+		try(PostgreSQLContainer db = new PostgreSQLContainer(IMAGE)) {
 			db.start();
 			
 			Flyway.configure()

@@ -21,10 +21,10 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
@@ -63,7 +63,7 @@ public class Person extends TableImpl<PersonRecord> {
     /**
      * The column <code>person.id</code>.
      */
-    public final TableField<PersonRecord, Integer> ID = createField(DSL.name("id"), SQLDataType.INTEGER.nullable(false).identity(true), this, "");
+    public final TableField<PersonRecord, Integer> ID = createField(DSL.name("id"), SQLDataType.INTEGER.nullable(false).generatedAlwaysAsIdentity(), this, "");
 
     /**
      * The column <code>person.uid</code>.
@@ -248,7 +248,7 @@ public class Person extends TableImpl<PersonRecord> {
      */
     @Override
     public Person where(Condition condition) {
-        return new Person(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new Person(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -315,7 +315,7 @@ public class Person extends TableImpl<PersonRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public Person whereExists(Select<?> select) {
+    public Person whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -323,7 +323,7 @@ public class Person extends TableImpl<PersonRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public Person whereNotExists(Select<?> select) {
+    public Person whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

@@ -89,6 +89,6 @@ public class GenreRecord extends UpdatableRecordImpl<GenreRecord> {
         setId(id);
         setSlug(slug);
         setTitle(title);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

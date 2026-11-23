@@ -16,7 +16,7 @@ services:
       - ./squid.conf:/etc/squid/squid.conf:ro
 
   wireguard:
-    image: lscr.io/linuxserver/wireguard:latest
+    image: lscr.io/linuxserver/wireguard:1.0.20260223-r0-ls130
     # Hostname on net-mdi, used by APP_PROXY_*.
     container_name: "${CONTAINER_NAME:?}"
     restart: unless-stopped

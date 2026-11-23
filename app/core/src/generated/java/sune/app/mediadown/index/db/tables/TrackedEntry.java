@@ -23,10 +23,10 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
@@ -40,7 +40,6 @@ import sune.app.mediadown.index.db.Keys;
 import sune.app.mediadown.index.db.enums.TrackedStatus;
 import sune.app.mediadown.index.db.support.UriConverter;
 import sune.app.mediadown.index.db.tables.Source.SourcePath;
-import sune.app.mediadown.index.db.tables.TrackedEntry.TrackedEntryPath;
 import sune.app.mediadown.index.db.tables.records.TrackedEntryRecord;
 
 
@@ -68,7 +67,7 @@ public class TrackedEntry extends TableImpl<TrackedEntryRecord> {
     /**
      * The column <code>tracked_entry.id</code>.
      */
-    public final TableField<TrackedEntryRecord, Long> ID = createField(DSL.name("id"), SQLDataType.BIGINT.nullable(false).identity(true), this, "");
+    public final TableField<TrackedEntryRecord, Long> ID = createField(DSL.name("id"), SQLDataType.BIGINT.nullable(false).generatedAlwaysAsIdentity(), this, "");
 
     /**
      * The column <code>tracked_entry.source_id</code>.
@@ -347,7 +346,7 @@ public class TrackedEntry extends TableImpl<TrackedEntryRecord> {
      */
     @Override
     public TrackedEntry where(Condition condition) {
-        return new TrackedEntry(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new TrackedEntry(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -414,7 +413,7 @@ public class TrackedEntry extends TableImpl<TrackedEntryRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public TrackedEntry whereExists(Select<?> select) {
+    public TrackedEntry whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -422,7 +421,7 @@ public class TrackedEntry extends TableImpl<TrackedEntryRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public TrackedEntry whereNotExists(Select<?> select) {
+    public TrackedEntry whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

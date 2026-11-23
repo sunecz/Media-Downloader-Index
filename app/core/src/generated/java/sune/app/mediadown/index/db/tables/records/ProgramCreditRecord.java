@@ -104,6 +104,6 @@ public class ProgramCreditRecord extends UpdatableRecordImpl<ProgramCreditRecord
         setRole(role);
         setPersonId(personId);
         setPosition(position);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

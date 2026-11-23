@@ -393,6 +393,6 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
         setLastVersion(lastVersion);
         setExpectedChangeAt(expectedChangeAt);
         setLastObservedAt(lastObservedAt);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

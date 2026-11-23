@@ -28,9 +28,9 @@ The project consists of 3 main parts:
 	- The schema is managed by Flyway migrations in `app/core/src/main/resources/db/migration`, applied automatically when the application starts.
 
 ## Building the application
-Use Maven to build the application files:
+Use the Maven Wrapper (pinned Maven version, requires JDK 25) to build the application files:
 
-	mvn -f app/pom.xml clean package
+	app/mvnw -f app/pom.xml clean package
 
 Files are then available in `app/dist` directory:
 - `core.jar` - the application itself (runnable fat JAR)
@@ -41,7 +41,7 @@ Tests use [Testcontainers](https://testcontainers.com/) and require Docker.
 ### Database schema and jOOQ classes
 The jOOQ classes in `app/core/src/generated/java` are generated from the Flyway migrations and committed, so that building the application does not require a database. After changing the migrations, regenerate them (requires Docker):
 
-	mvn -f app/core/pom.xml -Pjooq-codegen generate-sources
+	app/mvnw -f app/core/pom.xml -Pjooq-codegen generate-sources
 
 Countries and their aliases are seeded by the repeatable migration `R__countries.sql`. To recognize a new country name (unknown names are logged and stored as `ZZ`), add its normalized alias there.
 

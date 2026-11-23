@@ -29,24 +29,8 @@
 				<artifactId>core</artifactId>
 				<version>0.0.1</version>
 			</dependency>
-			<!-- The same version as managed by Spring Boot in core -->
-			<dependency>
-				<groupId>org.junit.jupiter</groupId>
-				<artifactId>junit-jupiter</artifactId>
-				<version>5.12.2</version>
-			</dependency>
 		</dependencies>
 	</dependencyManagement>
-	
-	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-surefire-plugin</artifactId>
-				<version>3.5.3</version>
-			</plugin>
-		</plugins>
-	</build>
 	
 	<profiles>
 		<profile>
@@ -61,7 +45,7 @@
 					<plugin>
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-deploy-plugin</artifactId>
-						<version>3.1.2</version>
+						<version>3.2.0</version>
 						<configuration>
 							<skip>true</skip>
 						</configuration>
@@ -69,7 +53,7 @@
 					<plugin>
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-install-plugin</artifactId>
-						<version>3.1.2</version>
+						<version>3.2.0</version>
 						<configuration>
 							<skip>true</skip>
 						</configuration>

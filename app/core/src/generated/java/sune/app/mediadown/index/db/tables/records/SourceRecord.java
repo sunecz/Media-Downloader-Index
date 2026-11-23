@@ -89,6 +89,6 @@ public class SourceRecord extends UpdatableRecordImpl<SourceRecord> {
         setId(id);
         setName(name);
         setTitle(title);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

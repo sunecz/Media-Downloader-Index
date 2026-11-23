@@ -91,6 +91,6 @@ public class DatasetMetaRecord extends UpdatableRecordImpl<DatasetMetaRecord> {
         setId(id);
         setVersion(version);
         setBumpedAt(bumpedAt);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -167,6 +167,6 @@ public class ClassStatsRecord extends UpdatableRecordImpl<ClassStatsRecord> {
         setSampleCount(sampleCount);
         setUpdatedAt(updatedAt);
         setHintMissWeight(hintMissWeight);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

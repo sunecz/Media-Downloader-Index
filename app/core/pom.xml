@@ -19,33 +19,8 @@
 	
 	<properties>
 		<core.main-class>sune.app.mediadown.index.Application</core.main-class>
-		<spring-boot.version>3.5.5</spring-boot.version>
-		<!-- Must match the version managed by Spring Boot -->
-		<jooq.version>3.19.25</jooq.version>
-		<!-- Overrides Spring Boot's 1.21.3 that does not support Docker Engine 29+ -->
-		<testcontainers.version>1.21.4</testcontainers.version>
 	</properties>
-	
-	<dependencyManagement>
-		<dependencies>
-			<dependency>
-				<groupId>org.testcontainers</groupId>
-				<artifactId>testcontainers-bom</artifactId>
-				<version>${testcontainers.version}</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-			<dependency>
-				<groupId>org.springframework.boot</groupId>
-				<artifactId>spring-boot-dependencies</artifactId>
-				<version>${spring-boot.version}</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
 
-		</dependencies>
-	</dependencyManagement>
-	
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -62,8 +37,8 @@
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
-			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-core</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>
@@ -83,26 +58,25 @@
 		</dependency>
 		<dependency>
 			<groupId>org.testcontainers</groupId>
-			<artifactId>postgresql</artifactId>
+			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.testcontainers</groupId>
-			<artifactId>junit-jupiter</artifactId>
+			<artifactId>testcontainers-junit-jupiter</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.jooq</groupId>
 			<artifactId>jooq-codegen</artifactId>
-			<version>${jooq.version}</version>
 			<scope>test</scope>
 		</dependency>
-		
+
 		<!-- Media Downloader dependencies -->
 		<dependency>
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
-			<version>1.17.2</version>
+			<version>1.24.1</version>
 		</dependency>
 		<dependency>
 			<groupId>eu.infomas</groupId>
@@ -117,7 +91,7 @@
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>build-helper-maven-plugin</artifactId>
-				<version>3.6.0</version>
+				<version>3.8.0</version>
 				<executions>
 					<execution>
 						<id>add-generated-sources</id>
@@ -135,13 +109,8 @@
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-surefire-plugin</artifactId>
-				<version>3.5.3</version>
-			</plugin>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-jar-plugin</artifactId>
-				<version>3.3.0</version>
+				<version>3.5.1</version>
 				<configuration>
 					<archive>
 						<manifest>
@@ -153,7 +122,14 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-shade-plugin</artifactId>
-				<version>3.5.3</version>
+				<version>3.6.2</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-maven-plugin</artifactId>
+						<version>${spring-boot.version}</version>
+					</dependency>
+				</dependencies>
 				<executions>
 					<execution>
 						<id>shade-dist</id>
@@ -184,6 +160,19 @@
 							<transformers>
 								<!-- Merge ServiceLoader files -->
 								<transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer" />
+								<!-- Spring Boot 4 spreads these over its module jars -->
+								<transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">
+									<resource>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</resource>
+								</transformer>
+								<transformer implementation="org.springframework.boot.maven.PropertiesMergingResourceTransformer">
+									<resource>META-INF/spring.factories</resource>
+								</transformer>
+								<transformer implementation="org.springframework.boot.maven.PropertiesMergingResourceTransformer">
+									<resource>META-INF/spring/aot.factories</resource>
+								</transformer>
+								<transformer implementation="org.springframework.boot.maven.PropertiesMergingResourceTransformer">
+									<resource>META-INF/spring-autoconfigure-metadata.properties</resource>
+								</transformer>
 							</transformers>
 						</configuration>
 					</execution>
@@ -219,7 +208,7 @@
 		<!--
 			Regenerates the jOOQ classes in src/generated/java from the Flyway migrations
 			using a temporary PostgreSQL container. Requires Docker.
-			Usage: mvn -f app/core/pom.xml -Pjooq-codegen generate-sources
+			Usage: app/mvnw -f app/core/pom.xml -Pjooq-codegen generate-sources
 		-->
 		<profile>
 			<id>jooq-codegen</id>
@@ -228,7 +217,7 @@
 					<plugin>
 						<groupId>org.codehaus.mojo</groupId>
 						<artifactId>exec-maven-plugin</artifactId>
-						<version>3.5.1</version>
+						<version>3.7.0</version>
 						<executions>
 							<execution>
 								<id>jooq-codegen</id>

@@ -26,10 +26,10 @@ import org.jooq.QueryPart;
 import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
-import org.jooq.Select;
 import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
+import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
@@ -77,7 +77,7 @@ public class Program extends TableImpl<ProgramRecord> {
     /**
      * The column <code>program.id</code>.
      */
-    public final TableField<ProgramRecord, Long> ID = createField(DSL.name("id"), SQLDataType.BIGINT.nullable(false).identity(true), this, "");
+    public final TableField<ProgramRecord, Long> ID = createField(DSL.name("id"), SQLDataType.BIGINT.nullable(false).generatedAlwaysAsIdentity(), this, "");
 
     /**
      * The column <code>program.uid</code>.
@@ -405,7 +405,7 @@ public class Program extends TableImpl<ProgramRecord> {
      */
     @Override
     public Program where(Condition condition) {
-        return new Program(getQualifiedName(), aliased() ? this : null, null, condition);
+        return new Program(getQualifiedName(), aliased() ? this : null, null, Internal.condition(this, condition));
     }
 
     /**
@@ -472,7 +472,7 @@ public class Program extends TableImpl<ProgramRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public Program whereExists(Select<?> select) {
+    public Program whereExists(TableLike<?> select) {
         return where(DSL.exists(select));
     }
 
@@ -480,7 +480,7 @@ public class Program extends TableImpl<ProgramRecord> {
      * Create an inline derived table from this table
      */
     @Override
-    public Program whereNotExists(Select<?> select) {
+    public Program whereNotExists(TableLike<?> select) {
         return where(DSL.notExists(select));
     }
 }

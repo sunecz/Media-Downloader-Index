@@ -1,4 +1,4 @@
-FROM maven:3.9.8-eclipse-temurin-17 AS build
+FROM maven:3.9.16-eclipse-temurin-25 AS build
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ COPY . .
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -B -q -DskipTests install package
 
-FROM bellsoft/liberica-openjre-alpine:17-cds
+FROM bellsoft/liberica-openjre-alpine:25.0.5.1-cds
 
 WORKDIR /opt/app
 

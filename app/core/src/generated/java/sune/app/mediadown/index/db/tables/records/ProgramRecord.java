@@ -412,6 +412,6 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
         setModifiedAt(modifiedAt);
         setInaccessibleSince(inaccessibleSince);
         setAvailability(availability);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

@@ -119,6 +119,6 @@ public class PersonRecord extends UpdatableRecordImpl<PersonRecord> {
         setSourceId(sourceId);
         setKey(key);
         setName(name);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }

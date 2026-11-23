@@ -89,6 +89,6 @@ public class CountryRecord extends UpdatableRecordImpl<CountryRecord> {
         setCode(code);
         setTitle(title);
         setAliases(aliases);
-        resetChangedOnNotNull();
+        resetTouchedOnNotNull();
     }
 }
