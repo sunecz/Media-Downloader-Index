@@ -137,7 +137,7 @@ final class OneplayLinkedDataHydrator extends DefaultLinkedDataHydrator {
 			}
 		}
 
-		reduced.computeIfPresent("mainAction", (k, v) -> reducedMainAction(v));
+		reduced.computeIfPresent("mainAction", (_, v) -> reducedMainAction(v));
 		return reduced;
 	}
 

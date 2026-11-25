@@ -262,11 +262,11 @@ class CeskaTelevizeLinkedDataHydratorTest {
 			</script>
 			""";
 
-		assertInstanceOf(TVSeries.class, hydrator.extract(uri, HTML.parse(next.formatted("series")), (u) -> null));
-		assertInstanceOf(Movie.class, hydrator.extract(uri, HTML.parse(next.formatted("movie")), (u) -> null));
+		assertInstanceOf(TVSeries.class, hydrator.extract(uri, HTML.parse(next.formatted("series")), (_) -> null));
+		assertInstanceOf(Movie.class, hydrator.extract(uri, HTML.parse(next.formatted("movie")), (_) -> null));
 		assertThrows(
 			MissingLinkedDataException.class,
-			() -> hydrator.extract(uri, HTML.parse("<html><body></body></html>"), (u) -> null)
+			() -> hydrator.extract(uri, HTML.parse("<html><body></body></html>"), (_) -> null)
 		);
 	}
 

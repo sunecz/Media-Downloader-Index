@@ -201,7 +201,7 @@ public final class ProgramEntryHandler implements EntryHandler {
 
 			// Still listed, only its data are outdated
 			logger.warn("Page not accessible: {}: {}", uri, ex.getMessage());
-			return Outcome.inaccessible((c) -> type == null
+			return Outcome.inaccessible((_) -> type == null
 				? programs.markInaccessible(uri, OffsetDateTime.now())
 				: programs.markInaccessible(type, uri, OffsetDateTime.now())
 			);

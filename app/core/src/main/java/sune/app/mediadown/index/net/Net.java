@@ -403,7 +403,7 @@ public final class Net {
 				return values.entrySet().stream().collect(Collectors.toMap(
 					Map.Entry::getKey,
 					Map.Entry::getValue,
-					(a, b) -> a,
+					(a, _) -> a,
 					LinkedHashMap::new
 				));
 			}
@@ -494,7 +494,7 @@ public final class Net {
 				Map<String, QueryArgument> args = values.entrySet().stream().collect(Collectors.toMap(
 					Map.Entry::getKey,
 					(e) -> e.getValue().build(),
-					(a, b) -> a,
+					(a, _) -> a,
 					LinkedHashMap::new
 				));
 				

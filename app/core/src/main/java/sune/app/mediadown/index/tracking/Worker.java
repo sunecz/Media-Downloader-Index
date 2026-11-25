@@ -218,7 +218,7 @@ public class Worker implements DisposableBean {
 
 	private boolean processSource(short sourceId, String source) throws Exception {
 		SourceSettings settings = settings(sourceId);
-		Pacer pacer = pacers.computeIfAbsent(sourceId, (k) -> new Pacer());
+		Pacer pacer = pacers.computeIfAbsent(sourceId, (_) -> new Pacer());
 		int concurrency = settings.maxConcurrency();
 		int permits = pacer.take(settings.budgetPerHour() / 3600.0, concurrency);
 

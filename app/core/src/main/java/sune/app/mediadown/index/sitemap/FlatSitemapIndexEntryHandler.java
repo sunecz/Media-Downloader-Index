@@ -39,7 +39,7 @@ public final class FlatSitemapIndexEntryHandler implements EntryHandler {
 			Predicate<URI> filter,
 			Function<URI, Request.Builder> requests
 	) {
-		this(childKind, filter, (loc) -> true, requests);
+		this(childKind, filter, (_) -> true, requests);
 	}
 
 	/** @param urlFilter accepts the sitemaps' URLs to be listed */
@@ -94,7 +94,7 @@ public final class FlatSitemapIndexEntryHandler implements EntryHandler {
 		int skipped = 0;
 
 		for(Listed sitemap : sitemaps) {
-			List<Listed> listed = lister.list(sitemap.uri(), SitemapUrlIterator.Type.URLSET, (loc) -> true);
+			List<Listed> listed = lister.list(sitemap.uri(), SitemapUrlIterator.Type.URLSET, (_) -> true);
 			List<Listed> accepted = listed.stream().filter((l) -> urlFilter.test(l.uri())).toList();
 			skipped += listed.size() - accepted.size();
 			listings.add(accepted);

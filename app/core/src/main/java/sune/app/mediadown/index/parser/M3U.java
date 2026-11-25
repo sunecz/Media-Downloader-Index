@@ -815,7 +815,7 @@ public final class M3U {
 			}
 			
 			final var list = files;
-			groups.compute(groupId, (k, v) -> {
+			groups.compute(groupId, (_, v) -> {
 				if(v == null) {
 					return list;
 				}

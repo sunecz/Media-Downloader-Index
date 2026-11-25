@@ -3,12 +3,16 @@ package sune.app.mediadown.index.util;
 import java.lang.invoke.MethodHandles;
 import java.util.NoSuchElementException;
 import java.util.Objects;
-import java.util.function.*;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public final class Opt<T> {
 	
 	private static final Opt<?> EMPTY = new Opt<>();
-	private static final Function<?, ?> FN_NULL = ((v) -> null);
+	private static final Function<?, ?> FN_NULL = ((_) -> null);
 	
 	private final Supplier<OptValue<T>> supplier;
 	private final Supplier<OptValue<?>> originalSupplier;
@@ -85,6 +89,7 @@ public final class Opt<T> {
 		}
 	}
 	
+	@SuppressWarnings("unchecked")
 	private T primitiveZeroValue() {
 		try {
 			return (T) MethodHandles.zero(primitiveClass).invoke();
@@ -341,8 +346,8 @@ public final class Opt<T> {
 	
 	public static final class OptCondition<T> implements OptPredicate<T> {
 		
-		private static final Predicate<?> TRUE  = ((t) -> true);
-		private static final Predicate<?> FALSE = ((t) -> false);
+		private static final Predicate<?> TRUE  = ((_) -> true);
+		private static final Predicate<?> FALSE = ((_) -> false);
 		
 		private Predicate<? super T> condition;
 		private boolean result;
@@ -425,7 +430,7 @@ public final class Opt<T> {
 		}
 		
 		public OptCondition<T> not() {
-			return merge(null, (a, b) -> ((t) -> !a.test(t)));
+			return merge(null, (a, _) -> ((t) -> !a.test(t)));
 		}
 		
 		public OptCondition<T> evaluate(T value) {

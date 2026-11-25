@@ -55,7 +55,7 @@ public class EntryHandlers {
 
 			@Override
 			public void seed(String kind, URI uri) {
-				seeds.computeIfAbsent(Objects.requireNonNull(kind), (k) -> new ArrayList<>())
+				seeds.computeIfAbsent(Objects.requireNonNull(kind), (_) -> new ArrayList<>())
 					.add(Objects.requireNonNull(uri));
 			}
 		});

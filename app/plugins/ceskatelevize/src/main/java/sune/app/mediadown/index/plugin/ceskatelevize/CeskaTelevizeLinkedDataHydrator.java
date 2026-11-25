@@ -569,7 +569,7 @@ final class CeskaTelevizeLinkedDataHydrator extends DefaultLinkedDataHydrator
 	}
 
 	private static void add(Map<String, List<Person>> credits, String role, Person person) {
-		credits.computeIfAbsent(role, (k) -> new ArrayList<>()).add(person);
+		credits.computeIfAbsent(role, (_) -> new ArrayList<>()).add(person);
 	}
 
 	/** People of the creators page if any, otherwise of the creators text. */

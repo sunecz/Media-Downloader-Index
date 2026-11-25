@@ -71,7 +71,7 @@ class ArchivedResponsesTest {
 	}
 
 	private static void record(Request request, int status, String body, boolean readAll) throws Exception {
-		try(Archive.Scope scope = Archive.record(KEY)) {
+		try(Archive.Scope _ = Archive.record(KEY)) {
 			fetch(request, status, body, readAll);
 			Archive.markSucceeded();
 		}
@@ -117,7 +117,7 @@ class ArchivedResponsesTest {
 		Request master = request("https://cdn.example.com/master.m3u8?token=a");
 		Request variant = request("https://cdn.example.com/720p.m3u8?token=a");
 
-		try(Archive.Scope scope = Archive.record(KEY)) {
+		try(Archive.Scope _ = Archive.record(KEY)) {
 			fetch(page, 200, PAGE, true);
 			fetch(master, 200, "#EXTM3U master", true);
 			fetch(variant, 200, "#EXTM3U 720p, first", true);
@@ -156,7 +156,7 @@ class ArchivedResponsesTest {
 
 	@Test
 	void requestNotMarkedIsNotArchived() throws Exception {
-		try(Archive.Scope scope = Archive.record(KEY)) {
+		try(Archive.Scope _ = Archive.record(KEY)) {
 			assertNull(ArchivedResponses.scopeFor(Request.of(KEY).GET()));
 			assertNull(ArchivedResponses.scopeFor(Request.of(KEY).archive(true).HEAD()));
 		}

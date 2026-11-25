@@ -318,7 +318,7 @@ public final class Archive implements DisposableBean {
 
 		/** @return the participant's own state of this scope, created on first use */
 		public <T> T attachment(Class<T> type, Supplier<T> factory) {
-			return type.cast(attachments.computeIfAbsent(type, (k) -> factory.get()));
+			return type.cast(attachments.computeIfAbsent(type, (_) -> factory.get()));
 		}
 
 		public URI key() {

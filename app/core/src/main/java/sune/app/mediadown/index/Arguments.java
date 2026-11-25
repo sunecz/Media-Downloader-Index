@@ -23,7 +23,7 @@ public final class Arguments {
 		this(arguments.stream()
 		        .map((a) -> Map.entry(a.name(), a))
 		        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
-		                                  (a, b) -> a, () -> new LinkedHashMap<>())),
+		                                  (a, _) -> a, () -> new LinkedHashMap<>())),
 		     null);
 	}
 	

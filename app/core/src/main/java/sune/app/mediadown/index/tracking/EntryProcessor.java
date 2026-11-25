@@ -155,7 +155,7 @@ public class EntryProcessor {
 
 		Context context = new Context(entry, ExtractionMode.NORMAL, settings);
 
-		try(Archive.Scope scope = handler.archives() && entry.uri() != null ? Archive.record(entry.uri()) : null) {
+		try(Archive.Scope _ = handler.archives() && entry.uri() != null ? Archive.record(entry.uri()) : null) {
 			Outcome outcome = Objects.requireNonNull(handler.handle(context), "outcome");
 
 			boolean ok = transactions.doTransaction(() -> {

@@ -980,7 +980,7 @@ public final class Utils {
 		if(string == null || string.isEmpty())
 			return string;
 		return eachWord
-					? transformEachWord(string, (str, ctr) -> Utils.titlize(str))
+					? transformEachWord(string, (str, _) -> Utils.titlize(str))
 					: titlize(string);
 	}
 	

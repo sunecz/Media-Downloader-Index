@@ -222,7 +222,7 @@ public final class MediaMetadata {
 		}
 		
 		public Builder addProtections(List<MediaProtection> protections) {
-			this.data.compute(Properties.protections, (key, list) -> {
+			this.data.compute(Properties.protections, (_, list) -> {
 				if(list == null) {
 					list = new ArrayList<>();
 				}
@@ -238,7 +238,7 @@ public final class MediaMetadata {
 		}
 		
 		public Builder removeProtections(List<MediaProtection> protections) {
-			this.data.computeIfPresent(Properties.protections, (key, list) -> {
+			this.data.computeIfPresent(Properties.protections, (_, list) -> {
 				Utils.<List<MediaProtection>>cast(list).removeAll(protections);
 				return list;
 			});

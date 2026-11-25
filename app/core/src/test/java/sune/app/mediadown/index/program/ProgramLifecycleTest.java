@@ -63,7 +63,7 @@ class ProgramLifecycleTest {
 
 	@Test
 	void revisitsProgramsThatCannotBeWatchedOnDemandAtMostEvery60Days() {
-		ProgramEntryHandler handler = new ProgramEntryHandler((uri) -> new Movie(), new ProgramRepository(null, null, null, null));
+		ProgramEntryHandler handler = new ProgramEntryHandler((_) -> new Movie(), new ProgramRepository(null, null, null, null));
 
 		assertEquals(Duration.ofDays(60), handler.defaultMaxInterval("movie:unavailable:recent"));
 		assertEquals(Duration.ofDays(60), handler.defaultMaxInterval("tv_series:epg:old"));

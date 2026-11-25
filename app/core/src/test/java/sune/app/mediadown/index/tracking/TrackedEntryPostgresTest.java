@@ -150,7 +150,7 @@ class TrackedEntryPostgresTest {
 					return true;
 				}
 			});
-			registrar.handler(KIND_LIST, (context) -> {
+			registrar.handler(KIND_LIST, (_) -> {
 				List<Listed> children = listed;
 				return Outcome.ok(null, (c) -> c.discovery().sync(listKind, children).changed());
 			});
@@ -217,7 +217,7 @@ class TrackedEntryPostgresTest {
 	@BeforeEach
 	void reset() throws Exception {
 		Archive.configure(archiveDir, true);
-		page = (context) -> Outcome.ok("page:x", (c) -> true);
+		page = (_) -> Outcome.ok("page:x", (_) -> true);
 		listed = List.of();
 		title = "A";
 		listKind = KIND_MOVIE;
@@ -390,9 +390,9 @@ class TrackedEntryPostgresTest {
 	void staleTokenRollsBackTheWrite() {
 		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
 		URI program = uri("stale");
-		page = (context) -> {
+		page = (_) -> {
 			stealLease(id);
-			return Outcome.ok("page:x", (c) -> programs.sync(movie(program, "S"), OffsetDateTime.now()));
+			return Outcome.ok("page:x", (_) -> programs.sync(movie(program, "S"), OffsetDateTime.now()));
 		};
 		TrackedEntry entry = claimOne(id);
 
@@ -406,9 +406,9 @@ class TrackedEntryPostgresTest {
 	void entryDeactivatedWhileLeasedRollsBackTheWrite() {
 		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
 		URI program = uri("deactivated");
-		page = (context) -> {
+		page = (_) -> {
 			ctx.execute("UPDATE tracked_entry SET status = 'inactive' WHERE id = ?", id);
-			return Outcome.ok("page:x", (c) -> programs.sync(movie(program, "D"), OffsetDateTime.now()));
+			return Outcome.ok("page:x", (_) -> programs.sync(movie(program, "D"), OffsetDateTime.now()));
 		};
 
 		assertEquals(Result.LOST, process(claimOne(id)));
@@ -420,7 +420,7 @@ class TrackedEntryPostgresTest {
 	@Test
 	void failureBacksOff() {
 		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
-		page = (context) -> { throw new IllegalStateException("Boom"); };
+		page = (_) -> { throw new IllegalStateException("Boom"); };
 
 		assertEquals(Result.FAILED, process(claimOne(id)));
 		assertEquals(Result.FAILED, process(claimOne(id)));
@@ -449,9 +449,9 @@ class TrackedEntryPostgresTest {
 		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
 		ctx.execute("UPDATE tracked_entry SET attempts = ? WHERE id = ?", EntryProcessor.MAX_ATTEMPTS, id);
 		AtomicBoolean called = new AtomicBoolean();
-		page = (context) -> {
+		page = (_) -> {
 			called.set(true);
-			return Outcome.ok(null, (c) -> true);
+			return Outcome.ok(null, (_) -> true);
 		};
 
 		assertEquals(Result.FAILED, process(claimOne(id)));
@@ -747,7 +747,7 @@ class TrackedEntryPostgresTest {
 	}
 
 	private static void announce(boolean changed, OffsetDateTime next) {
-		page = (context) -> Outcome.ok("page:x", next, (c) -> changed);
+		page = (_) -> Outcome.ok("page:x", next, (_) -> changed);
 	}
 
 	private static void assertAround(OffsetDateTime expected, OffsetDateTime actual) {
@@ -859,7 +859,7 @@ class TrackedEntryPostgresTest {
 	void failureInTheWindowKeepsTheExpectedChange() {
 		long id = announcedPage("-10 minutes");
 		TrackedEntryRecord before = row(id);
-		page = (context) -> {
+		page = (_) -> {
 			throw new IllegalStateException("Down");
 		};
 
@@ -902,17 +902,17 @@ class TrackedEntryPostgresTest {
 	void snapshotIsSavedOnlyAfterTheCommit() throws Exception {
 		URI uri = uri("archived");
 		long id = insert(KIND_PAGE, uri.toString(), true, "-1 hour");
-		page = (context) -> {
+		page = (_) -> {
 			Archive.current().put("body", "v1".getBytes(StandardCharsets.UTF_8));
-			return Outcome.ok(null, (c) -> true);
+			return Outcome.ok(null, (_) -> true);
 		};
 		assertEquals(Result.DONE, process(claimOne(id)));
 		Archive.awaitWrites();
 
-		page = (context) -> {
+		page = (_) -> {
 			Archive.current().put("body", "v2".getBytes(StandardCharsets.UTF_8));
 			stealLease(id);
-			return Outcome.ok(null, (c) -> true);
+			return Outcome.ok(null, (_) -> true);
 		};
 		assertEquals(Result.LOST, process(claimOne(id)));
 		Archive.awaitWrites();

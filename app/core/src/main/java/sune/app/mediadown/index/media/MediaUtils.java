@@ -564,7 +564,7 @@ public final class MediaUtils {
 			try(Response.OfVoid response = Web.peek(request)) {
 				MediaFormat format = Opt.of(contentType(response.headers()))
 					.ifTrue(Parser::isNotUnknownFormat)
-					.or((o) -> Opt.of(contentTypeFromUri(uri)))
+					.or((_) -> Opt.of(contentTypeFromUri(uri)))
 					.ifTrue(Parser::isNotUnknownFormat)
 					.orElse(MediaFormat.UNKNOWN);
 				return parseFormat(uri, format, request, sourceURI, data, Web.size(response));

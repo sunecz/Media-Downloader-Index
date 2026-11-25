@@ -81,10 +81,10 @@ public class MaintenanceHandler implements EntryHandler {
 		entries.forEachLearned(sourceId, (record) -> {
 			Row row = Row.of(record);
 			rows.add(row);
-			pools.computeIfAbsent(row.entryClass(), (k) -> new Pool()).add(row.stats());
+			pools.computeIfAbsent(row.entryClass(), (_) -> new Pool()).add(row.stats());
 
 			if(!row.kind().equals(row.entryClass())) {
-				pools.computeIfAbsent(row.kind(), (k) -> new Pool()).add(row.stats());
+				pools.computeIfAbsent(row.kind(), (_) -> new Pool()).add(row.stats());
 			}
 		});
 
@@ -109,7 +109,7 @@ public class MaintenanceHandler implements EntryHandler {
 			BucketKey key = new BucketKey(
 				limits.iMax(), (int) Math.floor(Math.log(lambda) / Math.log(2.0) * BUCKETS_PER_OCTAVE)
 			);
-			double[] bucket = histogram.computeIfAbsent(key, (k) -> new double[2]);
+			double[] bucket = histogram.computeIfAbsent(key, (_) -> new double[2]);
 			bucket[0] += 1.0;
 			bucket[1] += lambda;
 			classes.putIfAbsent(row.entryClass(), row);

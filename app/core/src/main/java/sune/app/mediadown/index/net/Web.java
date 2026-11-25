@@ -892,7 +892,7 @@ public final class Web {
 			}
 			
 			public Builder addHeaders(Map<String, List<String>> headers) {
-				headers.forEach((k, v) -> this.headers.compute(k, (a, b) -> b == null ? v : merge(b, v)));
+				headers.forEach((k, v) -> this.headers.compute(k, (_, b) -> b == null ? v : merge(b, v)));
 				return this;
 			}
 			
@@ -901,7 +901,7 @@ public final class Web {
 			}
 			
 			public Builder addHeader(String name, Collection<String> values) {
-				headers.compute(name, (k, v) -> v == null ? new ArrayList<>(values) : merge(v, values));
+				headers.compute(name, (_, v) -> v == null ? new ArrayList<>(values) : merge(v, values));
 				return this;
 			}
 			
@@ -1126,7 +1126,7 @@ public final class Web {
 		}
 		
 		private static BiPredicate<String, String> newFilter() {
-			return (a, b) -> true;
+			return (_, _) -> true;
 		}
 		
 		private static BiPredicate<String, String> noFilter() {

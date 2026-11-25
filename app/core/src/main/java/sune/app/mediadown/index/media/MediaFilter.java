@@ -15,7 +15,7 @@ import sune.app.mediadown.index.util.Opt.OptPredicate;
 
 public final class MediaFilter {
 	
-	private static final Predicate<Media> ALWAYS_TRUE = ((t) -> true);
+	private static final Predicate<Media> ALWAYS_TRUE = ((_) -> true);
 	private static MediaFilter NONE;
 	
 	private final Comparator<Media> comparator;

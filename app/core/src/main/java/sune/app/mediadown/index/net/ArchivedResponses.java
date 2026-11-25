@@ -120,7 +120,7 @@ final class ArchivedResponses {
 				int colon = lines[i].indexOf(": ");
 
 				if(colon > 0) {
-					headers.computeIfAbsent(lines[i].substring(0, colon), (k) -> new ArrayList<>())
+					headers.computeIfAbsent(lines[i].substring(0, colon), (_) -> new ArrayList<>())
 						.add(lines[i].substring(colon + 2));
 				}
 			}

@@ -42,7 +42,7 @@ class FlatSitemapIndexEntryHandlerTest {
 	}
 
 	private static FlatSitemapIndexEntryHandler handler(Path dir, Map<String, String> documents) {
-		return handler(dir, documents, (loc) -> true);
+		return handler(dir, documents, (_) -> true);
 	}
 
 	private static FlatSitemapIndexEntryHandler handler(
@@ -134,7 +134,7 @@ class FlatSitemapIndexEntryHandlerTest {
 	void noAcceptedSitemapFailsTheListing(@TempDir Path dir) {
 		List<URI> requested = new ArrayList<>();
 		FlatSitemapIndexEntryHandler handler = new FlatSitemapIndexEntryHandler(
-			"movie", PROGRAMMES, (loc) -> true, (uri, type, filter) -> {
+			"movie", PROGRAMMES, (_) -> true, (uri, _, _) -> {
 				requested.add(uri);
 				return List.of();
 			}

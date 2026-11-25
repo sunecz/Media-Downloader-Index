@@ -72,7 +72,7 @@ final class CreatorsTextParser {
 
 			for(String name : Names.split(segment)) {
 				if(name.split(" ").length <= MAX_NAME_WORDS) {
-					credits.computeIfAbsent(roles.get(i), (k) -> new ArrayList<>()).add(name);
+					credits.computeIfAbsent(roles.get(i), (_) -> new ArrayList<>()).add(name);
 				}
 			}
 		}

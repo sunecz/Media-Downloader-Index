@@ -19,7 +19,7 @@ public class EventRegistry<T extends EventType> implements EventCallable<T> {
 	}
 	
 	public final <V> void add(Event<? extends T, V> event, Listener<V> listener) {
-		listeners.computeIfAbsent(event, (k) -> new ConcurrentLinkedQueue<>()).add(listener);
+		listeners.computeIfAbsent(event, (_) -> new ConcurrentLinkedQueue<>()).add(listener);
 	}
 	
 	@SafeVarargs

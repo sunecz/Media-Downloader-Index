@@ -41,7 +41,7 @@ public final class SitemapEntryHandler implements EntryHandler {
 	@Override
 	public Outcome handle(EntryContext context) throws Exception {
 		URI uri = Objects.requireNonNull(context.entry().uri());
-		List<Listed> children = SitemapDownload.listed(uri, requests, SitemapUrlIterator.Type.URLSET, (loc) -> true);
+		List<Listed> children = SitemapDownload.listed(uri, requests, SitemapUrlIterator.Type.URLSET, (_) -> true);
 		logger.info("Sitemap {}: {} URLs", uri, children.size());
 
 		return Outcome.ok(null, (c) -> {
