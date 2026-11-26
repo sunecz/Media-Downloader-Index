@@ -67,6 +67,7 @@ The script requires a `.envrc` file with the following environment variables:
 	export APP_DB_URL="jdbc:postgresql://mdi-db:5432/mdi" # JDBC URL used by the application (use localhost:$POSTGRES_PORT when running locally)
 	export APP_DB_USER="mdi"                      # PostgreSQL user (the same as the $POSTGRES_USER)
 	export APP_DB_PASS="password"                 # PostgreSQL password (the same as the $POSTGRES_PASSWORD)
+	export APP_DB_POOL_SIZE=20                    # Optional: DB connection pool size, about one per source plus spare (default 20)
 	export APP_STORAGE_DIR="/storage"             # Path to a storage directory used by the application (for temporary files, etc.)
 	export APP_PROXY_CZ="http://proxy-cz:3128"    # CZ proxy URI used by the application (use localhost:8001 when running locally, proxy-cz:3128 when running in Docker)
 	export APP_PROXY_SK="http://proxy-sk:3128"    # SK proxy URI used by the application (use localhost:8002 when running locally, proxy-sk:3128 when running in Docker)
@@ -133,7 +134,9 @@ Always restore with the script: it keeps the dataset version from going backward
 ## Scheduling
 Every indexed thing (a sitemap, a program, a source's maintenance) is a permanent row in `tracked_entry`, only ever rescheduled. A single worker processes the due entries continuously:
 - An entry is due once its `scheduled_at` passed. Claiming leases it for 10 minutes; a crashed worker's entries become due again.
+- Each source runs on its own, so a slow source delays only itself. It has `max_concurrency` slots and claims due entries whenever slots are free, as many as are free.
 - Fetches are paced by the source's budget. Previously fetched and never fetched entries are claimed alternately.
+- An idle source sleeps until a slot frees, its budget allows a fetch or its next entry is due, at most 60 seconds. Changes to `tracked_entry` or `source_stats` made by hand are noticed within that time.
 - Each fetch teaches the entry's change rate, which plans its next fetch: frequently changing entries are revisited often, unchanging ones rarely.
 - A listing (e.g. a sitemap) is an entry whose URLs are its children: new ones are added due now, removed ones become `inactive` (their programs deactivated) and return when listed again. Changes in a listing are [hints](#hints).
 - Each source's maintenance (every 15 minutes) learns the class priors, fits the intervals to the budget and bumps the dataset version on changes.

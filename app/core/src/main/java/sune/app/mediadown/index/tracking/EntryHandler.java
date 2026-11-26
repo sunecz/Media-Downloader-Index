@@ -6,7 +6,8 @@ import java.time.Duration;
  * Processes the entries of one kind of a source, e.g. a sitemap or a program page.
  * <p>
  * {@link #handle(EntryContext)} fetches and must not write to the database. The returned
- * {@link Outcome}'s write runs in one transaction with the entry's guarded completion.
+ * {@link Outcome}'s write runs in one transaction with the entry's guarded completion. Requests
+ * inside a transaction are rejected, see {@link sune.app.mediadown.index.net.Web}.
  */
 public interface EntryHandler {
 

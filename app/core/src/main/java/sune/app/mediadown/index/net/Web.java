@@ -26,6 +26,8 @@ import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import sune.app.mediadown.index.Shared;
 import sune.app.mediadown.index.archive.Archive;
 import sune.app.mediadown.index.concurrent.VarLoader;
@@ -274,6 +276,11 @@ public final class Web {
 	private static <T, R extends Response> R doRequest(
 			Request request, BiFunction<Request, HttpResponse<T>, R> constructor, BodyHandler<T> handler
 	) throws Exception {
+		// A request must not hold a database connection while waiting
+		if(TransactionSynchronizationManager.isActualTransactionActive()) {
+			throw new IllegalStateException("HTTP request inside a transaction: " + request.uri());
+		}
+
 		return doRequest(request, constructor, handler, 0, 0);
 	}
 	

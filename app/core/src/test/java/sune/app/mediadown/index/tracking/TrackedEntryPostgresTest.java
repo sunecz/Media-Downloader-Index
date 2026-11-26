@@ -19,6 +19,8 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.sql.DataSource;
@@ -51,6 +53,7 @@ import sune.app.mediadown.index.entity.Program;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.exception.HttpStatusException;
+import sune.app.mediadown.index.net.Web;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.program.ProgramEntryListener;
 import sune.app.mediadown.index.repository.DatasetMetaRepository;
@@ -81,6 +84,7 @@ class TrackedEntryPostgresTest {
 	private static EntryProcessor processor;
 	private static ProgramRepository programs;
 	private static DatasetMetaRepository datasetMeta;
+	private static SourceRepository sources;
 	private static short sourceId;
 
 	// Behavior of the test handlers, set by the tests
@@ -195,7 +199,7 @@ class TrackedEntryPostgresTest {
 			.set(SQLDialect.POSTGRES));
 		transactions = new DefaultTransactions(new DataSourceTransactionManager(dataSource));
 
-		SourceRepository sources = new SourceRepository(ctx);
+		sources = new SourceRepository(ctx);
 		sourceId = sources.register(SOURCE, "Test");
 		programs = new ProgramRepository(ctx, sources, new GenreRepository(ctx), new PersonRepository(ctx));
 		datasetMeta = new DatasetMetaRepository(ctx);
@@ -227,6 +231,8 @@ class TrackedEntryPostgresTest {
 		ctx.update(SOURCE_STATS)
 			.set(SOURCE_STATS.N, 0.5)
 			.set(SOURCE_STATS.S, 1.0)
+			.set(SOURCE_STATS.BUDGET_PER_HOUR, 60.0)
+			.set(SOURCE_STATS.MAX_CONCURRENCY, 1)
 			.set(SOURCE_STATS.UPDATED_AT, (OffsetDateTime) null)
 			.execute();
 		handlers.register(new TestWebsite(), sourceId);
@@ -957,6 +963,149 @@ class TrackedEntryPostgresTest {
 
 		assertFalse(row(idle).getScheduledAt().isAfter(OffsetDateTime.now()));
 		assertEquals(leasedBefore, row(leased).getScheduledAt());
+	}
+
+	/** With its own handlers, so the shared ones keep only the test source. */
+	private static Worker localWorker(Website... websites) throws Exception {
+		EntryHandlers local = new EntryHandlers(entries, transactions);
+		local.register(new TestWebsite(), sourceId);
+
+		for(Website website : websites) {
+			local.register(website, sources.register(website.name(), website.title()));
+		}
+
+		MaintenanceHandler maintenance = new MaintenanceHandler(entries, local, datasetMeta);
+		EntryProcessor localProcessor = new EntryProcessor(local, maintenance, entries, transactions, new TrackedEntryEvents());
+		return new Worker(local, localProcessor, entries, transactions, new DefaultApplicationArguments(), "normal");
+	}
+
+	private static void setSourceStats(double budgetPerHour, int maxConcurrency) {
+		ctx.update(SOURCE_STATS)
+			.set(SOURCE_STATS.BUDGET_PER_HOUR, budgetPerHour)
+			.set(SOURCE_STATS.MAX_CONCURRENCY, maxConcurrency)
+			.where(SOURCE_STATS.SOURCE_ID.eq(sourceId))
+			.execute();
+	}
+
+	@Test
+	void untilDueIsTheEarliestActiveEntry() {
+		ctx.execute("DELETE FROM tracked_entry WHERE kind = ?", KIND_LIST);
+		assertNull(entries.untilDue(sourceId)); // Maintenance only
+
+		insert(KIND_PAGE, "https://test.example/later", true, "1 hour");
+		long inactive = insert(KIND_PAGE, "https://test.example/inactive", true, "-3 hours");
+		ctx.execute("UPDATE tracked_entry SET status = 'inactive' WHERE id = ?", inactive);
+		Duration untilDue = entries.untilDue(sourceId);
+		assertTrue(untilDue.compareTo(Duration.ofMinutes(59)) > 0 && untilDue.compareTo(Duration.ofHours(1)) <= 0);
+
+		insert(KIND_PAGE, "https://test.example/overdue", false, "-1 hour");
+		untilDue = entries.untilDue(sourceId);
+		assertTrue(untilDue.compareTo(Duration.ofMinutes(-61)) > 0 && untilDue.compareTo(Duration.ofMinutes(-59)) < 0);
+	}
+
+	@Test
+	void slowSourceDoesNotBlockOthers() throws Exception {
+		CountDownLatch slowStarted = new CountDownLatch(1);
+		CountDownLatch slowRelease = new CountDownLatch(1);
+		CountDownLatch fastDone = new CountDownLatch(1);
+		Website slow = new Website() {
+
+			@Override
+			public void register(EntryRegistrar registrar) {
+				registrar.handler(KIND_PAGE, (_) -> {
+					slowStarted.countDown();
+					slowRelease.await();
+					return Outcome.ok("page:x", (_) -> true);
+				});
+			}
+
+			@Override public String name() { return "test-slow"; }
+			@Override public String title() { return "Slow"; }
+		};
+
+		Worker worker = localWorker(slow);
+		short slowId = sources.idOf("test-slow");
+		ctx.execute("DELETE FROM tracked_entry WHERE kind = ?", KIND_LIST);
+		ctx.execute("""
+			INSERT INTO tracked_entry (source_id, kind, uri, class, scheduled_at)
+			VALUES (?, ?, 'https://slow.test/a', ?, now())
+			""", slowId, KIND_PAGE, KIND_PAGE);
+		// Due later, its loop must wake for it
+		insert(KIND_PAGE, "https://test.example/fast", false, "3 seconds");
+		page = (_) -> {
+			fastDone.countDown();
+			return Outcome.ok("page:x", (_) -> true);
+		};
+
+		worker.start();
+
+		try {
+			assertTrue(slowStarted.await(10, TimeUnit.SECONDS));
+			assertTrue(fastDone.await(10, TimeUnit.SECONDS), "The fast source waited for the slow one");
+		} finally {
+			slowRelease.countDown();
+			worker.destroy();
+		}
+	}
+
+	@Test
+	void slotFreesWithoutWaitingForTheBatch() throws Exception {
+		CountDownLatch blockedStarted = new CountDownLatch(1);
+		CountDownLatch blockedRelease = new CountDownLatch(1);
+		CountDownLatch otherDone = new CountDownLatch(1);
+		setSourceStats(36_000.0, 2);
+		ctx.execute("DELETE FROM tracked_entry WHERE kind = ?", KIND_LIST);
+		insert(KIND_PAGE, "https://test.example/blocked", false, "0 seconds");
+		insert(KIND_PAGE, "https://test.example/other", false, "3 seconds");
+		page = (c) -> {
+			if(c.entry().uri().getPath().equals("/blocked")) {
+				blockedStarted.countDown();
+				blockedRelease.await();
+			} else {
+				otherDone.countDown();
+			}
+
+			return Outcome.ok("page:x", (_) -> true);
+		};
+
+		Worker worker = localWorker();
+		worker.start();
+
+		try {
+			assertTrue(blockedStarted.await(10, TimeUnit.SECONDS));
+			assertTrue(otherDone.await(10, TimeUnit.SECONDS), "The free slot waited for the blocked entry");
+		} finally {
+			blockedRelease.countDown();
+			worker.destroy();
+		}
+	}
+
+	@Test
+	void discoveredChildrenAreClaimedAfterTheParent() throws Exception {
+		CountDownLatch childDone = new CountDownLatch(1);
+		setSourceStats(36_000.0, 1);
+		listKind = KIND_PAGE;
+		listed = children("child");
+		page = (_) -> {
+			childDone.countDown();
+			return Outcome.ok("page:x", (_) -> true);
+		};
+
+		Worker worker = localWorker();
+		worker.start();
+
+		try {
+			// Well below MAX_IDLE, so woken by the finished list
+			assertTrue(childDone.await(10, TimeUnit.SECONDS), "The child waited for the idle sleep");
+		} finally {
+			worker.destroy();
+		}
+	}
+
+	@Test
+	void requestInsideTransactionIsRejected() {
+		Web.Request request = Web.Request.of(uri("x")).GET();
+		assertThrows(IllegalStateException.class, () -> transactions.doTransaction(() -> Web.request(request)));
 	}
 
 	// ----- Maintenance

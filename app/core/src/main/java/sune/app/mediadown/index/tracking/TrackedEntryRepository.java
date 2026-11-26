@@ -566,6 +566,22 @@ public class TrackedEntryRepository {
 		return seconds == null ? Duration.ZERO : Duration.ofMillis((long) (seconds * 1000.0));
 	}
 
+	/** @return the time until the source's next entry is due, except maintenance, {@code null} if none */
+	public Duration untilDue(short sourceId) {
+		// One lookup per claiming index
+		Double seconds = ctx.fetchOne("""
+			SELECT EXTRACT(EPOCH FROM LEAST(
+				(SELECT scheduled_at FROM tracked_entry
+				WHERE source_id = ? AND status = 'active' AND last_fetched_at IS NOT NULL AND kind <> ?
+				ORDER BY scheduled_at LIMIT 1),
+				(SELECT scheduled_at FROM tracked_entry
+				WHERE source_id = ? AND status = 'active' AND last_fetched_at IS NULL AND kind <> ?
+				ORDER BY scheduled_at LIMIT 1)
+			) - now())::double precision
+			""", sourceId, KIND_MAINTENANCE, sourceId, KIND_MAINTENANCE).get(0, Double.class);
+		return seconds == null ? null : Duration.ofMillis((long) (seconds * 1000.0));
+	}
+
 	/**
 	 * Pulls in the class' entries scheduled later than {@code max} after their last observation, e.g. after
 	 * the maximum interval shrank. Leaves leased entries alone.
