@@ -20,6 +20,7 @@ import sune.app.mediadown.index.tracking.RevisitPolicy.Stats;
  * @param attempts         claims since the last success
  * @param failCount        consecutive failures
  * @param expectedChangeAt the announced change, {@code null} if none
+ * @param payload          given by the listing
  */
 public final record TrackedEntry(
 	long id,
@@ -38,10 +39,12 @@ public final record TrackedEntry(
 	int failCount,
 	Stats stats,
 	boolean hintPending,
-	OffsetDateTime expectedChangeAt
+	OffsetDateTime expectedChangeAt,
+	Payload payload
 ) {
 
 	public TrackedEntry {
+		payload = payload == null ? Payload.EMPTY : payload;
 		Objects.requireNonNull(source);
 		Objects.requireNonNull(kind);
 		Objects.requireNonNull(entryClass);

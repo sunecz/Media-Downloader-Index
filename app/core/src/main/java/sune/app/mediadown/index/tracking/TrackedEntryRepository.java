@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 
 import org.jooq.Cursor;
 import org.jooq.DSLContext;
+import org.jooq.JSONB;
 import org.jooq.Param;
 import org.jooq.Record;
 import org.jooq.impl.DSL;
@@ -27,6 +28,7 @@ import sune.app.mediadown.index.db.tables.records.SourceStatsRecord;
 import sune.app.mediadown.index.db.tables.records.TrackedEntryRecord;
 import sune.app.mediadown.index.tracking.EntryContext.Listed;
 import sune.app.mediadown.index.tracking.RevisitPolicy.Stats;
+import sune.app.mediadown.index.util.JSON;
 
 /**
  * Database access of the revisit queue.
@@ -51,7 +53,7 @@ public class TrackedEntryRepository {
 		RETURNING t.id, t.source_id, t.kind, t.uri, t.ref_id, t.parent_id, t.class, t.status,
 			t.scheduled_at, t.last_fetched_at, t.last_observed_at, t.first_seen_at, t.attempts, t.fail_count,
 			t.observations, t.changes, t.exposure, t.hint_trials, t.hint_hits, t.hint_pending,
-			t.last_fetch_hinted, t.last_version, t.expected_change_at
+			t.last_fetch_hinted, t.last_version, t.expected_change_at, t.payload
 		""";
 
 	private final DSLContext ctx;
@@ -83,8 +85,12 @@ public class TrackedEntryRepository {
 			r.getClass_(), r.getScheduledAt(), r.getLastFetchedAt(), r.getLastObservedAt(), r.getFirstSeenAt(),
 			r.getAttempts(), r.getFailCount(),
 			new Stats(r.getObservations(), r.getChanges(), r.getExposure(), r.getHintTrials(), r.getHintHits()),
-			r.getHintPending(), r.getExpectedChangeAt()
+			r.getHintPending(), r.getExpectedChangeAt(), payload(r.getPayload())
 		);
+	}
+
+	private static Payload payload(JSONB stored) {
+		return stored == null ? Payload.EMPTY : Payload.fromJSON(JSON.read(stored.data()));
 	}
 
 	private List<TrackedEntry> entries(org.jooq.Result<Record> result, Map<Short, String> sources) {
@@ -295,6 +301,13 @@ public class TrackedEntryRepository {
 		return children.stream().map(Listed::version).toArray(String[]::new);
 	}
 	
+	/** Canonical JSON, {@code null} for an empty payload. */
+	private static String[] payloads(List<Listed> children) {
+		return children.stream()
+			.map((c) -> c.payload().isEmpty() ? null : c.payload().toJSON().toString(true))
+			.toArray(String[]::new);
+	}
+
 	/** Plain SQL would bind them as strings. */
 	private static Param<OffsetDateTime[]> changedAts(List<Listed> children) {
 		OffsetDateTime[] changedAts = children.stream().map(Listed::changedAt).toArray(OffsetDateTime[]::new);
@@ -389,6 +402,28 @@ public class TrackedEntryRepository {
 		return count;
 	}
 
+	/**
+	 * Stores the changed payloads, an empty one clears. An idle child becomes due now, it is not a
+	 * hint.
+	 *
+	 * @return the number of children changed
+	 */
+	private int applyPayloads(short sourceId, String childKind, String[] uris, String[] payloads) {
+		return ctx.execute("""
+			UPDATE tracked_entry t SET
+				payload = i.payload::jsonb,
+				scheduled_at = CASE WHEN %s THEN now() ELSE t.scheduled_at END
+			FROM (
+				SELECT DISTINCT ON (u.uri) u.uri, u.payload
+				FROM unnest(?::text[], ?::text[]) WITH ORDINALITY AS u(uri, payload, n)
+				ORDER BY u.uri, u.n
+			) AS i
+			WHERE t.source_id = ? AND t.kind = ? AND t.uri = i.uri AND t.status = 'active'
+				AND t.payload IS DISTINCT FROM i.payload::jsonb
+			""".formatted(idle("t.scheduled_at")), uris, payloads, sourceId, childKind
+		);
+	}
+
 	/** @see EntryContext.Discovery#sync(String, List) */
 	public EntryContext.Result syncChildren(
 		TrackedEntry parent,
@@ -413,27 +448,33 @@ public class TrackedEntryRepository {
 
 		String[] uris = uris(children);
 		String[] versions = versions(children);
+		String[] payloads = payloads(children);
 		Param<OffsetDateTime[]> changedAts = changedAts(children);
 		short sourceId = parent.sourceId();
 
 		// Removed entries that reappeared
 		List<TrackedEntryEvent.Change> reactivations = ctx.fetch("""
-			UPDATE tracked_entry t SET status = 'active', scheduled_at = now(), parent_id = ?
-			FROM unnest(?::text[]) AS i(uri)
+			UPDATE tracked_entry t SET status = 'active', scheduled_at = now(), parent_id = ?, payload = i.payload::jsonb
+			FROM (
+				SELECT DISTINCT ON (u.uri) u.uri, u.payload
+				FROM unnest(?::text[], ?::text[]) WITH ORDINALITY AS u(uri, payload, n)
+				ORDER BY u.uri, u.n
+			) AS i
 			WHERE t.source_id = ? AND t.kind = ? AND t.uri = i.uri AND t.status = 'inactive'
 			RETURNING t.id, t.kind, t.uri, t.ref_id
-			""", parent.id(), uris, sourceId, childKind
+			""", parent.id(), uris, payloads, sourceId, childKind
 		).map((r) -> change(r, parent.source()));
 
+		int updated = applyPayloads(sourceId, childKind, uris, payloads);
 		int hinted = applyHints(parent, childKind, uris, versions, changedAts, hints);
 
 		int inserted = ctx.execute("""
-			INSERT INTO tracked_entry (source_id, kind, uri, parent_id, class, scheduled_at, last_version)
-			SELECT DISTINCT ON (i.uri) ?, ?, i.uri, ?, ?, now(), i.version
-			FROM unnest(?::text[], ?::text[]) AS i(uri, version)
-			ORDER BY i.uri
+			INSERT INTO tracked_entry (source_id, kind, uri, parent_id, class, scheduled_at, last_version, payload)
+			SELECT DISTINCT ON (i.uri) ?, ?, i.uri, ?, ?, now(), i.version, i.payload::jsonb
+			FROM unnest(?::text[], ?::text[], ?::text[]) WITH ORDINALITY AS i(uri, version, payload, n)
+			ORDER BY i.uri, i.n
 			ON CONFLICT ON CONSTRAINT tracked_entry_identity DO NOTHING
-			""", sourceId, childKind, parent.id(), childKind, uris, versions
+			""", sourceId, childKind, parent.id(), childKind, uris, versions, payloads
 		);
 
 		List<TrackedEntryEvent.Change> deactivations = ctx.fetch("""
@@ -447,7 +488,7 @@ public class TrackedEntryRepository {
 		reactivations.forEach(reactivated);
 		deactivations.forEach(deactivated);
 
-		return new EntryContext.Result(inserted, reactivations.size(), hinted, deactivations.size());
+		return new EntryContext.Result(inserted, reactivations.size(), hinted, deactivations.size(), updated);
 	}
 
 	// ----- Run modes

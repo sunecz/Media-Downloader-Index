@@ -24,6 +24,7 @@ import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.tracking.EntryHandler;
 import sune.app.mediadown.index.tracking.ExtractionMode;
 import sune.app.mediadown.index.tracking.Outcome;
+import sune.app.mediadown.index.tracking.Payload;
 import sune.app.mediadown.index.util.LinkedDataHydrator;
 
 /**
@@ -93,10 +94,19 @@ public final class ProgramEntryHandler implements EntryHandler {
 		Objects.requireNonNull(hydrator);
 		Objects.requireNonNull(factory);
 
-		return (uri) -> {
-			Program program = factory.get();
-			program.uri(uri);
-			return hydrator.hydrate(program);
+		return new TypedHydrator() {
+
+			@Override
+			public Program hydrate(URI uri) throws Exception {
+				return hydrate(uri, Payload.EMPTY);
+			}
+
+			@Override
+			public Program hydrate(URI uri, Payload payload) throws Exception {
+				Program program = factory.get();
+				program.uri(uri);
+				return hydrator.hydrate(program, payload);
+			}
 		};
 	}
 
@@ -193,7 +203,7 @@ public final class ProgramEntryHandler implements EntryHandler {
 		Program program;
 
 		try {
-			program = hydrator.hydrate(uri);
+			program = hydrator.hydrate(uri, context.payload());
 		} catch(Exception ex) {
 			if(!isPageFailure(ex)) {
 				throw ex;
@@ -247,6 +257,11 @@ public final class ProgramEntryHandler implements EntryHandler {
 	public static interface TypedHydrator {
 
 		Program hydrate(URI uri) throws Exception;
+
+		/** Ignores the payload by default. */
+		default Program hydrate(URI uri, Payload payload) throws Exception {
+			return hydrate(uri);
+		}
 	}
 
 	/** Hand-set {@code class_stats} intervals, of the class or its kind, take precedence. */

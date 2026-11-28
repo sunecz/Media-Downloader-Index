@@ -16,6 +16,7 @@ import org.jooq.ForeignKey;
 import org.jooq.Identity;
 import org.jooq.Index;
 import org.jooq.InverseForeignKey;
+import org.jooq.JSONB;
 import org.jooq.Name;
 import org.jooq.Path;
 import org.jooq.PlainSQL;
@@ -178,6 +179,11 @@ public class TrackedEntry extends TableImpl<TrackedEntryRecord> {
      * The column <code>tracked_entry.last_observed_at</code>.
      */
     public final TableField<TrackedEntryRecord, OffsetDateTime> LAST_OBSERVED_AT = createField(DSL.name("last_observed_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
+
+    /**
+     * The column <code>tracked_entry.payload</code>.
+     */
+    public final TableField<TrackedEntryRecord, JSONB> PAYLOAD = createField(DSL.name("payload"), SQLDataType.JSONB, this, "");
 
     private TrackedEntry(Name alias, Table<TrackedEntryRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);

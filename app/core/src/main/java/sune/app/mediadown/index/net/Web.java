@@ -810,8 +810,10 @@ public final class Web {
 			private Builder(Request request) {
 				uri = request.uri();
 				userAgent = request.userAgent();
-				headers = request.headers();
-				cookies = request.cookies();
+				// Copies, the request's are unmodifiable
+				headers = new HashMap<>();
+				request.headers().forEach((name, values) -> headers.put(name, new ArrayList<>(values)));
+				cookies = new ArrayList<>(request.cookies());
 				followRedirects = request.followRedirects();
 				identifier = request.identifier();
 				range = request.range();

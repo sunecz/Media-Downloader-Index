@@ -78,6 +78,8 @@ The script requires a `.envrc` file with the following environment variables:
 ### Archive
 With `APP_ARCHIVE=on`, the data obtained while extracting an entity are saved as one ZIP snapshot per entity, e.g. the raw responses as `web/N.meta` (request, status, headers) and `web/N.body`. A snapshot is replaced only on a successful sync, so a failed or inaccessible entity keeps its last good one. Saving is asynchronous and best effort.
 
+Only GET requests are archived, by URL. The headers and body of a [listing payload](#listing-payload) are not part of the match.
+
 `APP_INITIAL_RUN` sets an action run once on start, before the worker (see [Scheduling](#scheduling)):
 - `normal`: none.
 - `full`: makes all active entries due, refetched at the budget pace (e.g. to fill the archive).
@@ -168,8 +170,19 @@ For example:
 
 Changes apply from the next batch.
 
+### Listing payload
+A listing may give each child a payload (`tracked_entry.payload`), read by its handler as `EntryContext.payload()`. It is a JSON object with optional keys:
+- `method`: `GET` (default) or `POST`.
+- `headers`: added to the request, `{"Name": "value"}` or `{"Name": ["value", ...]}`.
+- `content`: the POST body, sent as is. Its type is the `Content-Type` header, `application/json` by default.
+- `data`: for the hydrator, never sent.
+
+The default hydrator applies the request keys to the page request. An empty payload clears a stored one. A changed payload pulls an idle child in; a child being fetched keeps the old one until its next fetch.
+
+Extracted data derive only from `source_data`, so what is needed from `data` must be copied into it while fetching.
+
 ### Hints
-A listing may give each entry a change signal: an opaque version, optionally with the change time (sitemaps use `lastmod` for both). A changed version is a hint if the entry was fetched before and the change, when its time is known, is newer than that fetch.
+A listing may give each entry a change signal: an opaque version, optionally with the change time (sitemaps use `lastmod` for both). A changed version is a hint if the entry was fetched before and the change, when its time is known, is newer than that fetch. A changed [payload](#listing-payload) is not a hint.
 
 An entry is due once the chance that it changed reaches `1 - e^(-n)` (26% at `n = 0.3`). A hint adds its trust to that chance: if the trust alone reaches it, the entry is due at the change time (or now), otherwise sooner than its regular schedule. A hint never delays an entry, and the less budget is left, the fewer hints are fetched at once.
 

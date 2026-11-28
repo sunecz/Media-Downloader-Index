@@ -7,6 +7,7 @@ package sune.app.mediadown.index.db.tables.records;
 import java.net.URI;
 import java.time.OffsetDateTime;
 
+import org.jooq.JSONB;
 import org.jooq.Record1;
 import org.jooq.impl.UpdatableRecordImpl;
 
@@ -344,6 +345,20 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
         return (OffsetDateTime) get(22);
     }
 
+    /**
+     * Setter for <code>tracked_entry.payload</code>.
+     */
+    public void setPayload(JSONB value) {
+        set(23, value);
+    }
+
+    /**
+     * Getter for <code>tracked_entry.payload</code>.
+     */
+    public JSONB getPayload() {
+        return (JSONB) get(23);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -367,7 +382,7 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
     /**
      * Create a detached, initialised TrackedEntryRecord
      */
-    public TrackedEntryRecord(Long id, Short sourceId, String kind, URI uri, Long refId, Long parentId, String class_, TrackedStatus status, OffsetDateTime scheduledAt, OffsetDateTime lastFetchedAt, OffsetDateTime firstSeenAt, Integer attempts, Integer failCount, Double observations, Double changes, Double exposure, Double hintTrials, Double hintHits, Boolean hintPending, Boolean lastFetchHinted, String lastVersion, OffsetDateTime expectedChangeAt, OffsetDateTime lastObservedAt) {
+    public TrackedEntryRecord(Long id, Short sourceId, String kind, URI uri, Long refId, Long parentId, String class_, TrackedStatus status, OffsetDateTime scheduledAt, OffsetDateTime lastFetchedAt, OffsetDateTime firstSeenAt, Integer attempts, Integer failCount, Double observations, Double changes, Double exposure, Double hintTrials, Double hintHits, Boolean hintPending, Boolean lastFetchHinted, String lastVersion, OffsetDateTime expectedChangeAt, OffsetDateTime lastObservedAt, JSONB payload) {
         super(TrackedEntry.TRACKED_ENTRY);
 
         setId(id);
@@ -393,6 +408,7 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
         setLastVersion(lastVersion);
         setExpectedChangeAt(expectedChangeAt);
         setLastObservedAt(lastObservedAt);
+        setPayload(payload);
         resetTouchedOnNotNull();
     }
 }

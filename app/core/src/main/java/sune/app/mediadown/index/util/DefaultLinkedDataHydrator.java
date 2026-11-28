@@ -36,6 +36,7 @@ import sune.app.mediadown.index.net.Web;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.net.Web.Response;
 import sune.app.mediadown.index.normalization.Normalizer;
+import sune.app.mediadown.index.tracking.Payload;
 
 /**
  * Hydrates programs from the schema.org linked data (JSON-LD) of their pages in two steps:
@@ -232,8 +233,12 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 			.collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
-	private Document page(URI uri) throws Exception {
+	private Document page(URI uri, Payload payload) throws Exception {
 		Web.Request request = createRequest(uri);
+
+		if(request != null) {
+			request = payload.apply(request);
+		}
 
 		if(request == null) {
 			throw new IllegalArgumentException("Invalid request");
@@ -275,7 +280,12 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 
 	/** Stores the program's source data from its page and returns them. */
 	protected JSON.JSONCollection fetch(Program program) throws Exception {
-		SourceData data = source(program, page(program.uri()));
+		return fetch(program, Payload.EMPTY);
+	}
+
+	/** Fetches the page with the payload applied to the request. */
+	protected JSON.JSONCollection fetch(Program program, Payload payload) throws Exception {
+		SourceData data = source(program, page(program.uri(), payload));
 		program.sourceData(data);
 		// Map the stored data, so that re-mapping the source data later gives the same result
 		return JSON.read(data.json());
@@ -318,8 +328,13 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 
 	@Override
 	public <T> T hydrate(T object) throws Exception {
+		return hydrate(object, Payload.EMPTY);
+	}
+
+	@Override
+	public <T> T hydrate(T object, Payload payload) throws Exception {
 		if(object instanceof Program program) {
-			map(program, fetch(program));
+			map(program, fetch(program, payload));
 		}
 
 		return object;
