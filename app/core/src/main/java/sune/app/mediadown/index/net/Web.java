@@ -715,11 +715,14 @@ public final class Web {
 			
 			protected final HttpRequest.BodyPublisher body;
 			protected final String contentType;
+			// Null if the body is not in memory
+			protected final byte[] content;
 			
-			protected POST(Builder builder, HttpRequest.BodyPublisher body, String contentType) {
+			protected POST(Builder builder, HttpRequest.BodyPublisher body, String contentType, byte[] content) {
 				super("POST", builder);
 				this.body = Objects.requireNonNull(body);
 				this.contentType = Objects.requireNonNull(contentType);
+				this.content = content;
 			}
 			
 			@Override
@@ -741,12 +744,12 @@ public final class Web {
 			
 			@Override
 			public Request toRanged(Range<Long> range, String identifier) {
-				return builder().range(range).identifier(identifier).POST(body, contentType);
+				return builder().range(range).identifier(identifier).POST(body, contentType, content);
 			}
 			
 			@Override
 			public Request ofURI(URI uri) {
-				return builder().uri(uri).POST(body, contentType);
+				return builder().uri(uri).POST(body, contentType, content);
 			}
 		}
 		
@@ -874,11 +877,11 @@ public final class Web {
 			}
 			
 			public Request POST(String body, String contentType) {
-				return POST(BodyPublishers.ofString(body, CHARSET), contentType);
+				return POST(BodyPublishers.ofString(body, CHARSET), contentType, body.getBytes(CHARSET));
 			}
 			
 			public Request POST(byte[] body, String contentType) {
-				return POST(BodyPublishers.ofByteArray(body), contentType);
+				return POST(BodyPublishers.ofByteArray(body), contentType, body.clone());
 			}
 			
 			public Request POST(InputStream body, String contentType) {
@@ -886,7 +889,11 @@ public final class Web {
 			}
 			
 			public Request POST(HttpRequest.BodyPublisher body, String contentType) {
-				return new Request.POST(ensureValues(), body, contentType);
+				return POST(body, contentType, null);
+			}
+			
+			private Request POST(HttpRequest.BodyPublisher body, String contentType, byte[] content) {
+				return new Request.POST(ensureValues(), body, contentType, content);
 			}
 			
 			public Request HEAD() {

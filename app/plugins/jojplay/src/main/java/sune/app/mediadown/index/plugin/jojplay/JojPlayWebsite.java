@@ -29,9 +29,9 @@ public final class JojPlayWebsite implements Website {
 
 	// Allow to create an instance when registering the engine
 	public JojPlayWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
-		this.hydrator = new JojPlayHydrator(
-			common, normalizer, Firestore.documents(Requests::of), new JojPlayTags(Firestore.api(Requests::of))
-		);
+		// Cached for all programs, so not part of a program's snapshot
+		JojPlayTags tags = new JojPlayTags(Firestore.api((uri) -> Requests.of(uri).archive(false)));
+		this.hydrator = new JojPlayHydrator(common, normalizer, Firestore.documents(Requests::of), tags);
 		this.programs = programs;
 	}
 

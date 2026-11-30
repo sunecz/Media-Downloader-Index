@@ -8,14 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import sune.app.mediadown.index.Shared;
+import sune.app.mediadown.index.archive.Archive;
 import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Program;
@@ -43,13 +47,14 @@ class JojPlayHydratorTest {
 	private static JSONCollection resource(String name) throws IOException {
 		try(InputStream stream = JojPlayHydratorTest.class.getResourceAsStream(name + ".json")) {
 			assertNotNull(stream, "Missing fixture " + name);
-			return JSON.read(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+			return JSON.read(new String(stream.readAllBytes(), Shared.CHARSET));
 		}
 	}
 
 	// The tags of the film, as the query by the type of a tag answers
 	private static JojPlayTags tags() {
 		return new JojPlayTags((_, query) -> {
+			++tagQueries;
 			String type = Firestore.id(query.getString("where.fieldFilter.value.referenceValue"));
 			List<String> matching = new ArrayList<>();
 
@@ -64,9 +69,19 @@ class JojPlayHydratorTest {
 	}
 
 	private static List<String> asked;
+	private static int tagQueries;
+
+	@TempDir
+	Path archiveDir;
+
+	@AfterEach
+	void stopRecording() {
+		Archive.configure(archiveDir, false);
+	}
 
 	private static JojPlayHydrator hydrator() throws Exception {
 		asked = new ArrayList<>();
+		tagQueries = 0;
 		return new JojPlayHydrator(TestSupport.common(), TestSupport.normalizer(), (path) -> {
 			asked.add(path);
 			return path.startsWith("videos/") ? film : series;
@@ -209,5 +224,50 @@ class JojPlayHydratorTest {
 	void pathIsTheCollectionAndTheIdOfTheProgram() {
 		assertEquals("videos/abc", JojPlayHydrator.path(program(new Movie(), "videos/abc")));
 		assertEquals("contents/abc", JojPlayHydrator.path(program(new TVSeries(), "series/abc")));
+	}
+
+	@Test
+	void recordedTagsReplayWithoutTheDictionary() throws Exception {
+		Archive.configure(archiveDir, true);
+		URI key = URI.create("https://play.joj.sk/videos/" + FILM);
+		Movie recorded;
+
+		try(Archive.Scope _ = Archive.record(key)) {
+			recorded = hydrator().hydrate(program(new Movie(), "videos/" + FILM));
+			Archive.markSucceeded();
+		}
+
+		Archive.awaitWrites();
+		assertTrue(tagQueries > 0);
+
+		try(Archive.Scope scope = Archive.replay(key)) {
+			assertNotNull(scope);
+			assertTrue(scope.names().contains("jojplay/tags.json"));
+
+			Movie replayed = hydrator().hydrate(program(new Movie(), "videos/" + FILM));
+
+			assertEquals(0, tagQueries);
+			assertEquals(recorded.sourceData().json(), replayed.sourceData().json());
+		}
+	}
+
+	@Test
+	void snapshotWithoutTagsUsesTheDictionary() throws Exception {
+		Archive.configure(archiveDir, true);
+		URI key = URI.create("https://play.joj.sk/videos/" + FILM);
+
+		try(Archive.Scope scope = Archive.record(key)) {
+			scope.put("other", new byte[] { 1 });
+			Archive.markSucceeded();
+		}
+
+		Archive.awaitWrites();
+
+		try(Archive.Scope _ = Archive.replay(key)) {
+			Movie replayed = hydrator().hydrate(program(new Movie(), "videos/" + FILM));
+
+			assertTrue(tagQueries > 0);
+			assertEquals(3, JSON.read(replayed.sourceData().json()).getCollection("tags").length());
+		}
 	}
 }

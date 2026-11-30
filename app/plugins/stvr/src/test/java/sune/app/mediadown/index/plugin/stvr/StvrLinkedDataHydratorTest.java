@@ -8,13 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import sune.app.mediadown.index.Shared;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.exception.MissingLinkedDataException;
 import sune.app.mediadown.index.util.JSON;
@@ -33,7 +33,7 @@ class StvrLinkedDataHydratorTest {
 	private static Document page(String name) throws IOException {
 		try(InputStream stream = StvrLinkedDataHydratorTest.class.getResourceAsStream(name + ".html")) {
 			assertNotNull(stream, "Missing fixture " + name);
-			return Jsoup.parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+			return Jsoup.parse(new String(stream.readAllBytes(), Shared.CHARSET));
 		}
 	}
 

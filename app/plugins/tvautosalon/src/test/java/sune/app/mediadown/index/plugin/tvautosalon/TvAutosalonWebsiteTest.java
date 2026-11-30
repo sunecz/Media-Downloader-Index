@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.InputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import sune.app.mediadown.index.Shared;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.listing.ListingEntryHandler;
 import sune.app.mediadown.index.net.HTML;
@@ -61,7 +61,7 @@ class TvAutosalonWebsiteTest {
 
 		try(InputStream stream = TvAutosalonWebsiteTest.class.getResourceAsStream("home.html")) {
 			assertNotNull(stream, "Missing fixture");
-			html = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+			html = new String(stream.readAllBytes(), Shared.CHARSET);
 		}
 
 		assertEquals(

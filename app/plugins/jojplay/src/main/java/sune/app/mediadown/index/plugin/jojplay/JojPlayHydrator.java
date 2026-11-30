@@ -10,6 +10,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import sune.app.mediadown.index.Shared;
+import sune.app.mediadown.index.archive.Archive;
 import sune.app.mediadown.index.entity.Genre;
 import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.Person;
@@ -39,6 +41,9 @@ final class JojPlayHydrator implements LinkedDataHydrator {
 
 	private static final String KEY_FIRESTORE = "firestore";
 	private static final String KEY_TAGS = "tags";
+
+	// The program's tags in its snapshot, the dictionary is not archived
+	private static final String ENTRY_TAGS = "jojplay/tags.json";
 
 	private static final String COLLECTION_SERIES = "contents";
 	private static final String COLLECTION_MOVIES = "videos";
@@ -100,6 +105,31 @@ final class JojPlayHydrator implements LinkedDataHydrator {
 			}
 		}
 
+		JSONCollection root = JSONCollection.empty();
+		root.set(KEY_FIRESTORE, reduced);
+		root.set(KEY_TAGS, programTags(fields));
+		return new SourceData(FORMAT, root.toString(true));
+	}
+
+	/** The document's tags, from the snapshot when replaying one that has them. */
+	private JSONCollection programTags(JSONCollection fields) throws Exception {
+		Archive.Scope scope = Archive.current();
+		byte[] archived = scope != null && scope.isReplay() ? scope.get(ENTRY_TAGS) : null;
+
+		if(archived != null) {
+			return JSON.read(new String(archived, Shared.CHARSET));
+		}
+
+		JSONCollection resolved = fromDictionary(fields);
+
+		if(scope != null && !scope.isReplay()) {
+			scope.put(ENTRY_TAGS, resolved.toString(true).getBytes(Shared.CHARSET));
+		}
+
+		return resolved;
+	}
+
+	private JSONCollection fromDictionary(JSONCollection fields) throws Exception {
 		Map<String, Tag> dictionary = tags.get();
 		JSONCollection resolved = JSONCollection.emptyArray();
 		Set<String> seen = new LinkedHashSet<>();
@@ -127,10 +157,7 @@ final class JojPlayHydrator implements LinkedDataHydrator {
 			}
 		}
 
-		JSONCollection root = JSONCollection.empty();
-		root.set(KEY_FIRESTORE, reduced);
-		root.set(KEY_TAGS, resolved);
-		return new SourceData(FORMAT, root.toString(true));
+		return resolved;
 	}
 
 	private static Integer integer(JSONNode node) {

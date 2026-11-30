@@ -4,16 +4,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient.Version;
 import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Arrays;
 
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import sune.app.mediadown.index.Shared;
 import sune.app.mediadown.index.archive.Archive;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.net.Web.Response;
@@ -50,7 +54,7 @@ class ArchivedResponsesTest {
 	// As if from the network
 	private static Response.OfStream network(Request request, int status, String body) {
 		return new Response.OfStream(request, new ArchivedResponses.ArchivedHttpResponse(
-			HttpRequest.newBuilder(request.uri()).GET().build(), status,
+			HttpRequest.newBuilder(request.uri()).method(request.method(), BodyPublishers.noBody()).build(), status,
 			Web.Headers.ofSingle("content-type", "text/html"),
 			new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)),
 			request.uri(), Version.HTTP_2, Optional.empty()
@@ -167,5 +171,99 @@ class ArchivedResponsesTest {
 		record(request(KEY.toString()), 200, PAGE, true);
 
 		assertThrows(Archive.MissException.class, () -> replay(request("https://www.example.com/other")));
+	}
+
+	private static Request post(String uri, String body) {
+		return Request.of(URI.create(uri)).archive(true).POST(body, "application/json");
+	}
+
+	@Test
+	void replaysRecordedPostWithTheSameBody() throws Exception {
+		record(post(KEY.toString(), "{\"q\":1}"), 200, PAGE, true);
+
+		try(Archive.Scope scope = Archive.replay(KEY)) {
+			assertNotNull(scope);
+			assertTrue(scope.names().contains("web/0.req"));
+
+			try(Response.OfStream response = Web.requestStream(post(KEY.toString(), "{\"q\":1}"))) {
+				assertEquals("POST", response.response().request().method());
+				assertEquals(PAGE, new String(response.stream().readAllBytes(), Shared.CHARSET));
+			}
+		}
+	}
+
+	@Test
+	void replaysPostsOfOneUriByTheirBodies() throws Exception {
+		try(Archive.Scope _ = Archive.record(KEY)) {
+			fetch(post(KEY.toString(), "a"), 200, "first", true);
+			fetch(post(KEY.toString(), "b"), 200, "second", true);
+			Archive.markSucceeded();
+		}
+
+		Archive.awaitWrites();
+
+		try(Archive.Scope scope = Archive.replay(KEY)) {
+			assertNotNull(scope);
+			assertEquals("second", read(post(KEY.toString(), "b")));
+			assertEquals("first", read(post(KEY.toString(), "a")));
+		}
+	}
+
+	@Test
+	void postWithAnotherBodyOrAnotherMethodIsAMiss() throws Exception {
+		record(post(KEY.toString(), "a"), 200, PAGE, true);
+
+		assertThrows(Archive.MissException.class, () -> replay(post(KEY.toString(), "b")));
+		assertThrows(Archive.MissException.class, () -> replay(request(KEY.toString())));
+	}
+
+	@Test
+	void getIsNotReplayedByPost() throws Exception {
+		record(request(KEY.toString()), 200, PAGE, true);
+
+		assertThrows(Archive.MissException.class, () -> replay(post(KEY.toString(), "a")));
+	}
+
+	@Test
+	void missOfPostNamesTheBody() throws Exception {
+		record(post(KEY.toString(), "a"), 200, PAGE, true);
+
+		Archive.MissException miss = assertThrows(
+			Archive.MissException.class, () -> replay(post(KEY.toString(), "b"))
+		);
+
+		assertTrue(miss.getMessage().contains("POST " + KEY + " (body of 1 B, SHA-256 "));
+	}
+
+	@Test
+	void postWithoutABodyInMemoryIsNotArchived() throws Exception {
+		try(Archive.Scope _ = Archive.record(KEY)) {
+			Request.Builder builder = Request.of(KEY).archive(true);
+
+			assertNull(ArchivedResponses.scopeFor(builder.POST(new ByteArrayInputStream(new byte[1]))));
+			assertNull(ArchivedResponses.scopeFor(builder.POST(BodyPublishers.ofString("a"), "text/plain")));
+		}
+	}
+
+	@Test
+	void postBodyIsArchivedUpToTheLimit() throws Exception {
+		byte[] limit = new byte[1 << 20];
+		Arrays.fill(limit, (byte) 'a');
+		byte[] over = new byte[limit.length + 1];
+		Arrays.fill(over, (byte) 'a');
+
+		try(Archive.Scope _ = Archive.record(KEY)) {
+			assertNotNull(ArchivedResponses.scopeFor(Request.of(KEY).archive(true).POST(limit, "text/plain")));
+			assertNull(ArchivedResponses.scopeFor(Request.of(KEY).archive(true).POST(over, "text/plain")));
+		}
+	}
+
+	@Test
+	void ofUriKeepsThePostBody() throws Exception {
+		Request request = post(KEY.toString(), "a").ofURI(URI.create("https://www.example.com/other"));
+
+		try(Archive.Scope _ = Archive.record(KEY)) {
+			assertNotNull(ArchivedResponses.scopeFor(request));
+		}
 	}
 }

@@ -9,9 +9,14 @@ import java.net.URI;
 import java.net.http.HttpClient.Version;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,21 +32,36 @@ import sune.app.mediadown.index.net.Web.Response;
 /**
  * Records the responses into the current {@link Archive} scope and replays them from it.
  * Response {@code N} is stored as {@code web/N.meta} (request, status, final URI, headers)
- * and {@code web/N.body}.
+ * and {@code web/N.body}, and the body of a POST request as {@code web/N.req}.
  */
 final class ArchivedResponses {
 
 	private static final String PREFIX = "web/";
 	private static final String SUFFIX_META = ".meta";
 	private static final String SUFFIX_BODY = ".body";
+	private static final String SUFFIX_REQUEST = ".req";
 	private static final int MAX_BODY_SIZE = 32 << 20; // 32 MiB
+	private static final int MAX_REQUEST_SIZE = 1 << 20; // 1 MiB
 
 	// Forbid anyone to create an instance of this class
 	private ArchivedResponses() {
 	}
 
+	/** @return the body of an in-memory POST request, otherwise {@code null} */
+	private static byte[] requestBody(Request request) {
+		return request instanceof Request.POST post ? post.content : null;
+	}
+
+	private static boolean isArchivable(Request request) {
+		return switch(request.method()) {
+			case "GET" -> true;
+			case "POST" -> requestBody(request) != null && requestBody(request).length <= MAX_REQUEST_SIZE;
+			default -> false;
+		};
+	}
+
 	static Archive.Scope scopeFor(Request request) {
-		if(!request.archive() || !"GET".equals(request.method()) || request.range() != null) {
+		if(!request.archive() || request.range() != null || !isArchivable(request)) {
 			return null;
 		}
 
@@ -57,6 +77,7 @@ final class ArchivedResponses {
 		}
 
 		HttpResponse<InputStream> original = response.response();
+		byte[] requestBody = requestBody(request);
 		TeeInputStream tee = new TeeInputStream(original.body(), (body) -> {
 			Exchange exchange = new Exchange(
 				request.method(), request.uri(), status, original.uri(), original.headers()
@@ -64,6 +85,10 @@ final class ArchivedResponses {
 			int index = scope.attachment(Recorder.class, Recorder::new).next++;
 			scope.put(PREFIX + index + SUFFIX_META, exchange.meta());
 			scope.put(PREFIX + index + SUFFIX_BODY, body);
+
+			if(requestBody != null) {
+				scope.put(PREFIX + index + SUFFIX_REQUEST, requestBody);
+			}
 		});
 
 		return new Response.OfStream(request, new ArchivedHttpResponse(
@@ -77,7 +102,7 @@ final class ArchivedResponses {
 		int index = replayer.find(request);
 
 		if(index < 0) {
-			throw new Archive.MissException(scope.key(), request.method() + " " + request.uri());
+			throw new Archive.MissException(scope.key(), describe(request));
 		}
 
 		replayer.used[index] = true;
@@ -89,10 +114,26 @@ final class ArchivedResponses {
 		}
 
 		return new Response.OfStream(request, new ArchivedHttpResponse(
-			HttpRequest.newBuilder(request.uri()).GET().build(),
+			HttpRequest.newBuilder(request.uri()).method(request.method(), BodyPublishers.noBody()).build(),
 			exchange.status(), exchange.headers(), new ByteArrayInputStream(body),
 			exchange.finalUri(), Version.HTTP_1_1, Optional.empty()
 		));
+	}
+
+	private static String describe(Request request) {
+		byte[] body = requestBody(request);
+
+		if(body == null) {
+			return request.method() + " " + request.uri();
+		}
+
+		try {
+			byte[] digest = MessageDigest.getInstance("SHA-256").digest(body);
+			return request.method() + " " + request.uri() + " (body of " + body.length + " B, SHA-256 "
+				+ HexFormat.of().formatHex(digest, 0, 4) + ")";
+		} catch(NoSuchAlgorithmException ex) {
+			throw new IllegalStateException(ex);
+		}
 	}
 
 	private static URI withoutQuery(URI uri) {
@@ -153,8 +194,11 @@ final class ArchivedResponses {
 		private final List<Exchange> exchanges = new ArrayList<>();
 		private final List<String> indexes = new ArrayList<>();
 		private final boolean[] used;
+		private final Archive.Scope scope;
 
 		private Replayer(Archive.Scope scope) {
+			this.scope = scope;
+
 			for(String name : scope.names()) {
 				if(!name.startsWith(PREFIX) || !name.endsWith(SUFFIX_META)) {
 					continue;
@@ -171,8 +215,13 @@ final class ArchivedResponses {
 			used = new boolean[exchanges.size()];
 		}
 
+		private boolean sameBody(int index, byte[] body) {
+			return body == null || Arrays.equals(body, scope.get(PREFIX + indexes.get(index) + SUFFIX_REQUEST));
+		}
+
 		private int find(Request request) {
 			String method = request.method();
+			byte[] body = requestBody(request);
 			URI uri = request.uri();
 			URI path = withoutQuery(uri);
 			int byPath = -1, byUri = -1;
@@ -180,7 +229,7 @@ final class ArchivedResponses {
 			for(int i = 0, l = exchanges.size(); i < l; ++i) {
 				Exchange exchange = exchanges.get(i);
 
-				if(!exchange.method().equals(method)) {
+				if(!exchange.method().equals(method) || !sameBody(i, body)) {
 					continue;
 				}
 

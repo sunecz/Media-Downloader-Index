@@ -85,7 +85,7 @@ The script requires a `.envrc` file with the following environment variables:
 ### Archive
 With `APP_ARCHIVE=on`, the data obtained while extracting an entity are saved as one ZIP snapshot per entity, e.g. the raw responses as `web/N.meta` (request, status, headers) and `web/N.body`. A snapshot is replaced only on a successful sync, so a failed or inaccessible entity keeps its last good one. Saving is asynchronous and best effort.
 
-Only GET requests are archived, by URL. The headers and body of a [listing payload](#listing-payload) are not part of the match.
+GET and POST requests are archived, matched by URL and, for POST, by body (stored as `web/N.req`, in-memory bodies up to 1 MiB). Headers are not part of the match, so a [payload](#listing-payload) that changed since the recording makes a POST miss.
 
 `APP_INITIAL_RUN` sets an action run once on start, before the worker (see [Scheduling](#scheduling)):
 - `normal`: none.

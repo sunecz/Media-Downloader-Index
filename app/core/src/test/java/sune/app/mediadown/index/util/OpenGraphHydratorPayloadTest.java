@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -17,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import com.sun.net.httpserver.HttpServer;
 
+import sune.app.mediadown.index.Shared;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.tracking.Payload;
@@ -39,9 +39,9 @@ class OpenGraphHydratorPayloadTest {
 			seen.set(new Seen(
 				exchange.getRequestMethod(),
 				exchange.getRequestHeaders().getFirst("X-Test"),
-				new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)
+				new String(exchange.getRequestBody().readAllBytes(), Shared.CHARSET)
 			));
-			byte[] body = PAGE.getBytes(StandardCharsets.UTF_8);
+			byte[] body = PAGE.getBytes(Shared.CHARSET);
 			exchange.getResponseHeaders().add("Content-Type", "text/html; charset=utf-8");
 			exchange.sendResponseHeaders(200, body.length);
 
