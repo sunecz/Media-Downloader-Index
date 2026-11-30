@@ -1,0 +1,301 @@
+[
+ {
+  "name": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/ATpCZv0eXYImMvftr7x0",
+  "fields": {
+   "metadata": {
+    "arrayValue": {}
+   },
+   "tagId": {
+    "stringValue": "tag-7431"
+   },
+   "created": {
+    "timestampValue": "2022-04-02T19:07:46.065Z"
+   },
+   "description": {
+    "stringValue": "Tag description"
+   },
+   "simplicity": {
+    "stringValue": "SIMPLE"
+   },
+   "assets": {
+    "mapValue": {}
+   },
+   "simpleTagsRefs": {
+    "arrayValue": {}
+   },
+   "tagTypeRef": {
+    "referenceValue": "projects/tivio-production/databases/(default)/documents/globalTagTypes/WHcxEUyatlTnQdeAMwgU"
+   },
+   "name": {
+    "mapValue": {
+     "fields": {
+      "de": {
+       "stringValue": "Tag 7431"
+      },
+      "en": {
+       "stringValue": "Premium"
+      },
+      "fr": {
+       "stringValue": "Tag 7431"
+      },
+      "cs": {
+       "stringValue": "Premium"
+      },
+      "sk": {
+       "stringValue": "Premium"
+      },
+      "pl": {
+       "stringValue": "Tag 7431"
+      },
+      "sp": {
+       "stringValue": "Tag 7431"
+      }
+     }
+    }
+   },
+   "documentId": {
+    "stringValue": "ATpCZv0eXYImMvftr7x0"
+   }
+  },
+  "createTime": "2022-04-02T19:07:46.342972Z",
+  "updateTime": "2024-10-10T20:13:39.070224Z"
+ },
+ {
+  "name": "projects/tivio-production/databases/(default)/documents/tags/Q7f2cNmZORQKVuTT279u",
+  "fields": {
+   "metadata": {
+    "arrayValue": {}
+   },
+   "tagTypeRef": {
+    "referenceValue": "projects/tivio-production/databases/(default)/documents/globalTagTypes/SmEKhFDj890pFsf1E2x2"
+   },
+   "tagId": {
+    "stringValue": "7+"
+   },
+   "created": {
+    "timestampValue": "2025-05-27T12:14:10.711999Z"
+   },
+   "name": {
+    "mapValue": {
+     "fields": {
+      "cs": {
+       "stringValue": "7+"
+      },
+      "de": {
+       "stringValue": "7+"
+      },
+      "en": {
+       "stringValue": "7+"
+      },
+      "fr": {
+       "stringValue": "7+"
+      },
+      "pl": {
+       "stringValue": "7+"
+      },
+      "sk": {
+       "stringValue": "7+"
+      },
+      "sp": {
+       "stringValue": "7+"
+      }
+     }
+    }
+   },
+   "simplicity": {
+    "stringValue": "SIMPLE"
+   }
+  },
+  "createTime": "2025-05-27T14:41:21.674004Z",
+  "updateTime": "2025-05-27T14:42:02.815716Z"
+ },
+ {
+  "name": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/4haYQEXF5hfk49SJzrGR",
+  "fields": {
+   "metadata": {
+    "arrayValue": {}
+   },
+   "tagId": {
+    "stringValue": "dokumentarny-film"
+   },
+   "created": {
+    "timestampValue": "2022-03-20T13:40:42.349Z"
+   },
+   "simplicity": {
+    "stringValue": "SIMPLE"
+   },
+   "tagTypeRef": {
+    "referenceValue": "projects/tivio-production/databases/(default)/documents/globalTagTypes/jpUxtFrOk7ce9NWnvOpF"
+   },
+   "assets": {
+    "mapValue": {}
+   },
+   "name": {
+    "mapValue": {
+     "fields": {
+      "de": {
+       "stringValue": "Dokumentárny film"
+      },
+      "en": {
+       "stringValue": "Dokumentárny film"
+      },
+      "fr": {
+       "stringValue": "Dokumentárny film"
+      },
+      "cs": {
+       "stringValue": "Dokumentárny film"
+      },
+      "sk": {
+       "stringValue": "Dokumentárny film"
+      },
+      "pl": {
+       "stringValue": "Dokumentárny film"
+      },
+      "sp": {
+       "stringValue": "Dokumentárny film"
+      }
+     }
+    }
+   },
+   "contentDescriptors": {
+    "arrayValue": {
+     "values": [
+      {
+       "stringValue": "Násilie"
+      },
+      {
+       "stringValue": "Strach"
+      }
+     ]
+    }
+   },
+   "documentId": {
+    "stringValue": "4haYQEXF5hfk49SJzrGR"
+   },
+   "pgRating": {
+    "stringValue": "LG"
+   }
+  },
+  "createTime": "2022-03-20T13:40:46.329130Z",
+  "updateTime": "2025-12-10T10:33:54.040524Z"
+ },
+ {
+  "name": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/q7Zg7bkPU548ufOOVhBg",
+  "fields": {
+   "tagId": {
+    "stringValue": "dokumentarni"
+   },
+   "created": {
+    "timestampValue": "2021-11-03T18:03:12.916Z"
+   },
+   "description": {
+    "stringValue": "Dokumentární"
+   },
+   "type": {
+    "stringValue": "genre"
+   },
+   "tagTypeRef": {
+    "referenceValue": "projects/tivio-production/databases/(default)/documents/globalTagTypes/jpUxtFrOk7ce9NWnvOpF"
+   },
+   "assets": {
+    "mapValue": {}
+   },
+   "name": {
+    "mapValue": {
+     "fields": {
+      "en": {
+       "stringValue": "Dokumentární"
+      },
+      "cs": {
+       "stringValue": "Dokumentární"
+      },
+      "sk": {
+       "stringValue": "Dokumentární"
+      }
+     }
+    }
+   },
+   "simplicity": {
+    "stringValue": "SIMPLE"
+   },
+   "contentDescriptors": {
+    "arrayValue": {
+     "values": [
+      {
+       "stringValue": "Strach"
+      }
+     ]
+    }
+   },
+   "pgRating": {
+    "stringValue": "LG"
+   },
+   "documentId": {
+    "stringValue": "q7Zg7bkPU548ufOOVhBg"
+   }
+  },
+  "createTime": "2021-11-03T18:03:12.937941Z",
+  "updateTime": "2024-10-10T20:13:59.530571Z"
+ },
+ {
+  "name": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/ETbXN353a6y8hgfYMYnA",
+  "fields": {
+   "tagId": {
+    "stringValue": "dokument"
+   },
+   "created": {
+    "timestampValue": "2021-11-03T18:03:19.154Z"
+   },
+   "description": {
+    "stringValue": "Dokument"
+   },
+   "type": {
+    "stringValue": "genre"
+   },
+   "tagTypeRef": {
+    "referenceValue": "projects/tivio-production/databases/(default)/documents/globalTagTypes/jpUxtFrOk7ce9NWnvOpF"
+   },
+   "assets": {
+    "mapValue": {}
+   },
+   "simplicity": {
+    "stringValue": "SIMPLE"
+   },
+   "pgRating": {
+    "stringValue": "12"
+   },
+   "contentDescriptors": {
+    "arrayValue": {
+     "values": [
+      {
+       "stringValue": "Strach"
+      }
+     ]
+    }
+   },
+   "documentId": {
+    "stringValue": "ETbXN353a6y8hgfYMYnA"
+   },
+   "simpleTagsRefs": {
+    "arrayValue": {}
+   },
+   "metadata": {
+    "arrayValue": {}
+   },
+   "name": {
+    "mapValue": {
+     "fields": {
+      "cs": {
+       "stringValue": "Dokumentárne"
+      },
+      "sk": {
+       "stringValue": "Dokumentárne"
+      }
+     }
+    }
+   }
+  },
+  "createTime": "2021-11-03T18:03:19.176516Z",
+  "updateTime": "2026-09-29T08:46:19.914417Z"
+ }
+]

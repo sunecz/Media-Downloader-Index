@@ -1,0 +1,211 @@
+{
+ "name": "projects/tivio-production/databases/(default)/documents/contents/00Bvoh8Mku9QzSrKwbKb",
+ "fields": {
+  "actors": {
+   "arrayValue": {}
+  },
+  "availableSeasons": {
+   "arrayValue": {
+    "values": [
+     {
+      "mapValue": {
+       "fields": {
+        "seasonNumber": {
+         "integerValue": "1"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  "created": {
+   "timestampValue": "2026-09-18T09:21:19.766Z"
+  },
+  "description": {
+   "mapValue": {
+    "fields": {
+     "cs": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "de": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "en": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "fr": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "it": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "pl": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "pt": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "sk": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "es": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     },
+     "hu": {
+      "stringValue": "Dvojdielny dokumentárny seriál približuje dejiny Sovietskeho zväzu a jeho armády v kľúčových momentoch 20. storočia. Prvá epizóda sa venuje nemeckej invázii do Sovietskeho zväzu v roku 1941, Stalinovým reakciám na vojenské neúspechy a úlohe represívnych zložiek v Červenej armáde. Druhá epizóda mapuje obdobie studenej vojny, rozdelenie Európy na Východ a Západ, rastúce napätie medzi veľmocami a napokon rozpad Sovietskeho zväzu v roku 1991."
+     }
+    }
+   }
+  },
+  "feedVisible": {
+   "booleanValue": false
+  },
+  "metadata": {
+   "arrayValue": {
+    "values": [
+     {
+      "mapValue": {
+       "fields": {
+        "key": {
+         "stringValue": "availableSeasons"
+        },
+        "type": {
+         "stringValue": "AVAILABLE_SEASONS"
+        },
+        "value": {
+         "arrayValue": {
+          "values": [
+           {
+            "mapValue": {
+             "fields": {
+              "seasonNumber": {
+               "integerValue": "1"
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  "name": {
+   "mapValue": {
+    "fields": {
+     "cs": {
+      "stringValue": "História Červenej armády"
+     },
+     "sk": {
+      "stringValue": "História Červenej armády"
+     }
+    }
+   }
+  },
+  "organizationRef": {
+   "referenceValue": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2"
+  },
+  "originalSeriesTagRef": {
+   "referenceValue": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/BSGdOiaEZULjbev6t61r"
+  },
+  "publishedStatus": {
+   "stringValue": "PUBLISHED"
+  },
+  "type": {
+   "stringValue": "SERIES"
+  },
+  "originalTagId": {
+   "stringValue": "BSGdOiaEZULjbev6t61r"
+  },
+  "assets": {
+   "mapValue": {
+    "fields": {
+     "tag_landscape_cover": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/contents/00Bvoh8Mku9QzSrKwbKb/tag_landscape_cover?scale=@1&v=tag-c665d50268"
+           }
+          }
+         }
+        },
+        "@2": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/contents/00Bvoh8Mku9QzSrKwbKb/tag_landscape_cover?scale=@2&v=tag-c665d50268"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "tag_banner": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/contents/00Bvoh8Mku9QzSrKwbKb/tag_banner?scale=@1&v=tag-a188d65716"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "tag_portrait_cover": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/contents/00Bvoh8Mku9QzSrKwbKb/tag_portrait_cover?scale=@1&v=tag-4e5ee4f543"
+           }
+          }
+         }
+        },
+        "@2": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/contents/00Bvoh8Mku9QzSrKwbKb/tag_portrait_cover?scale=@2&v=tag-4e5ee4f543"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "tag_banner_mobile": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/contents/00Bvoh8Mku9QzSrKwbKb/tag_banner_mobile?scale=@1&v=tag-e920ca7344"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "createTime": "2026-09-18T09:22:54.818756Z",
+ "updateTime": "2026-11-13T11:22:24.231041Z"
+}

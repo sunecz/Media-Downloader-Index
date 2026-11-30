@@ -12,12 +12,19 @@ The project uses:
 - [Prima+](https://www.iprima.cz/)
 - [Oneplay](https://www.oneplay.cz/)
 - [Česká televize](https://www.ceskatelevize.cz/ivysilani/)
+- [Voyo (Markíza)](https://voyo.markiza.sk/)
+- [STVR](https://www.stvr.sk/televizia/archiv) (the television archive)
+- [TV Nova](https://tv.nova.cz/), [TV Markíza](https://www.markiza.sk/relacie), [TN.cz](https://tn.nova.cz/videa)
+- [TV Barrandov](https://www.barrandov.tv/porady/), [Primadoma.tv](https://primadoma.tv/porady), [Autosalon.tv](https://autosalon.tv/)
+- [Stream.cz](https://www.stream.cz/), [JOJ Play](https://play.joj.sk/)
+
+Websites without a sitemap of their programs list them from their program page or API, as the websites' engines of Media Downloader do.
 
 ## Project structure
 The project consists of 3 main parts:
 - **Application**
 	- All source files are located in the `app` directory.
-	- There are currently 4 Maven modules: `core`, `plugins/iprima`, `plugins/oneplay` and `plugins/ceskatelevize`.
+	- There is the `core` module and one module per website in `plugins`, named after the website's engine in Media Downloader.
 	- Docker files are in the `app` and `docker/app` directories.
 - **Country proxies**
 	- One shared WireGuard + Squid stack in `docker/proxy`, run once per country.
@@ -110,7 +117,7 @@ If you want to disable the usage of proxies, you have to disable it in the code 
 -       private static final Web.Proxy PROXY = Proxies.CZ;
 +       private static final Web.Proxy PROXY = Proxies.NONE;
 ```
-(in `sune.app.mediadown.index.plugin.iprima.Requests:15`, the same for Oneplay in `sune.app.mediadown.index.plugin.oneplay.Requests:15` and for Česká televize in `sune.app.mediadown.index.plugin.ceskatelevize.Requests:14`)
+(in the `Requests` class of each plugin, e.g. `sune.app.mediadown.index.plugin.iprima.Requests`)
 
 ### Running the script
 You can run the script as follows:
@@ -140,7 +147,7 @@ Every indexed thing (a sitemap, a program, a source's maintenance) is a permanen
 - Fetches are paced by the source's budget. Previously fetched and never fetched entries are claimed alternately.
 - An idle source sleeps until a slot frees, its budget allows a fetch or its next entry is due, at most 60 seconds. Changes to `tracked_entry` or `source_stats` made by hand are noticed within that time.
 - Each fetch teaches the entry's change rate, which plans its next fetch: frequently changing entries are revisited often, unchanging ones rarely.
-- A listing (e.g. a sitemap) is an entry whose URLs are its children: new ones are added due now, removed ones become `inactive` (their programs deactivated) and return when listed again. Changes in a listing are [hints](#hints).
+- A listing (a sitemap, or the program page or API of a website without one) is an entry whose URLs are its children: new ones are added due now, removed ones become `inactive` (their programs deactivated) and return when listed again. Changes in a listing are [hints](#hints).
 - Each source's maintenance (every 15 minutes) learns the class priors, fits the intervals to the budget and bumps the dataset version on changes.
 
 The application can be stopped at any time and continues where it left off.

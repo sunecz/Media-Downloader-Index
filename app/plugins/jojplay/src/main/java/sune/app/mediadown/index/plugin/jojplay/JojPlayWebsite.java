@@ -1,0 +1,63 @@
+package sune.app.mediadown.index.plugin.jojplay;
+
+import java.net.URI;
+
+import sune.app.mediadown.index.Website;
+import sune.app.mediadown.index.entity.Movie;
+import sune.app.mediadown.index.entity.TVSeries;
+import sune.app.mediadown.index.listing.ListingEntryHandler;
+import sune.app.mediadown.index.net.Net;
+import sune.app.mediadown.index.normalization.Normalizer;
+import sune.app.mediadown.index.plugin.jojplay.JojPlayLister.Kind;
+import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.ProgramRepository;
+import sune.app.mediadown.index.tracking.EntryRegistrar;
+import sune.app.mediadown.index.util.Common;
+
+/** JOJ Play, the published series and the movies listed from its Firestore database. */
+public final class JojPlayWebsite implements Website {
+
+	static final String KIND_SERIES = "listing_series";
+	static final String KIND_MOVIES = "listing_movies";
+
+	// Only the identities of the listings, the database is read, not the pages
+	static final URI URI_SERIES = Net.uri("https://play.joj.sk/series");
+	static final URI URI_MOVIES = Net.uri("https://play.joj.sk/videos");
+
+	private final JojPlayHydrator hydrator;
+	private final ProgramRepository programs;
+
+	// Allow to create an instance when registering the engine
+	public JojPlayWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
+		this.hydrator = new JojPlayHydrator(
+			common, normalizer, Firestore.documents(Requests::of), new JojPlayTags(Firestore.api(Requests::of))
+		);
+		this.programs = programs;
+	}
+
+	@Override
+	public void register(EntryRegistrar registrar) {
+		registrar.handler(ProgramEntryHandler.KIND_TV_SERIES, new ProgramEntryHandler(hydrator, TVSeries::new, programs));
+		registrar.handler(ProgramEntryHandler.KIND_MOVIE, new ProgramEntryHandler(hydrator, Movie::new, programs));
+		registrar.handler(
+			KIND_SERIES,
+			new ListingEntryHandler(ProgramEntryHandler.KIND_TV_SERIES, new JojPlayLister(Kind.SERIES, Requests::of))
+		);
+		registrar.handler(
+			KIND_MOVIES,
+			new ListingEntryHandler(ProgramEntryHandler.KIND_MOVIE, new JojPlayLister(Kind.MOVIES, Requests::of))
+		);
+		registrar.seed(KIND_SERIES, URI_SERIES);
+		registrar.seed(KIND_MOVIES, URI_MOVIES);
+	}
+
+	@Override
+	public String name() {
+		return "jojplay";
+	}
+
+	@Override
+	public String title() {
+		return "JOJ Play";
+	}
+}

@@ -20,6 +20,16 @@
 		<module>iprima</module>
 		<module>oneplay</module>
 		<module>ceskatelevize</module>
+		<module>markizavoyo</module>
+		<module>stvr</module>
+		<module>tvbarrandov</module>
+		<module>tvprimadoma</module>
+		<module>tvautosalon</module>
+		<module>tncz</module>
+		<module>novaplus</module>
+		<module>markizaplus</module>
+		<module>streamcz</module>
+		<module>jojplay</module>
 	</modules>
 	
 	<dependencyManagement>

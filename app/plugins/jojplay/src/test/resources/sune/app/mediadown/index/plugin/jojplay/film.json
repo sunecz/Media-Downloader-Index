@@ -1,0 +1,919 @@
+{
+ "name": "projects/tivio-production/databases/(default)/documents/videos/5zZllZAzV99bB40ZqwK2",
+ "fields": {
+  "organizationRef": {
+   "referenceValue": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2"
+  },
+  "hide": {
+   "booleanValue": false
+  },
+  "created": {
+   "timestampValue": "2023-03-22T10:11:18.656Z"
+  },
+  "type": {
+   "stringValue": "VIDEO"
+  },
+  "dataSource": {
+   "mapValue": {
+    "fields": {
+     "name": {
+      "stringValue": "JOJ"
+     }
+    }
+   }
+  },
+  "profiles": {
+   "mapValue": {
+    "fields": {
+     "1080p": {
+      "mapValue": {
+       "fields": {
+        "progress": {
+         "integerValue": "100"
+        }
+       }
+      }
+     },
+     "404p": {
+      "mapValue": {
+       "fields": {
+        "progress": {
+         "integerValue": "100"
+        }
+       }
+      }
+     },
+     "720p": {
+      "mapValue": {
+       "fields": {
+        "progress": {
+         "integerValue": "100"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "videoInfo": {
+   "mapValue": {
+    "fields": {
+     "audioTracks": {
+      "arrayValue": {
+       "values": [
+        {
+         "mapValue": {
+          "fields": {
+           "role": {
+            "stringValue": "main"
+           },
+           "channels": {
+            "stringValue": "2.0"
+           },
+           "lang": {
+            "stringValue": "en"
+           }
+          }
+         }
+        },
+        {
+         "mapValue": {
+          "fields": {
+           "role": {
+            "stringValue": "main"
+           },
+           "channels": {
+            "stringValue": "2.0"
+           },
+           "lang": {
+            "stringValue": "en"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     "subtitleTracks": {
+      "arrayValue": {}
+     },
+     "seekingMatrix": {
+      "mapValue": {
+       "fields": {
+        "columns": {
+         "integerValue": "8"
+        },
+        "pattern": {
+         "stringValue": "http://cnt.iptv.joj.sk/contentserver/contents/70368744177682256/categories/preview_track_medium/{seq}.jpg"
+        },
+        "width": {
+         "integerValue": "226"
+        },
+        "interval": {
+         "integerValue": "10"
+        },
+        "rows": {
+         "integerValue": "8"
+        },
+        "height": {
+         "integerValue": "128"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "duration": {
+   "integerValue": "3123000"
+  },
+  "sources": {
+   "arrayValue": {
+    "values": [
+     {
+      "mapValue": {
+       "fields": {
+        "codec": {
+         "stringValue": "h264"
+        },
+        "protocol": {
+         "stringValue": "hls"
+        },
+        "encryption": {
+         "stringValue": "none"
+        },
+        "priority": {
+         "integerValue": "1"
+        },
+        "url": {
+         "stringValue": "https://st01-2.iptv.joj.sk/70368744177682256-pc.m3u8"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "codec": {
+         "stringValue": "h264"
+        },
+        "protocol": {
+         "stringValue": "hls"
+        },
+        "encryption": {
+         "stringValue": "none"
+        },
+        "priority": {
+         "integerValue": "1"
+        },
+        "url": {
+         "stringValue": "https://st02-2.iptv.joj.sk/70368744177682256-pc.m3u8"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "codec": {
+         "stringValue": "h264"
+        },
+        "protocol": {
+         "stringValue": "hls"
+        },
+        "encryption": {
+         "stringValue": "none"
+        },
+        "priority": {
+         "integerValue": "1"
+        },
+        "url": {
+         "stringValue": "https://st03-2.iptv.joj.sk/70368744177682256-pc.m3u8"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "codec": {
+         "stringValue": "h264"
+        },
+        "protocol": {
+         "stringValue": "dash"
+        },
+        "encryption": {
+         "stringValue": "none"
+        },
+        "priority": {
+         "integerValue": "1"
+        },
+        "url": {
+         "stringValue": "https://st01-3.iptv.joj.sk/70368744177682256-pc.mpd"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "codec": {
+         "stringValue": "h264"
+        },
+        "protocol": {
+         "stringValue": "dash"
+        },
+        "encryption": {
+         "stringValue": "none"
+        },
+        "priority": {
+         "integerValue": "1"
+        },
+        "url": {
+         "stringValue": "https://st02-3.iptv.joj.sk/70368744177682256-pc.mpd"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "codec": {
+         "stringValue": "h264"
+        },
+        "protocol": {
+         "stringValue": "dash"
+        },
+        "encryption": {
+         "stringValue": "none"
+        },
+        "priority": {
+         "integerValue": "1"
+        },
+        "url": {
+         "stringValue": "https://st03-3.iptv.joj.sk/70368744177682256-pc.mpd"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  "transcodingStatus": {
+   "stringValue": "ENCODING_DONE"
+  },
+  "cover": {
+   "stringValue": "https://cnt.iptv.joj.sk/contentserver/contents/5zZllZAzV99bB40ZqwK2/categories/assets/resize/544x306/cover.jpg"
+  },
+  "description": {
+   "mapValue": {
+    "fields": {
+     "cs": {
+      "stringValue": "Boli prvou európskou civilizáciou doby bronzovej. Vládli Kréte a celému Stredomoriu viac ako tisíc rokov, pričom najväčší rozkvet dosiahli približne v rokoch 2700 až 1500 pred n. l. Minojci. Čo spôsobilo zánik ich vyspelej kultúry?"
+     },
+     "sk": {
+      "stringValue": "Boli prvou európskou civilizáciou doby bronzovej. Vládli Kréte a celému Stredomoriu viac ako tisíc rokov, pričom najväčší rozkvet dosiahli približne v rokoch 2700 až 1500 pred n. l. Minojci. Čo spôsobilo zánik ich vyspelej kultúry?"
+     },
+     "en": {
+      "stringValue": "Boli prvou európskou civilizáciou doby bronzovej. Vládli Kréte a celému Stredomoriu viac ako tisíc rokov, pričom najväčší rozkvet dosiahli približne v rokoch 2700 až 1500 pred n. l. Minojci. Čo spôsobilo zánik ich vyspelej kultúry?"
+     }
+    }
+   }
+  },
+  "externals": {
+   "mapValue": {
+    "fields": {
+     "tvProfiContentId": {
+      "stringValue": "F19450"
+     },
+     "tvProfiProvysId": {
+      "stringValue": "1-221271-0000"
+     },
+     "provysId": {
+      "stringValue": "W149741"
+     },
+     "tvProfiHouseId": {
+      "stringValue": "W149741"
+     },
+     "tvProfiTitleSk": {
+      "stringValue": "Skutečná Atlantida"
+     },
+     "contentId": {
+      "stringValue": "70368744177682256"
+     },
+     "tvProfiDistributor": {
+      "stringValue": "Off the Fence"
+     },
+     "tvProfiTitleOriginal": {
+      "stringValue": "Real Atlantis, The"
+     },
+     "tvProfiType": {
+      "stringValue": "movie"
+     },
+     "tvProfiProgramId": {
+      "stringValue": "19450"
+     }
+    }
+   }
+  },
+  "contentType": {
+   "stringValue": "FILM"
+  },
+  "name": {
+   "mapValue": {
+    "fields": {
+     "cs": {
+      "stringValue": "Skutočná Atlantída"
+     },
+     "de": {
+      "stringValue": ""
+     },
+     "pt": {
+      "stringValue": ""
+     },
+     "sk": {
+      "stringValue": "Skutočná Atlantída"
+     },
+     "en": {
+      "stringValue": "Skutočná Atlantída"
+     },
+     "it": {
+      "stringValue": ""
+     },
+     "fr": {
+      "stringValue": ""
+     },
+     "pl": {
+      "stringValue": ""
+     },
+     "hu": {
+      "stringValue": ""
+     },
+     "es": {
+      "stringValue": ""
+     }
+    }
+   }
+  },
+  "urlName": {
+   "mapValue": {
+    "fields": {
+     "cs": {
+      "arrayValue": {
+       "values": [
+        {
+         "stringValue": "skutocna-atlantida"
+        }
+       ]
+      }
+     },
+     "sk": {
+      "arrayValue": {
+       "values": [
+        {
+         "stringValue": "skutocna-atlantida"
+        }
+       ]
+      }
+     },
+     "en": {
+      "arrayValue": {
+       "values": [
+        {
+         "stringValue": "skutocna-atlantida"
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "defaultName": {
+   "stringValue": "Skutocna Atlantida"
+  },
+  "organizationAccessRefs": {
+   "arrayValue": {}
+  },
+  "processingStatus": {
+   "stringValue": "DONE"
+  },
+  "pgRating": {
+   "stringValue": "7+"
+  },
+  "year": {
+   "integerValue": "2006"
+  },
+  "tags": {
+   "arrayValue": {
+    "values": [
+     {
+      "referenceValue": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/ATpCZv0eXYImMvftr7x0"
+     },
+     {
+      "referenceValue": "projects/tivio-production/databases/(default)/documents/tags/Q7f2cNmZORQKVuTT279u"
+     },
+     {
+      "referenceValue": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/4haYQEXF5hfk49SJzrGR"
+     },
+     {
+      "referenceValue": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/q7Zg7bkPU548ufOOVhBg"
+     },
+     {
+      "referenceValue": "projects/tivio-production/databases/(default)/documents/organizations/dEpbY0V54AE34rFO7dB2/tags/ETbXN353a6y8hgfYMYnA"
+     }
+    ]
+   }
+  },
+  "publishedStatus": {
+   "stringValue": "PUBLISHED"
+  },
+  "linkedVideos": {
+   "arrayValue": {
+    "values": [
+     {
+      "mapValue": {
+       "fields": {
+        "type": {
+         "stringValue": "TRAILER"
+        },
+        "videoRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/videos/XQyphNCAgPcRuI4TSZGv"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "type": {
+         "stringValue": "TRAILER"
+        },
+        "videoRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/videos/YVulfN3yCCm4B8iWW7qV"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  "monetizations": {
+   "arrayValue": {
+    "values": [
+     {
+      "mapValue": {
+       "fields": {
+        "prices": {
+         "mapValue": {
+          "fields": {
+           "USD": {
+            "doubleValue": 5.99
+           },
+           "EUR": {
+            "doubleValue": 5.99
+           },
+           "CZK": {
+            "integerValue": "148"
+           }
+          }
+         }
+        },
+        "placementType": {
+         "stringValue": "condition"
+        },
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/AaCK8OPh63O0dm46gCdh"
+        },
+        "type": {
+         "stringValue": "subscription"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "placementType": {
+         "stringValue": "condition"
+        },
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/EJoHVPUp79g0kzkstP3y"
+        },
+        "prices": {
+         "mapValue": {
+          "fields": {
+           "CZK": {
+            "integerValue": "750"
+           },
+           "USD": {
+            "doubleValue": 29.95
+           },
+           "EUR": {
+            "doubleValue": 29.95
+           }
+          }
+         }
+        },
+        "type": {
+         "stringValue": "subscription"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "type": {
+         "stringValue": "subscription"
+        },
+        "placementType": {
+         "stringValue": "condition"
+        },
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/WAjez2gKi1HVhG9Fqwgb"
+        },
+        "prices": {
+         "mapValue": {
+          "fields": {
+           "CZK": {
+            "integerValue": "1474"
+           },
+           "USD": {
+            "doubleValue": 59.9
+           },
+           "EUR": {
+            "doubleValue": 59.9
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "prices": {
+         "mapValue": {}
+        },
+        "placementType": {
+         "stringValue": "condition"
+        },
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/28J96qslKSwuVRm81dlr"
+        },
+        "type": {
+         "stringValue": "subscription"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "prices": {
+         "mapValue": {}
+        },
+        "placementType": {
+         "stringValue": "condition"
+        },
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/3goayFqnYVfvc78Ol5dB"
+        },
+        "type": {
+         "stringValue": "subscription"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "type": {
+         "stringValue": "advertisement"
+        },
+        "placementType": {
+         "stringValue": "condition"
+        },
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/HxnRzkvUMhcFbgHh24Cf"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "type": {
+         "stringValue": "subscription"
+        },
+        "prices": {
+         "mapValue": {
+          "fields": {
+           "CZK": {
+            "nullValue": null
+           },
+           "USD": {
+            "nullValue": null
+           },
+           "EUR": {
+            "integerValue": "199"
+           }
+          }
+         }
+        },
+        "placementType": {
+         "stringValue": "condition"
+        },
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/1ztapEBhFX5fIGcFCAhY"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/PycLLsV4QZ96hsDr7z38"
+        },
+        "type": {
+         "stringValue": "subscription"
+        },
+        "prices": {
+         "mapValue": {
+          "fields": {
+           "CZK": {
+            "nullValue": null
+           },
+           "EUR": {
+            "doubleValue": 6.99
+           },
+           "USD": {
+            "nullValue": null
+           }
+          }
+         }
+        },
+        "placementType": {
+         "stringValue": "condition"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/C1mGQTNS5lvZxFtvnwcL"
+        },
+        "type": {
+         "stringValue": "subscription"
+        },
+        "prices": {
+         "mapValue": {}
+        },
+        "placementType": {
+         "stringValue": "condition"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/XvfEMwo6GXX0ZyCe19sP"
+        },
+        "type": {
+         "stringValue": "subscription"
+        },
+        "prices": {
+         "mapValue": {}
+        },
+        "placementType": {
+         "stringValue": "condition"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/SjPcn0e7fwpsJBGe2zxD"
+        },
+        "type": {
+         "stringValue": "subscription"
+        },
+        "prices": {
+         "mapValue": {
+          "fields": {
+           "CZK": {
+            "nullValue": null
+           },
+           "EUR": {
+            "doubleValue": 9.99
+           },
+           "PLN": {
+            "nullValue": null
+           },
+           "USD": {
+            "nullValue": null
+           }
+          }
+         }
+        },
+        "placementType": {
+         "stringValue": "condition"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/miWAA7DzugroonWB9jXj"
+        },
+        "type": {
+         "stringValue": "subscription"
+        },
+        "prices": {
+         "mapValue": {}
+        },
+        "placementType": {
+         "stringValue": "condition"
+        }
+       }
+      }
+     },
+     {
+      "mapValue": {
+       "fields": {
+        "monetizationRef": {
+         "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/cfa2da462affc0980f78"
+        },
+        "type": {
+         "stringValue": "subscription"
+        },
+        "prices": {
+         "mapValue": {
+          "fields": {
+           "CZK": {
+            "nullValue": null
+           },
+           "EUR": {
+            "doubleValue": 6.99
+           },
+           "USD": {
+            "nullValue": null
+           }
+          }
+         }
+        },
+        "placementType": {
+         "stringValue": "condition"
+        }
+       }
+      }
+     }
+    ]
+   }
+  },
+  "assets": {
+   "mapValue": {
+    "fields": {
+     "cover": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/cover?scale=@1&v=271ed8c337"
+           }
+          }
+         }
+        },
+        "@2": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/cover?scale=@2&v=271ed8c337"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "background_banner_mobile": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/background_banner_mobile?scale=@1&v=271ed8c337"
+           }
+          }
+         }
+        },
+        "@2": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/background_banner_mobile?scale=@2&v=271ed8c337"
+           }
+          }
+         }
+        },
+        "@3": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/background_banner_mobile?scale=@3&v=271ed8c337"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "banner": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/banner?scale=@1&v=271ed8c337"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "video_detail": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/video_detail?scale=@1&v=271ed8c337"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "portrait": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/portrait?scale=@1&v=271ed8c337"
+           }
+          }
+         }
+        },
+        "@2": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/portrait?scale=@2&v=271ed8c337"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "banner_mobile": {
+      "mapValue": {
+       "fields": {
+        "@1": {
+         "mapValue": {
+          "fields": {
+           "background": {
+            "stringValue": "https://assets.tivio.studio/videos/5zZllZAzV99bB40ZqwK2/banner_mobile?scale=@1&v=271ed8c337"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "createTime": "2023-03-22T10:11:18.947218Z",
+ "updateTime": "2026-11-13T19:40:31.097406Z"
+}

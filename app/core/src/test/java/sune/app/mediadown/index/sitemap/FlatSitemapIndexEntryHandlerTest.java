@@ -121,6 +121,44 @@ class FlatSitemapIndexEntryHandlerTest {
 	}
 
 	@Test
+	void mapsUrlsKeepingTheNewestLastmodAndSkippingNulls(@TempDir Path dir) throws Exception {
+		Map<String, String> documents = Map.of(
+			"https://a/index.xml", INDEX,
+			"https://a/sitemap/123/sitemap_programme_1.xml", SitemapTestUtils.xml(
+				"https://a/show/1/10|2026-11-01T00:00:00+00:00",
+				"https://a/show/2/20|2026-11-02T00:00:00+00:00",
+				"https://a/other/1"
+			),
+			"https://a/sitemap/123/sitemap_programme_2.xml", SitemapTestUtils.xml(
+				"https://a/show/1/11|2026-11-05T00:00:00+00:00",
+				"https://a/show/1/12|2026-11-03T00:00:00+00:00"
+			)
+		);
+		Pattern episode = Pattern.compile("^/show/(\\d+)/\\d+$");
+		FlatSitemapIndexEntryHandler handler = new FlatSitemapIndexEntryHandler(
+			"movie", PROGRAMMES, (_) -> true,
+			(uri) -> {
+				var matcher = episode.matcher(uri.getPath());
+				return matcher.matches() ? URI.create("https://a/show/" + matcher.group(1)) : null;
+			},
+			(uri, type, filter) -> {
+				Path file = Files.createTempFile(dir, "sitemap_", ".xml");
+				Files.writeString(file, documents.get(uri.toString()), StandardCharsets.UTF_8);
+				return SitemapDownload.listed(Sitemap.of(file), type, filter);
+			}
+		);
+
+		List<Listed> listed = handler.list(URI.create("https://a/index.xml"));
+
+		assertEquals(
+			List.of(URI.create("https://a/show/1"), URI.create("https://a/show/2")),
+			listed.stream().map(Listed::uri).toList()
+		);
+		assertEquals(OffsetDateTime.parse("2026-11-05T00:00:00Z"), listed.get(0).changedAt());
+		assertEquals(OffsetDateTime.parse("2026-11-02T00:00:00Z"), listed.get(1).changedAt());
+	}
+
+	@Test
 	void failedSitemapFailsTheListing(@TempDir Path dir) {
 		FlatSitemapIndexEntryHandler handler = handler(dir, Map.of(
 			"https://a/index.xml", INDEX,

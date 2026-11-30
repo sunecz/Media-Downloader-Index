@@ -20,10 +20,9 @@ import sune.app.mediadown.index.tracking.EntryHandler;
 import sune.app.mediadown.index.tracking.Outcome;
 
 /**
- * Lists the URLs of all the index's sitemaps accepted by the filter as the index's own children,
- * so they keep their parent even when the sitemaps are renamed or the URLs move between them.
- * A failed sitemap fails the fetch, a partial listing would deactivate its URLs. URLs not accepted
- * by the URL filter are skipped.
+ * Lists the URLs of the index's sitemaps accepted by the filter as the index's own children, so
+ * they keep their parent when sitemaps are renamed. A failed sitemap fails the fetch, a partial
+ * listing would deactivate URLs. The URLs may be {@link #mapping mapped} or skipped.
  */
 public final class FlatSitemapIndexEntryHandler implements EntryHandler {
 
@@ -32,6 +31,7 @@ public final class FlatSitemapIndexEntryHandler implements EntryHandler {
 	private final String childKind;
 	private final Predicate<URI> filter;
 	private final Predicate<URI> urlFilter;
+	private final Function<URI, URI> urlMapper;
 	private final Lister lister;
 
 	public FlatSitemapIndexEntryHandler(
@@ -52,10 +52,34 @@ public final class FlatSitemapIndexEntryHandler implements EntryHandler {
 		this(childKind, filter, urlFilter, lister(requests));
 	}
 
+	/**
+	 * @param urlMapper maps an accepted URL to the listed one (e.g. an episode to its show), or to
+	 *                  {@code null} to skip it; the newest lastmod of the URLs mapped to one wins
+	 */
+	public static FlatSitemapIndexEntryHandler mapping(
+			String childKind,
+			Predicate<URI> filter,
+			Function<URI, URI> urlMapper,
+			Function<URI, Request.Builder> requests
+	) {
+		return new FlatSitemapIndexEntryHandler(childKind, filter, (_) -> true, urlMapper, lister(requests));
+	}
+
 	FlatSitemapIndexEntryHandler(String childKind, Predicate<URI> filter, Predicate<URI> urlFilter, Lister lister) {
+		this(childKind, filter, urlFilter, Function.identity(), lister);
+	}
+
+	FlatSitemapIndexEntryHandler(
+			String childKind,
+			Predicate<URI> filter,
+			Predicate<URI> urlFilter,
+			Function<URI, URI> urlMapper,
+			Lister lister
+	) {
 		this.childKind = Objects.requireNonNull(childKind);
 		this.filter = Objects.requireNonNull(filter);
 		this.urlFilter = Objects.requireNonNull(urlFilter);
+		this.urlMapper = Objects.requireNonNull(urlMapper);
 		this.lister = Objects.requireNonNull(lister);
 	}
 
@@ -83,6 +107,16 @@ public final class FlatSitemapIndexEntryHandler implements EntryHandler {
 		return b.changedAt().isAfter(a.changedAt()) ? b : a;
 	}
 
+	private Listed mapped(Listed listed) {
+		URI uri = urlMapper.apply(listed.uri());
+
+		if(uri == null) {
+			return null;
+		}
+
+		return uri.equals(listed.uri()) ? listed : listed.withUri(uri);
+	}
+
 	List<Listed> list(URI index) throws Exception {
 		List<Listed> sitemaps = lister.list(index, SitemapUrlIterator.Type.INDEX, filter);
 
@@ -95,7 +129,11 @@ public final class FlatSitemapIndexEntryHandler implements EntryHandler {
 
 		for(Listed sitemap : sitemaps) {
 			List<Listed> listed = lister.list(sitemap.uri(), SitemapUrlIterator.Type.URLSET, (_) -> true);
-			List<Listed> accepted = listed.stream().filter((l) -> urlFilter.test(l.uri())).toList();
+			List<Listed> accepted = listed.stream()
+				.filter((l) -> urlFilter.test(l.uri()))
+				.map(this::mapped)
+				.filter(Objects::nonNull)
+				.toList();
 			skipped += listed.size() - accepted.size();
 			listings.add(accepted);
 		}
