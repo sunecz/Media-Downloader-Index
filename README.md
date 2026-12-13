@@ -81,6 +81,7 @@ The script requires a `.envrc` file with the following environment variables:
 	export APP_ARCHIVE="on"                       # Optional: record archive snapshots, see Archive (on, off; default off)
 	export APP_ARCHIVE_DIR=""                     # Optional: archive directory (default $APP_STORAGE_DIR/archive)
 	export APP_INITIAL_RUN="normal"               # Optional: action on start, see Archive (normal, full, reindex; default normal)
+	export APP_EPISODES_FULL_REFRESH="P7D"        # Optional: how often a series' episodes are listed completely, see Episodes (ISO 8601 duration; default P7D)
 
 ### Archive
 With `APP_ARCHIVE=on`, the data obtained while extracting an entity are saved as one ZIP snapshot per entity, e.g. the raw responses as `web/N.meta` (request, status, headers) and `web/N.body`. A snapshot is replaced only on a successful sync, so a failed or inaccessible entity keeps its last good one. Saving is asynchronous and best effort.
@@ -156,6 +157,13 @@ The application can be stopped at any time and continues where it left off.
 `program.availability` is the best way to watch a program, shared by all sources: `vod` (on demand, in any tier, paid ones included) > `epg` (only as a broadcast listed in the TV guide) > `unavailable`. NULL means unknown. The source's raw signals stay in `extra`.
 
 A program's class is `<kind>:<lifecycle>:<age>`, e.g. `movie:old` or `tv_series:running:young`. Programs that cannot be watched on demand are `<kind>:epg:<age>` or `<kind>:unavailable:<age>`, revisited at most every 60 days. The age (`young` < 7 days, `recent` < 60 days, `old`) counts from the publication or start date, else from the discovery.
+
+### Episodes
+The episodes of a TV series are listed together with its program, by the source's own API or pages, and stored flat in `episode`. `season` and `number` are set only where the source states them (otherwise NULL), and `availability` is the lowest level that plays the episode: `free` (anyone), `account` (a signed-in user), `paid` (a subscription), `unavailable` (listed but not playable, e.g. not yet broadcast). NULL is unknown. Only `free`, `account` and `paid` episodes are meant to be shown. No source needs an account to be listed.
+
+A listing is either `FULL` (all the episodes, so the stored ones are updated and the removed ones deactivated) or `INCREMENTAL` (the newest first, up to the first page of already stored ones). Series are listed `FULL` every `APP_EPISODES_FULL_REFRESH` (`program.episodes_full_synced_at`) and otherwise incrementally where the source lists newest first and is long to page (Nova, Markíza, TN.cz, Prima Doma, Autosalon, Stream.cz, Oneplay). A failed listing keeps the stored episodes.
+
+A reindex lists incrementally from the archive, whose snapshot of a series holds only the pages of its last pass, and never removes the episodes the snapshot does not hold.
 
 ### Settings
 Set by hand, everything else is learned. Defaults are created on start.

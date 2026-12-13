@@ -1,0 +1,312 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "data": {
+   "id": "db89f8d7-a142-4d2c-8901-c5f380d9aa6b",
+   "title": "Ano, šéfe! VI",
+   "seasonNumber": 6,
+   "episodeCount": 16,
+   "episodes": [
+    {
+     "id": "16977378-2c51-4e63-b806-b8388641be6a",
+     "drupalId": "2618804",
+     "playId": "p164648",
+     "serialNumber": "14/330/00028/0016",
+     "slug": "ano-sefe/ano-sefe-vi/16-ano-sefe-vi-16",
+     "type": "episode",
+     "title": "Ano, šéfe! VI (16)",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "none",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "none",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-16977378-2c51-4e63-b806-b8388641be6a-16x9-1698152735.jpg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-16977378-2c51-4e63-b806-b8388641be6a-3x5-1698152735.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Bratři Pavol a Tomáš Iglo ze Slovenské koliby v Nízkých Tatrách si věří. Oba třicátníci sjezdili svět, mladší Tomáš hrál hokej v Kanadě a Americe, Pavol dělal baviče v turistických resortech napříč Evropou. Koliba podle nich nemá chybu, stačí, aby se o ní lidé dozvěděli, a bude pořád plno. Co řekne Šéf na jejich kapustnicu a halušky s jehněčím?",
+     "additionals": {
+      "ageRating": 12,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 3347,
+      "episodeDisplayType": "default",
+      "episodeNumber": 16,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2016-03-10T20:30:13+00:00",
+      "previewAvailable": false,
+      "seasonId": "db89f8d7-a142-4d2c-8901-c5f380d9aa6b",
+      "seasonNumber": 6,
+      "seasonSerialNumber": "14/330/00028",
+      "seasonTitle": "Ano, šéfe! VI",
+      "trailer": null,
+      "videoLength": 3371,
+      "videoPlayId": "p164648",
+      "videoPreviewLength": null,
+      "webUrl": null,
+      "year": 2014
+     }
+    },
+    {
+     "id": "d0bc5384-fdd4-4c5b-bca5-80fe10e12bcb",
+     "drupalId": "2604647",
+     "playId": "p162591",
+     "serialNumber": "14/330/00028/0015",
+     "slug": "ano-sefe/ano-sefe-vi/15-ano-sefe-vi-15",
+     "type": "episode",
+     "title": "Ano, šéfe! VI (15)",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "none",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "none",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-d0bc5384-fdd4-4c5b-bca5-80fe10e12bcb-16x9-1698136511.jpg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-d0bc5384-fdd4-4c5b-bca5-80fe10e12bcb-3x5-1698136510.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Jídelní lístek tady začíná slovy: „Pondělí – sanitární den.“ Restaurace Zámek Havířov je rarita, patří totiž městu. A to ji opravdu vést neumí. Personál kouká, jak se ulít, a jídlo za moc nestojí. Nový jednatel si zoufá: „Restaurace má náklady jako atomová ponorka a tržby jako šlapadlo na Žermanické přehradě.“ Najde Šéf recept, jak toto „šlapadlo“ změnit v loď?",
+     "additionals": {
+      "ageRating": 12,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 3313,
+      "episodeDisplayType": "default",
+      "episodeNumber": 15,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2016-03-03T20:30:26+00:00",
+      "previewAvailable": false,
+      "seasonId": "db89f8d7-a142-4d2c-8901-c5f380d9aa6b",
+      "seasonNumber": 6,
+      "seasonSerialNumber": "14/330/00028",
+      "seasonTitle": "Ano, šéfe! VI",
+      "trailer": null,
+      "videoLength": 3358,
+      "videoPlayId": "p162591",
+      "videoPreviewLength": null,
+      "webUrl": null,
+      "year": 2014
+     }
+    },
+    {
+     "id": "f0c532f3-ffa2-4c3e-b01f-7a389b372b37",
+     "drupalId": "2594200",
+     "playId": "p159961",
+     "serialNumber": "14/330/00028/0014",
+     "slug": "ano-sefe/ano-sefe-vi/14-ano-sefe-vi-14",
+     "type": "episode",
+     "title": "Ano, šéfe! VI (14)",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "none",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "none",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-f0c532f3-ffa2-4c3e-b01f-7a389b372b37-16x9-1698059116.jpeg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-f0c532f3-ffa2-4c3e-b01f-7a389b372b37-3x5-1698059116.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Tohle Šéf ještě nezažil. Zavítá do podniku na Akademii výtvarných umění, který tu otevřel Vojtěch Fröhlich. Věnuje se konceptuální tvorbě, dokázal prolézt akademií do třetího patra bez dotyku země. Restauraci vzal umělec vážně, šel se vyučit kuchařem, při závěrečné zkoušce ale propadl. Šéf to tu nebude mít jednoduché, většina umělců popkulturou pohrdá. Atmosféru vystihují slova studenta-číšníka: „Ano, šéfe! – to je ten pořad, co se na něj dívají chlapi s lahváčem?“",
+     "additionals": {
+      "ageRating": 12,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 3258,
+      "episodeDisplayType": "default",
+      "episodeNumber": 14,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2016-02-25T20:31:24+00:00",
+      "previewAvailable": false,
+      "seasonId": "db89f8d7-a142-4d2c-8901-c5f380d9aa6b",
+      "seasonNumber": 6,
+      "seasonSerialNumber": "14/330/00028",
+      "seasonTitle": "Ano, šéfe! VI",
+      "trailer": null,
+      "videoLength": 3304,
+      "videoPlayId": "p159961",
+      "videoPreviewLength": null,
+      "webUrl": null,
+      "year": 2014
+     }
+    }
+   ],
+   "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+   "genres": [],
+   "ageRating": null
+  },
+  "datetime": "2026-12-13T00:04:59+00:00"
+ },
+ "id": "web-1"
+}

@@ -8,6 +8,7 @@ import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.sitemap.FlatSitemapIndexEntryHandler;
 import sune.app.mediadown.index.sitemap.SitemapIndexEntryHandler;
@@ -30,11 +31,13 @@ public final class OneplayWebsite implements Website {
 
 	private final LinkedDataHydrator hydrator;
 	private final ProgramRepository programs;
+	private final EpisodeRepository episodes;
 
 	// Allow to create an instance when registering the engine
-	public OneplayWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
+	public OneplayWebsite(Common common, Normalizer normalizer, ProgramRepository programs, EpisodeRepository episodes) {
 		this.hydrator = new OneplayLinkedDataHydrator(common, normalizer);
 		this.programs = programs;
+		this.episodes = episodes;
 	}
 
 	@Override
@@ -45,7 +48,9 @@ public final class OneplayWebsite implements Website {
 		);
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
-			new ProgramEntryHandler(hydrator, TVSeries::new, programs)
+			new ProgramEntryHandler(
+				hydrator, TVSeries::new, programs, new OneplayEpisodeLister(Requests::of), episodes
+			)
 		);
 
 		registrar.handler(

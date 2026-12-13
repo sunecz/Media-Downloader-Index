@@ -10,6 +10,7 @@ import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.plugin.jojplay.JojPlayLister.Kind;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.tracking.EntryRegistrar;
 import sune.app.mediadown.index.util.Common;
@@ -26,18 +27,25 @@ public final class JojPlayWebsite implements Website {
 
 	private final JojPlayHydrator hydrator;
 	private final ProgramRepository programs;
+	private final EpisodeRepository episodes;
 
 	// Allow to create an instance when registering the engine
-	public JojPlayWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
+	public JojPlayWebsite(Common common, Normalizer normalizer, ProgramRepository programs, EpisodeRepository episodes) {
 		// Cached for all programs, so not part of a program's snapshot
 		JojPlayTags tags = new JojPlayTags(Firestore.api((uri) -> Requests.of(uri).archive(false)));
 		this.hydrator = new JojPlayHydrator(common, normalizer, Firestore.documents(Requests::of), tags);
 		this.programs = programs;
+		this.episodes = episodes;
 	}
 
 	@Override
 	public void register(EntryRegistrar registrar) {
-		registrar.handler(ProgramEntryHandler.KIND_TV_SERIES, new ProgramEntryHandler(hydrator, TVSeries::new, programs));
+		registrar.handler(
+			ProgramEntryHandler.KIND_TV_SERIES,
+			new ProgramEntryHandler(
+				hydrator, TVSeries::new, programs, new JojPlayEpisodeLister(Requests::of), episodes
+			)
+		);
 		registrar.handler(ProgramEntryHandler.KIND_MOVIE, new ProgramEntryHandler(hydrator, Movie::new, programs));
 		registrar.handler(
 			KIND_SERIES,

@@ -1,0 +1,57 @@
+{
+ "data": {
+  "episodesPreviewFind": {
+   "totalCount": 43,
+   "items": [
+    {
+     "id": "208522161400001",
+     "playable": true,
+     "title": "1/26 Od začátku",
+     "description": "Píše se září roku 1964. Karel potřebuje udělat rozhodující zkoušku, ale díky seznámení s krásnou studentkou 1. ročníku Evou se celá situace zkomplikuje.",
+     "duration": 3125,
+     "season": {
+      "title": "I. řada"
+     },
+     "date": {
+      "datetime": "2026-01-09T09:35:00.000Z"
+     },
+     "images": {
+      "card": "https://ctfs.ceskatelevize.cz/img/9dq5SSaZ_G0X-tfuCidtOFELpdtWxUmuJ0T5CtdioE0/rs:fit:480:270/sh:0.5/plain/s3/porady-s3/episode/64883bb50fc1557dfa06bc2d/card/od-zacatku-1714581121.jpg"
+     }
+    },
+    {
+     "id": "208522161400002",
+     "playable": true,
+     "title": "2/26 Je to ten pravý?",
+     "description": "Evu s Karlem čeká velké překvapení. Jak si poradí s nenadálou situací?",
+     "duration": 3093,
+     "season": {
+      "title": "I. řada"
+     },
+     "date": {
+      "datetime": "2026-01-14T09:35:00.000Z"
+     },
+     "images": {
+      "card": "https://ctfs.ceskatelevize.cz/img/WreP1EScsB9MIsQkUK_-4GOXmRF2hxuqYTXOUItnaGA/rs:fit:480:270/sh:0.5/plain/s3/porady-s3/episode/64883bb50fc1557dfa06bc30/card/je-to-ten-pravy-1714581122.jpg"
+     }
+    },
+    {
+     "id": "208522161400003",
+     "playable": true,
+     "title": "3/26 Svatba",
+     "description": "Karel a Eva se stěhují do nového bytu. Josef něco Janě tají...",
+     "duration": 3120,
+     "season": {
+      "title": "I. řada"
+     },
+     "date": {
+      "datetime": "2026-01-16T09:35:00.000Z"
+     },
+     "images": {
+      "card": "https://ctfs.ceskatelevize.cz/img/pHBhQ8fyLOCBXRPFKnP4wnk1oXk9ehj_kgCIMSBzsr0/rs:fit:480:270/sh:0.5/plain/s3/porady-s3/episode/64883bb40fc1557dfa06bc29/card/svatba-2-1714581121.jpg"
+     }
+    }
+   ]
+  }
+ }
+}

@@ -15,6 +15,7 @@ public final class Uid {
 	
 	public static final String KIND_PROGRAM = "program";
 	public static final String KIND_PERSON = "person";
+	public static final String KIND_EPISODE = "episode";
 	
 	private static final char[] ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz".toCharArray();
 	private static final int NUM_BYTES = 10; // 80 bits

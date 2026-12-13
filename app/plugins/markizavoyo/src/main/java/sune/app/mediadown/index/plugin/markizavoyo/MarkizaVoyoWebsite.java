@@ -7,6 +7,7 @@ import sune.app.mediadown.index.Website;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.sitemap.FlatSitemapIndexEntryHandler;
 import sune.app.mediadown.index.sitemap.SitemapIndexEntryHandler;
@@ -31,18 +32,22 @@ public final class MarkizaVoyoWebsite implements Website {
 
 	private final MarkizaVoyoLinkedDataHydrator hydrator;
 	private final ProgramRepository programs;
+	private final EpisodeRepository episodes;
 
 	// Allow to create an instance when registering the engine
-	public MarkizaVoyoWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
+	public MarkizaVoyoWebsite(Common common, Normalizer normalizer, ProgramRepository programs, EpisodeRepository episodes) {
 		this.hydrator = new MarkizaVoyoLinkedDataHydrator(common, normalizer);
 		this.programs = programs;
+		this.episodes = episodes;
 	}
 
 	@Override
 	public void register(EntryRegistrar registrar) {
 		registrar.handler(
 			ProgramEntryHandler.KIND_PROGRAM,
-			new ProgramEntryHandler(hydrator, programs)
+			new ProgramEntryHandler(
+				hydrator, programs, ProgramEntryHandler.Lifecycle.DEFAULT, new MarkizaVoyoEpisodeLister(Requests::of), episodes
+			)
 		);
 		registrar.handler(
 			KIND_SITEMAP_INDEX,

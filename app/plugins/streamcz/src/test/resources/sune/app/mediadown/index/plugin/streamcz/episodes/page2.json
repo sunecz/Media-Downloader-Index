@@ -1,0 +1,52 @@
+{
+ "data": {
+  "tagData": {
+   "allEpisodesConnection": {
+    "pageInfo": {
+     "endCursor": "c2",
+     "hasNextPage": false
+    },
+    "edges": [
+     {
+      "node": {
+       "id": "RXBpc29kZTo2NTU5ODc0Nw",
+       "name": "Lásky, průšvihy i velká rozhodnutí. Připomeňte si příběh prvních tří epizod",
+       "namePrefix": null,
+       "urlName": "lasky-prusvihy-i-velka-rozhodnuti-pripomente-si-pribeh-prvnich-tri-epizod-65598747",
+       "duration": 135,
+       "publishTime": {
+        "timestamp": 1792999800
+       },
+       "images": [
+        {
+         "usage": "poster",
+         "url": "https://d853-a.sdn.cz/d_853/c_img_qG_A/kPyfG4fPEeCdpo1teoIKpvAT/6af9.png"
+        }
+       ],
+       "perex": "V divadelním baru NA DNĚ se toho odehrálo víc než dost. Za absurdními situacemi a všudypřítomným humorem se ale skrývají i příběhy, které mají k legraci občas daleko. To nejdůležitější z prvních tří epizod seriálu NA DNĚ v jedné rekapitulaci."
+      }
+     },
+     {
+      "node": {
+       "id": "RXBpc29kZTo2NTUxMDk5Ng",
+       "name": "3. O smrti",
+       "namePrefix": null,
+       "urlName": "o-smrti-65510996",
+       "duration": 1702,
+       "publishTime": {
+        "timestamp": 1780164180
+       },
+       "images": [
+        {
+         "usage": "poster",
+         "url": "https://d853-a.sdn.cz/d_853/c_img_qB_A/nO2CysqjGrCP7qOCaJGwKFau/4f0c.png"
+        }
+       ],
+       "perex": "Jak poznat, kdy člověk opravdu dopadl na dno? Po nečekaném nálezu naše parta zjišťuje, že ze dna se dá odrazit ještě níž. Jak se říká — na posranýho i hajzl spadne!"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

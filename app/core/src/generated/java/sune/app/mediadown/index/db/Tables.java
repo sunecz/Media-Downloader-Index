@@ -7,6 +7,7 @@ package sune.app.mediadown.index.db;
 import sune.app.mediadown.index.db.tables.ClassStats;
 import sune.app.mediadown.index.db.tables.Country;
 import sune.app.mediadown.index.db.tables.DatasetMeta;
+import sune.app.mediadown.index.db.tables.Episode;
 import sune.app.mediadown.index.db.tables.Genre;
 import sune.app.mediadown.index.db.tables.Person;
 import sune.app.mediadown.index.db.tables.Program;
@@ -38,6 +39,11 @@ public class Tables {
      * The table <code>dataset_meta</code>.
      */
     public static final DatasetMeta DATASET_META = DatasetMeta.DATASET_META;
+
+    /**
+     * The table <code>episode</code>.
+     */
+    public static final Episode EPISODE = Episode.EPISODE;
 
     /**
      * The table <code>genre</code>.

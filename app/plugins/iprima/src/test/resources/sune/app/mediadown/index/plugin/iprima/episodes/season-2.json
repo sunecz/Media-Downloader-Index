@@ -1,0 +1,300 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "data": {
+   "id": "b7be1e5b-170a-43b0-9269-eb9c1beffc15",
+   "title": "Ano, šéfe! II",
+   "seasonNumber": 2,
+   "episodeCount": 11,
+   "episodes": [
+    {
+     "id": "330c27f1-c3b8-43ca-bc3e-7c2984490047",
+     "drupalId": "2130245",
+     "playId": "p29161",
+     "serialNumber": "09/330/00009/0011",
+     "slug": "ano-sefe/ano-sefe-ii/11-zakladni-skola-bila-praha-6",
+     "type": "episode",
+     "title": "Základní škola Bílá - Praha 6",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "CUP",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "cz",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-330c27f1-c3b8-43ca-bc3e-7c2984490047-16x9-1692005711.jpg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-330c27f1-c3b8-43ca-bc3e-7c2984490047-3x5-1692005710.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Jsme tu proto, abyste v hospodách nejedli blafy! Uvádí Zdeněk Pohlreich",
+     "additionals": {
+      "ageRating": null,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 2982,
+      "episodeDisplayType": "default",
+      "episodeNumber": 11,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2009-11-24T20:29:00+00:00",
+      "previewAvailable": true,
+      "seasonId": "b7be1e5b-170a-43b0-9269-eb9c1beffc15",
+      "seasonNumber": 2,
+      "seasonSerialNumber": "09/330/00009",
+      "seasonTitle": "Ano, šéfe! II",
+      "trailer": null,
+      "videoLength": 3017,
+      "videoPlayId": "p29161",
+      "videoPreviewLength": 180,
+      "webUrl": null,
+      "year": 2009
+     }
+    },
+    {
+     "id": "53b6a719-504e-46e3-af82-5a45fe2f3c47",
+     "drupalId": "2130244",
+     "playId": "p29581",
+     "serialNumber": "09/330/00009/0010",
+     "slug": "ano-sefe/ano-sefe-ii/10-restaurace-u-dubu-trebic",
+     "type": "episode",
+     "title": "Restaurace U Dubu - Třebíč",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "CUP",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "cz",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-53b6a719-504e-46e3-af82-5a45fe2f3c47-16x9-1692007517.jpg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-53b6a719-504e-46e3-af82-5a45fe2f3c47-3x5-1692007516.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Jsme tu proto, abyste v hospodách nejedli blafy! Uvádí Zdeněk Pohlreich",
+     "additionals": {
+      "ageRating": null,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 2992,
+      "episodeDisplayType": "default",
+      "episodeNumber": 10,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2009-11-17T20:29:00+00:00",
+      "previewAvailable": true,
+      "seasonId": "b7be1e5b-170a-43b0-9269-eb9c1beffc15",
+      "seasonNumber": 2,
+      "seasonSerialNumber": "09/330/00009",
+      "seasonTitle": "Ano, šéfe! II",
+      "trailer": null,
+      "videoLength": 3012,
+      "videoPlayId": "p29581",
+      "videoPreviewLength": 180,
+      "webUrl": null,
+      "year": 2009
+     }
+    },
+    {
+     "id": "147f54bb-d8a6-4f1c-99e5-681bf5f35932",
+     "drupalId": "2129552",
+     "playId": "p30061",
+     "serialNumber": "09/330/00009/0009",
+     "slug": "ano-sefe/ano-sefe-ii/9-motorest-galerie-karlov",
+     "type": "episode",
+     "title": "Motorest Galerie - Karlov",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-147f54bb-d8a6-4f1c-99e5-681bf5f35932-16x9-1691573710.jpg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-147f54bb-d8a6-4f1c-99e5-681bf5f35932-3x5-1691573709.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Jsme tu proto, abyste v hospodách nejedli blafy! Uvádí Zdeněk Pohlreich",
+     "additionals": {
+      "ageRating": null,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 2964,
+      "episodeDisplayType": "default",
+      "episodeNumber": 9,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2009-11-10T20:29:00+00:00",
+      "previewAvailable": true,
+      "seasonId": "b7be1e5b-170a-43b0-9269-eb9c1beffc15",
+      "seasonNumber": 2,
+      "seasonSerialNumber": "09/330/00009",
+      "seasonTitle": "Ano, šéfe! II",
+      "trailer": null,
+      "videoLength": 2984,
+      "videoPlayId": "p30061",
+      "videoPreviewLength": 180,
+      "webUrl": null,
+      "year": 2009
+     }
+    }
+   ],
+   "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+   "genres": [],
+   "ageRating": null
+  },
+  "datetime": "2026-12-13T00:04:59+00:00"
+ },
+ "id": "web-1"
+}

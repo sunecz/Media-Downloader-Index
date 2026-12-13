@@ -12,6 +12,7 @@ import sune.app.mediadown.index.listing.ListingEntryHandler;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.tracking.EntryRegistrar;
 import sune.app.mediadown.index.util.Common;
@@ -26,11 +27,13 @@ public final class TvPrimaDomaWebsite implements Website {
 
 	private final TvPrimaDomaHydrator hydrator;
 	private final ProgramRepository programs;
+	private final EpisodeRepository episodes;
 
 	// Allow to create an instance when registering the engine
-	public TvPrimaDomaWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
+	public TvPrimaDomaWebsite(Common common, Normalizer normalizer, ProgramRepository programs, EpisodeRepository episodes) {
 		this.hydrator = new TvPrimaDomaHydrator(normalizer);
 		this.programs = programs;
+		this.episodes = episodes;
 	}
 
 	static List<URI> programs(Document page) {
@@ -41,7 +44,9 @@ public final class TvPrimaDomaWebsite implements Website {
 	public void register(EntryRegistrar registrar) {
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
-			new ProgramEntryHandler(hydrator, TVSeries::new, programs)
+			new ProgramEntryHandler(
+				hydrator, TVSeries::new, programs, new TvPrimaDomaEpisodeLister(), episodes
+			)
 		);
 		registrar.handler(
 			KIND_PROGRAMS,

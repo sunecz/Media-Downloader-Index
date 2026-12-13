@@ -14,6 +14,7 @@ import org.jooq.impl.QOM.ForeignKeyRule;
 import sune.app.mediadown.index.db.tables.ClassStats;
 import sune.app.mediadown.index.db.tables.Country;
 import sune.app.mediadown.index.db.tables.DatasetMeta;
+import sune.app.mediadown.index.db.tables.Episode;
 import sune.app.mediadown.index.db.tables.Genre;
 import sune.app.mediadown.index.db.tables.Person;
 import sune.app.mediadown.index.db.tables.Program;
@@ -26,6 +27,7 @@ import sune.app.mediadown.index.db.tables.TrackedEntry;
 import sune.app.mediadown.index.db.tables.records.ClassStatsRecord;
 import sune.app.mediadown.index.db.tables.records.CountryRecord;
 import sune.app.mediadown.index.db.tables.records.DatasetMetaRecord;
+import sune.app.mediadown.index.db.tables.records.EpisodeRecord;
 import sune.app.mediadown.index.db.tables.records.GenreRecord;
 import sune.app.mediadown.index.db.tables.records.PersonRecord;
 import sune.app.mediadown.index.db.tables.records.ProgramCountryRecord;
@@ -51,6 +53,9 @@ public class Keys {
     public static final UniqueKey<ClassStatsRecord> CLASS_STATS_PKEY = Internal.createUniqueKey(ClassStats.CLASS_STATS, DSL.name("class_stats_pkey"), new TableField[] { ClassStats.CLASS_STATS.SOURCE_ID, ClassStats.CLASS_STATS.CLASS }, true);
     public static final UniqueKey<CountryRecord> COUNTRY_PKEY = Internal.createUniqueKey(Country.COUNTRY, DSL.name("country_pkey"), new TableField[] { Country.COUNTRY.CODE }, true);
     public static final UniqueKey<DatasetMetaRecord> DATASET_META_PKEY = Internal.createUniqueKey(DatasetMeta.DATASET_META, DSL.name("dataset_meta_pkey"), new TableField[] { DatasetMeta.DATASET_META.ID }, true);
+    public static final UniqueKey<EpisodeRecord> EPISODE_PKEY = Internal.createUniqueKey(Episode.EPISODE, DSL.name("episode_pkey"), new TableField[] { Episode.EPISODE.ID }, true);
+    public static final UniqueKey<EpisodeRecord> EPISODE_UID_KEY = Internal.createUniqueKey(Episode.EPISODE, DSL.name("episode_uid_key"), new TableField[] { Episode.EPISODE.UID }, true);
+    public static final UniqueKey<EpisodeRecord> EPISODE_URI_KEY = Internal.createUniqueKey(Episode.EPISODE, DSL.name("episode_uri_key"), new TableField[] { Episode.EPISODE.URI }, true);
     public static final UniqueKey<GenreRecord> GENRE_PKEY = Internal.createUniqueKey(Genre.GENRE, DSL.name("genre_pkey"), new TableField[] { Genre.GENRE.ID }, true);
     public static final UniqueKey<GenreRecord> GENRE_SLUG_KEY = Internal.createUniqueKey(Genre.GENRE, DSL.name("genre_slug_key"), new TableField[] { Genre.GENRE.SLUG }, true);
     public static final UniqueKey<PersonRecord> PERSON_PKEY = Internal.createUniqueKey(Person.PERSON, DSL.name("person_pkey"), new TableField[] { Person.PERSON.ID }, true);
@@ -74,6 +79,7 @@ public class Keys {
     // -------------------------------------------------------------------------
 
     public static final ForeignKey<ClassStatsRecord, SourceRecord> CLASS_STATS__CLASS_STATS_SOURCE_ID_FKEY = Internal.createForeignKey(ClassStats.CLASS_STATS, DSL.name("class_stats_source_id_fkey"), new TableField[] { ClassStats.CLASS_STATS.SOURCE_ID }, Keys.SOURCE_PKEY, new TableField[] { Source.SOURCE.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<EpisodeRecord, ProgramRecord> EPISODE__EPISODE_PROGRAM_FK = Internal.createForeignKey(Episode.EPISODE, DSL.name("episode_program_fk"), new TableField[] { Episode.EPISODE.PROGRAM_ID, Episode.EPISODE.PROGRAM_TYPE }, Keys.PROGRAM_ID_TYPE, new TableField[] { Program.PROGRAM.ID, Program.PROGRAM.TYPE }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<PersonRecord, SourceRecord> PERSON__PERSON_SOURCE_ID_FKEY = Internal.createForeignKey(Person.PERSON, DSL.name("person_source_id_fkey"), new TableField[] { Person.PERSON.SOURCE_ID }, Keys.SOURCE_PKEY, new TableField[] { Source.SOURCE.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<ProgramRecord, SourceRecord> PROGRAM__PROGRAM_SOURCE_ID_FKEY = Internal.createForeignKey(Program.PROGRAM, DSL.name("program_source_id_fkey"), new TableField[] { Program.PROGRAM.SOURCE_ID }, Keys.SOURCE_PKEY, new TableField[] { Source.SOURCE.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<ProgramCountryRecord, CountryRecord> PROGRAM_COUNTRY__PROGRAM_COUNTRY_COUNTRY_CODE_FKEY = Internal.createForeignKey(ProgramCountry.PROGRAM_COUNTRY, DSL.name("program_country_country_code_fkey"), new TableField[] { ProgramCountry.PROGRAM_COUNTRY.COUNTRY_CODE }, Keys.COUNTRY_PKEY, new TableField[] { Country.COUNTRY.CODE }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);

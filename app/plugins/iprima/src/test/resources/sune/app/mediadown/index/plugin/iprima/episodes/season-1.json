@@ -1,0 +1,312 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "data": {
+   "id": "74c979ab-1230-420d-bf8d-3d538540a603",
+   "title": "Ano, šéfe! I",
+   "seasonNumber": 1,
+   "episodeCount": 12,
+   "episodes": [
+    {
+     "id": "e97fc68d-9542-429c-91d0-7fc336fa717b",
+     "drupalId": "2129545",
+     "playId": "p33931",
+     "serialNumber": "09/330/00002/0012",
+     "slug": "ano-sefe/ano-sefe-i/12-restaurace-fregatta-mechenice",
+     "type": "episode",
+     "title": "Restaurace Fregatta - Měchenice",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-e97fc68d-9542-429c-91d0-7fc336fa717b-16x9-1690538720.jpg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-e97fc68d-9542-429c-91d0-7fc336fa717b-3x5-1690538719.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Jsme tu proto, abyste v hospodách nejedli blafy! Uvádí Zdeněk Pohlreich",
+     "additionals": {
+      "ageRating": 12,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 3001,
+      "episodeDisplayType": "default",
+      "episodeNumber": 12,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2009-05-21T19:24:00+00:00",
+      "previewAvailable": true,
+      "seasonId": "74c979ab-1230-420d-bf8d-3d538540a603",
+      "seasonNumber": 1,
+      "seasonSerialNumber": "09/330/00002",
+      "seasonTitle": "Ano, šéfe! I",
+      "trailer": null,
+      "videoLength": 3021,
+      "videoPlayId": "p33931",
+      "videoPreviewLength": 180,
+      "webUrl": null,
+      "year": 2009
+     }
+    },
+    {
+     "id": "4305cba8-9abf-48f1-8d9a-90a62845a581",
+     "drupalId": "2129543",
+     "playId": "p34092",
+     "serialNumber": "09/330/00002/0011",
+     "slug": "ano-sefe/ano-sefe-i/11-restaurace-pi-local-pisek",
+     "type": "episode",
+     "title": "Restaurace Pí local - Písek",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-4305cba8-9abf-48f1-8d9a-90a62845a581-16x9-1690382121.jpg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-4305cba8-9abf-48f1-8d9a-90a62845a581-3x5-1690382121.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Jsme tu proto, abyste v hospodách nejedli blafy! Uvádí Zdeněk Pohlreich",
+     "additionals": {
+      "ageRating": 12,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 3011,
+      "episodeDisplayType": "default",
+      "episodeNumber": 11,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2009-05-14T19:24:00+00:00",
+      "previewAvailable": true,
+      "seasonId": "74c979ab-1230-420d-bf8d-3d538540a603",
+      "seasonNumber": 1,
+      "seasonSerialNumber": "09/330/00002",
+      "seasonTitle": "Ano, šéfe! I",
+      "trailer": null,
+      "videoLength": 3031,
+      "videoPlayId": "p34092",
+      "videoPreviewLength": 180,
+      "webUrl": null,
+      "year": 2009
+     }
+    },
+    {
+     "id": "7653a050-3882-45b8-87c0-7c30ffb4c79c",
+     "drupalId": "2129542",
+     "playId": "p34464",
+     "serialNumber": "09/330/00002/0010",
+     "slug": "ano-sefe/ano-sefe-i/10-restaurace-mlynsky-domov-jinocany",
+     "type": "episode",
+     "title": "Restaurace Mlýnský domov - Jinočany",
+     "isEpisodeToContinue": false,
+     "distributions": [
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "unregistered"
+      },
+      {
+       "autoplay": "preview",
+       "distributionType": null,
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": null,
+       "showLock": true,
+       "upsell": {
+        "slug": "premium",
+        "title": "Aktivovat PREMIUM"
+       },
+       "userLevel": "free"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "HVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "light"
+      },
+      {
+       "autoplay": "video",
+       "distributionType": "SVOD",
+       "downloadToOffline": false,
+       "error": null,
+       "excludedCountries": [],
+       "geoLock": "eu",
+       "showLock": false,
+       "upsell": null,
+       "userLevel": "premium"
+      }
+     ],
+     "entitlements": [],
+     "images": {
+      "16x9": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-7653a050-3882-45b8-87c0-7c30ffb4c79c-16x9-1690293917.jpg",
+      "16x9wlogo": null,
+      "1x1": null,
+      "3x5": "https://d31b9s05ygj54s.cloudfront.net/prima-plus/image/video-7653a050-3882-45b8-87c0-7c30ffb4c79c-3x5-1690293917.jpg",
+      "3x5wlogo": null,
+      "logo": null
+     },
+     "perex": "Jsme tu proto, abyste v hospodách nejedli blafy! Uvádí Zdeněk Pohlreich",
+     "additionals": {
+      "ageRating": 12,
+      "broadcastChannel": null,
+      "broadcastDateTime": null,
+      "broadcastedAt": null,
+      "continuePosition": null,
+      "endCreditTimecode": 2974,
+      "episodeDisplayType": "default",
+      "episodeNumber": 10,
+      "flags": [],
+      "isPromo": false,
+      "labels": [],
+      "livestreamSchedule": null,
+      "premiereDateTime": "2009-05-07T19:21:00+00:00",
+      "previewAvailable": true,
+      "seasonId": "74c979ab-1230-420d-bf8d-3d538540a603",
+      "seasonNumber": 1,
+      "seasonSerialNumber": "09/330/00002",
+      "seasonTitle": "Ano, šéfe! I",
+      "trailer": null,
+      "videoLength": 2994,
+      "videoPlayId": "p34464",
+      "videoPreviewLength": 180,
+      "webUrl": null,
+      "year": 2009
+     }
+    }
+   ],
+   "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+   "genres": [],
+   "ageRating": null
+  },
+  "datetime": "2026-12-13T00:04:59+00:00"
+ },
+ "id": "web-1"
+}

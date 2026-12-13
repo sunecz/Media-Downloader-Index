@@ -14,6 +14,7 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 
 import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.sitemap.FlatSitemapIndexEntryHandler;
 import sune.app.mediadown.index.sitemap.SitemapIndexEntryHandler;
@@ -27,7 +28,7 @@ class CeskaTelevizeWebsiteTest {
 		Map<String, EntryHandler> handlers = new LinkedHashMap<>();
 		Map<String, URI> seeds = new LinkedHashMap<>();
 		CeskaTelevizeWebsite website = new CeskaTelevizeWebsite(
-			TestSupport.common(), TestSupport.normalizer(), new ProgramRepository(null, null, null, null)
+			TestSupport.common(), TestSupport.normalizer(), new ProgramRepository(null, null, null, null), new EpisodeRepository(null)
 		);
 
 		website.register(new EntryRegistrar() {

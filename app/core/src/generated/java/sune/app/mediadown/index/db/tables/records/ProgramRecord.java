@@ -362,6 +362,34 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
         return (ProgramAvailability) get(23);
     }
 
+    /**
+     * Setter for <code>program.episodes_synced_at</code>.
+     */
+    public void setEpisodesSyncedAt(OffsetDateTime value) {
+        set(24, value);
+    }
+
+    /**
+     * Getter for <code>program.episodes_synced_at</code>.
+     */
+    public OffsetDateTime getEpisodesSyncedAt() {
+        return (OffsetDateTime) get(24);
+    }
+
+    /**
+     * Setter for <code>program.episodes_full_synced_at</code>.
+     */
+    public void setEpisodesFullSyncedAt(OffsetDateTime value) {
+        set(25, value);
+    }
+
+    /**
+     * Getter for <code>program.episodes_full_synced_at</code>.
+     */
+    public OffsetDateTime getEpisodesFullSyncedAt() {
+        return (OffsetDateTime) get(25);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -385,7 +413,7 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
     /**
      * Create a detached, initialised ProgramRecord
      */
-    public ProgramRecord(Long id, String uid, URI uri, ProgramType type, Short sourceId, String title, String description, URI image, Short year, Short ageRating, OffsetDateTime datePublished, Duration duration, LocalDate startDate, LocalDate endDate, Integer numberOfSeasons, Integer numberOfEpisodes, JSONB extra, JSONB sourceData, String sourceDataFormat, Boolean active, OffsetDateTime syncedAt, OffsetDateTime modifiedAt, OffsetDateTime inaccessibleSince, ProgramAvailability availability) {
+    public ProgramRecord(Long id, String uid, URI uri, ProgramType type, Short sourceId, String title, String description, URI image, Short year, Short ageRating, OffsetDateTime datePublished, Duration duration, LocalDate startDate, LocalDate endDate, Integer numberOfSeasons, Integer numberOfEpisodes, JSONB extra, JSONB sourceData, String sourceDataFormat, Boolean active, OffsetDateTime syncedAt, OffsetDateTime modifiedAt, OffsetDateTime inaccessibleSince, ProgramAvailability availability, OffsetDateTime episodesSyncedAt, OffsetDateTime episodesFullSyncedAt) {
         super(Program.PROGRAM);
 
         setId(id);
@@ -412,6 +440,8 @@ public class ProgramRecord extends UpdatableRecordImpl<ProgramRecord> {
         setModifiedAt(modifiedAt);
         setInaccessibleSince(inaccessibleSince);
         setAvailability(availability);
+        setEpisodesSyncedAt(episodesSyncedAt);
+        setEpisodesFullSyncedAt(episodesFullSyncedAt);
         resetTouchedOnNotNull();
     }
 }

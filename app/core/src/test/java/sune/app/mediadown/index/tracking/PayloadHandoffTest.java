@@ -60,7 +60,6 @@ class PayloadHandoffTest {
 		LinkedDataHydrator hydrator = new LinkedDataHydrator() {
 
 			@Override
-			@SuppressWarnings("unchecked")
 			public <T> T hydrate(T object) {
 				((Program) object).title("hydrated");
 				return object;

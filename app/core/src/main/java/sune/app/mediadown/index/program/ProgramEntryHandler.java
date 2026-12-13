@@ -19,6 +19,7 @@ import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.exception.HttpStatusException;
 import sune.app.mediadown.index.exception.MissingLinkedDataException;
+import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.tracking.EntryHandler;
@@ -39,6 +40,11 @@ import sune.app.mediadown.index.util.LinkedDataHydrator;
  * <p>
  * Entries of {@link #KIND_PROGRAM} get their type from the page, see {@link TypedHydrator}. Their
  * classes are named by the program's type, as those of the typed kinds.
+ * <p>
+ * With an {@link EpisodeLister}, the episodes of a series are listed and synchronized with it. A series
+ * is listed in full when it was never or not for the {@link EpisodeRepository#fullRefresh()}, otherwise
+ * incrementally. Re-indexing lists incrementally, so it needs no more requests than the pass archived.
+ * A listing that fails or is empty keeps the stored episodes.
  */
 public final class ProgramEntryHandler implements EntryHandler {
 
@@ -60,6 +66,8 @@ public final class ProgramEntryHandler implements EntryHandler {
 	private final TypedHydrator hydrator;
 	private final ProgramRepository programs;
 	private final Lifecycle lifecycle;
+	private final EpisodeLister episodeLister;
+	private final EpisodeRepository episodes;
 
 	public ProgramEntryHandler(
 		LinkedDataHydrator hydrator,
@@ -78,6 +86,29 @@ public final class ProgramEntryHandler implements EntryHandler {
 		this(typed(hydrator, factory), programs, lifecycle);
 	}
 
+	/** Lists the episodes of series. */
+	public ProgramEntryHandler(
+		LinkedDataHydrator hydrator,
+		Supplier<? extends Program> factory,
+		ProgramRepository programs,
+		EpisodeLister episodeLister,
+		EpisodeRepository episodes
+	) {
+		this(hydrator, factory, programs, Lifecycle.DEFAULT, episodeLister, episodes);
+	}
+
+	/** Lists the episodes of series. */
+	public ProgramEntryHandler(
+		LinkedDataHydrator hydrator,
+		Supplier<? extends Program> factory,
+		ProgramRepository programs,
+		Lifecycle lifecycle,
+		EpisodeLister episodeLister,
+		EpisodeRepository episodes
+	) {
+		this(typed(hydrator, factory), programs, lifecycle, episodeLister, episodes);
+	}
+
 	/** For {@link #KIND_PROGRAM} entries. */
 	public ProgramEntryHandler(TypedHydrator hydrator, ProgramRepository programs) {
 		this(hydrator, programs, Lifecycle.DEFAULT);
@@ -85,9 +116,27 @@ public final class ProgramEntryHandler implements EntryHandler {
 
 	/** For {@link #KIND_PROGRAM} entries. */
 	public ProgramEntryHandler(TypedHydrator hydrator, ProgramRepository programs, Lifecycle lifecycle) {
+		this(hydrator, programs, lifecycle, null, null);
+	}
+
+	/** For {@link #KIND_PROGRAM} entries, lists the episodes of series. */
+	public ProgramEntryHandler(
+		TypedHydrator hydrator,
+		ProgramRepository programs,
+		Lifecycle lifecycle,
+		EpisodeLister episodeLister,
+		EpisodeRepository episodes
+	) {
 		this.hydrator = Objects.requireNonNull(hydrator);
 		this.programs = Objects.requireNonNull(programs);
 		this.lifecycle = Objects.requireNonNull(lifecycle);
+
+		if((episodeLister == null) != (episodes == null)) {
+			throw new IllegalArgumentException("The episode lister and repository go together");
+		}
+
+		this.episodeLister = episodeLister;
+		this.episodes = episodes;
 	}
 
 	private static TypedHydrator typed(LinkedDataHydrator hydrator, Supplier<? extends Program> factory) {
@@ -225,9 +274,12 @@ public final class ProgramEntryHandler implements EntryHandler {
 			kindOf(program), program, context.entry().firstSeenAt(), LocalDate.now(ZoneOffset.UTC)
 		);
 
+		EpisodeLister.Listing listing = listEpisodes(program, context);
+
 		return Outcome.ok(entryClass, program.expectedChangeAt(), (c) -> {
 			OffsetDateTime now = OffsetDateTime.now();
-			boolean changed = c.mode() == ExtractionMode.REINDEX
+			boolean reindex = c.mode() == ExtractionMode.REINDEX;
+			boolean changed = reindex
 				? programs.resync(program, now)
 				: programs.sync(program, now);
 
@@ -235,10 +287,45 @@ public final class ProgramEntryHandler implements EntryHandler {
 
 			if(id != null) {
 				c.linkRef(id);
+
+				if(listing != null) {
+					changed |= episodes.sync(
+						id, program.source(), listing.episodes(), listing.full(), now, reindex
+					);
+				}
 			}
 
 			return changed;
 		});
+	}
+
+	/** @return the episodes of the series, {@code null} if none are to be synchronized */
+	private EpisodeLister.Listing listEpisodes(Program program, EntryContext context) throws Exception {
+		if(episodeLister == null || !(program instanceof TVSeries series)) {
+			return null;
+		}
+
+		EpisodeRepository.State state = episodes.state(program.uri());
+		boolean reindex = context.mode() == ExtractionMode.REINDEX;
+		EpisodeLister.Mode mode = !reindex && state.fullDue(OffsetDateTime.now(), episodes.fullRefresh())
+			? EpisodeLister.Mode.FULL
+			: EpisodeLister.Mode.INCREMENTAL;
+
+		try {
+			EpisodeLister.Listing listing = episodeLister.list(series, context, mode, state.known());
+
+			if(listing.episodes().isEmpty()) {
+				logger.debug("No episodes listed, keeping the stored ones: {}", program.uri());
+				return null;
+			}
+
+			return listing;
+		} catch(InterruptedException ex) {
+			throw ex;
+		} catch(Exception ex) {
+			logger.warn("Episodes not listed, keeping the stored ones: {}: {}", program.uri(), ex.toString());
+			return null;
+		}
 	}
 
 	@Override

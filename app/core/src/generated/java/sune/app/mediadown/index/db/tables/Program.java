@@ -45,6 +45,7 @@ import sune.app.mediadown.index.db.enums.ProgramType;
 import sune.app.mediadown.index.db.support.DurationConverter;
 import sune.app.mediadown.index.db.support.UriConverter;
 import sune.app.mediadown.index.db.tables.Country.CountryPath;
+import sune.app.mediadown.index.db.tables.Episode.EpisodePath;
 import sune.app.mediadown.index.db.tables.Genre.GenrePath;
 import sune.app.mediadown.index.db.tables.ProgramCountry.ProgramCountryPath;
 import sune.app.mediadown.index.db.tables.ProgramCredit.ProgramCreditPath;
@@ -194,6 +195,16 @@ public class Program extends TableImpl<ProgramRecord> {
      */
     public final TableField<ProgramRecord, ProgramAvailability> AVAILABILITY = createField(DSL.name("availability"), SQLDataType.VARCHAR.asEnumDataType(ProgramAvailability.class), this, "");
 
+    /**
+     * The column <code>program.episodes_synced_at</code>.
+     */
+    public final TableField<ProgramRecord, OffsetDateTime> EPISODES_SYNCED_AT = createField(DSL.name("episodes_synced_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
+
+    /**
+     * The column <code>program.episodes_full_synced_at</code>.
+     */
+    public final TableField<ProgramRecord, OffsetDateTime> EPISODES_FULL_SYNCED_AT = createField(DSL.name("episodes_full_synced_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
+
     private Program(Name alias, Table<ProgramRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -296,6 +307,18 @@ public class Program extends TableImpl<ProgramRecord> {
             _source = new SourcePath(this, Keys.PROGRAM__PROGRAM_SOURCE_ID_FKEY, null);
 
         return _source;
+    }
+
+    private transient EpisodePath _episode;
+
+    /**
+     * Get the implicit to-many join path to the <code>episode</code> table
+     */
+    public EpisodePath episode() {
+        if (_episode == null)
+            _episode = new EpisodePath(this, null, Keys.EPISODE__EPISODE_PROGRAM_FK.getInverseKey());
+
+        return _episode;
     }
 
     private transient ProgramCountryPath _programCountry;

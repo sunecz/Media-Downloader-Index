@@ -9,6 +9,7 @@ import org.jooq.OrderField;
 import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
 
+import sune.app.mediadown.index.db.tables.Episode;
 import sune.app.mediadown.index.db.tables.Program;
 import sune.app.mediadown.index.db.tables.TrackedEntry;
 
@@ -23,6 +24,7 @@ public class Indexes {
     // INDEX definitions
     // -------------------------------------------------------------------------
 
+    public static final Index EPISODE_PROGRAM_ORDER = Internal.createIndex(DSL.name("episode_program_order"), Episode.EPISODE, new OrderField[] { Episode.EPISODE.PROGRAM_ID, Episode.EPISODE.SEASON, Episode.EPISODE.NUMBER, Episode.EPISODE.ID }, false);
     public static final Index PROGRAM_MODIFIED_AT = Internal.createIndex(DSL.name("program_modified_at"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.MODIFIED_AT }, false);
     public static final Index PROGRAM_SOURCE_TYPE = Internal.createIndex(DSL.name("program_source_type"), Program.PROGRAM, new OrderField[] { Program.PROGRAM.SOURCE_ID, Program.PROGRAM.TYPE }, false);
     public static final Index TRACKED_ENTRY_DUE = Internal.createIndex(DSL.name("tracked_entry_due"), TrackedEntry.TRACKED_ENTRY, new OrderField[] { TrackedEntry.TRACKED_ENTRY.SOURCE_ID, TrackedEntry.TRACKED_ENTRY.SCHEDULED_AT }, false);

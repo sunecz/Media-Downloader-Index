@@ -50,11 +50,11 @@ public final class JooqCodegen {
 							new ForcedType()
 								.withUserType("java.net.URI")
 								.withConverter(SUPPORT + ".UriConverter")
-								.withIncludeExpression("program\\.(uri|image)|tracked_entry\\.uri"),
+								.withIncludeExpression("(program|episode)\\.(uri|image)|tracked_entry\\.uri"),
 							new ForcedType()
 								.withUserType("java.time.Duration")
 								.withConverter(SUPPORT + ".DurationConverter")
-								.withIncludeExpression("program\\.duration|source_stats\\.(i_min|lag)|class_stats\\.i_max")))
+								.withIncludeExpression("(program|episode)\\.duration|source_stats\\.(i_min|lag)|class_stats\\.i_max")))
 					.withGenerate(new Generate()
 						.withJavaTimeTypes(true)
 						.withRecords(true)

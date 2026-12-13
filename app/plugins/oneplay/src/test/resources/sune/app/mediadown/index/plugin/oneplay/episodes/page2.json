@@ -1,0 +1,203 @@
+{
+ "schema": "CarouselDisplayResponse",
+ "result": {
+  "status": "Ok",
+  "schema": "OkResult"
+ },
+ "context": {
+  "requestId": "00000000-0000-4000-8000-000000000101",
+  "clientId": "11111111-1111-4111-8111-111111111111",
+  "sessionId": "22222222-2222-4222-8222-222222222222",
+  "serverId": "33333333-3333-4333-8333-333333333333"
+ },
+ "data": {
+  "carousel": {
+   "id": "show:1;parent:64;carousel:65",
+   "tiles": [
+    {
+     "title": "1259. díl - Stav: ženatý",
+     "action": {
+      "schema": "ApiAppAction",
+      "call": "page.content.display",
+      "params": {
+       "schema": "PageContentDisplayApiAction",
+       "payload": {
+        "contentId": "episode.4243086"
+       },
+       "contentType": "episode"
+      },
+      "route": {
+       "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243086-1259-dil-stav-zenaty",
+       "title": "1259. díl - Stav: ženatý"
+      }
+     },
+     "image": {
+      "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/cd32b924-46a2-4116-9f36-7a70aaf66097?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+     },
+     "tracking": {
+      "type": "episode",
+      "category": "Pořady",
+      "recommended": false,
+      "isPremium": true,
+      "upsell": true,
+      "programType": "011",
+      "pin": 0,
+      "id": "episode.4243086",
+      "title": "1259. díl - Stav: ženatý",
+      "cleanId": "4243086",
+      "schema": "EpisodeTrackingData",
+      "parent": {
+       "type": "show",
+       "category": "Pořady",
+       "recommended": false,
+       "isPremium": false,
+       "id": "show.1",
+       "title": "Ordinace v růžové zahradě 2",
+       "schema": "NoSpecificContentTrackingData"
+      },
+      "episodeNumber": "1259",
+      "season": "27. série"
+     }
+    },
+    {
+     "title": "1258. díl - Rok hada",
+     "action": {
+      "schema": "ApiAppAction",
+      "call": "page.content.display",
+      "params": {
+       "schema": "PageContentDisplayApiAction",
+       "payload": {
+        "contentId": "episode.4243087"
+       },
+       "contentType": "episode"
+      },
+      "route": {
+       "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243087-1258-dil-rok-hada",
+       "title": "1258. díl - Rok hada"
+      }
+     },
+     "image": {
+      "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/dbeea0c4-9ba1-46d0-969e-19ec0828e215?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+     },
+     "tracking": {
+      "type": "episode",
+      "category": "Pořady",
+      "recommended": false,
+      "isPremium": true,
+      "upsell": true,
+      "programType": "011",
+      "pin": 0,
+      "id": "episode.4243087",
+      "title": "1258. díl - Rok hada",
+      "cleanId": "4243087",
+      "schema": "EpisodeTrackingData",
+      "parent": {
+       "type": "show",
+       "category": "Pořady",
+       "recommended": false,
+       "isPremium": false,
+       "id": "show.1",
+       "title": "Ordinace v růžové zahradě 2",
+       "schema": "NoSpecificContentTrackingData"
+      },
+      "episodeNumber": "1258",
+      "season": "27. série"
+     }
+    },
+    {
+     "title": "1257. díl - Menší zlo",
+     "action": {
+      "schema": "ApiAppAction",
+      "call": "page.content.display",
+      "params": {
+       "schema": "PageContentDisplayApiAction",
+       "payload": {
+        "contentId": "episode.4243088"
+       },
+       "contentType": "episode"
+      },
+      "route": {
+       "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243088-1257-dil-mensi-zlo",
+       "title": "1257. díl - Menší zlo"
+      }
+     },
+     "image": {
+      "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/b4ed1184-fc84-4b62-b747-ac7a6383b9ca?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+     },
+     "tracking": {
+      "type": "episode",
+      "category": "Pořady",
+      "recommended": false,
+      "isPremium": true,
+      "upsell": true,
+      "programType": "011",
+      "pin": 0,
+      "id": "episode.4243088",
+      "title": "1257. díl - Menší zlo",
+      "cleanId": "4243088",
+      "schema": "EpisodeTrackingData",
+      "parent": {
+       "type": "show",
+       "category": "Pořady",
+       "recommended": false,
+       "isPremium": false,
+       "id": "show.1",
+       "title": "Ordinace v růžové zahradě 2",
+       "schema": "NoSpecificContentTrackingData"
+      },
+      "episodeNumber": "1257",
+      "season": "27. série"
+     }
+    },
+    {
+     "title": "1256. díl - Nech mě jít",
+     "action": {
+      "schema": "ApiAppAction",
+      "call": "page.content.display",
+      "params": {
+       "schema": "PageContentDisplayApiAction",
+       "payload": {
+        "contentId": "episode.4243089"
+       },
+       "contentType": "episode"
+      },
+      "route": {
+       "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243089-1256-dil-nech-me-jit",
+       "title": "1256. díl - Nech mě jít"
+      }
+     },
+     "image": {
+      "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/e6110cc5-a845-4c5b-b9c6-906c4854a150?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+     },
+     "tracking": {
+      "type": "episode",
+      "category": "Pořady",
+      "recommended": false,
+      "isPremium": true,
+      "upsell": true,
+      "programType": "011",
+      "pin": 0,
+      "id": "episode.4243089",
+      "title": "1256. díl - Nech mě jít",
+      "cleanId": "4243089",
+      "schema": "EpisodeTrackingData",
+      "parent": {
+       "type": "show",
+       "category": "Pořady",
+       "recommended": false,
+       "isPremium": false,
+       "id": "show.1",
+       "title": "Ordinace v růžové zahradě 2",
+       "schema": "NoSpecificContentTrackingData"
+      },
+      "episodeNumber": "1256",
+      "season": "27. série"
+     }
+    }
+   ],
+   "paging": {
+    "next": false
+   }
+  }
+ }
+}

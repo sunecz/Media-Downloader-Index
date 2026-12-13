@@ -1,0 +1,71 @@
+{
+ "data": {
+  "tagData": {
+   "allEpisodesConnection": {
+    "pageInfo": {
+     "endCursor": "c1",
+     "hasNextPage": true
+    },
+    "edges": [
+     {
+      "node": {
+       "id": "RXBpc29kZTo2NTYxNTg4Ng",
+       "name": "6. O konci a začátku",
+       "namePrefix": "S1:E6",
+       "urlName": "6-o-konci-a-zacatku-65615886",
+       "duration": 1734,
+       "publishTime": {
+        "timestamp": 1795807800
+       },
+       "images": [
+        {
+         "usage": "poster",
+         "url": "https://d853-a.sdn.cz/d_853/c_img_qH_A/kPXU1fy4LrDgKF26Z1IgR4UP/a842.png"
+        }
+       ],
+       "perex": "Divadelní sezóna končí a spolu s ní se uzavírá i jedna kapitola klubu NA DNĚ. Když ale něco končí, něco nového zase začíná. Kam povedou další kroky naší šestice? A co všechno musí skončit, aby mohlo něco nového začít?"
+      }
+     },
+     {
+      "node": {
+       "id": "RXBpc29kZTo2NTYwNzk4Nw",
+       "name": "5. O tajemství",
+       "namePrefix": null,
+       "urlName": "5-o-tajemstvi-65607987",
+       "duration": 1168,
+       "publishTime": {
+        "timestamp": 1794598200
+       },
+       "images": [
+        {
+         "usage": "poster",
+         "url": "https://d853-a.sdn.cz/d_853/c_img_qH_A/nQO0xPd86TDyA6jBVJyIWW2Eu/63ad.png"
+        }
+       ],
+       "perex": "Některá tajemství si člověk nechává pro sebe, aby ochránil ostatní. Jiná proto, aby ochránil sám sebe. Michal stojí před rozhodnutím, jestli Filipovi konečně říct pravdu, kterou před ním několik let nevědomky skrýval. Jenže ani Filip není tak otevřený, jak by se mohlo zdát. A některé věci se zkrátka přiznávají mnohem hůř než jiné."
+      }
+     },
+     {
+      "node": {
+       "id": "RXBpc29kZTo2NTU2NzkwMQ",
+       "name": "4. O zdraví",
+       "namePrefix": null,
+       "urlName": "4-o-zdravi-65567901",
+       "duration": 1564,
+       "publishTime": {
+        "timestamp": 1793388600
+       },
+       "images": [
+        {
+         "usage": "poster",
+         "url": "https://d853-a.sdn.cz/d_853/c_img_qG_A/kb4JgeTdkC4TclBi6pIOInoh/d2d8.png"
+        }
+       ],
+       "perex": "Co všechno se může pokazit, když člověk nemá zrovna nejlepší období? Kuba se snaží fungovat se zlomenou rukou i nohou, Jan řeší svoji plodnost a Filip zjišťuje, že některé problémy se léčí o něco hůř."
+      }
+     }
+    ]
+   }
+  }
+ }
+}

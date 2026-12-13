@@ -1,0 +1,49 @@
+{
+ "data": {
+  "episodesPreviewFind": {
+   "totalCount": 43,
+   "items": [
+    {
+     "id": "208522161400041",
+     "playable": false,
+     "title": "Speciál",
+     "description": null,
+     "duration": null,
+     "season": null,
+     "date": {
+      "datetime": "2027-01-01T09:35:00.000Z"
+     },
+     "images": {
+      "card": null
+     }
+    },
+    {
+     "id": "208522161400042",
+     "playable": true,
+     "title": "41/43 Dvojka",
+     "description": "Popis",
+     "duration": 3000,
+     "season": {
+      "title": "II. řada"
+     },
+     "date": null,
+     "images": {
+      "card": "https://ctfs.ceskatelevize.cz/img/x.jpg"
+     }
+    },
+    {
+     "id": "208522161400043",
+     "playable": true,
+     "title": "Bez čísla",
+     "description": "",
+     "duration": 0,
+     "season": {
+      "title": "Bonusy"
+     },
+     "date": null,
+     "images": null
+    }
+   ]
+  }
+ }
+}

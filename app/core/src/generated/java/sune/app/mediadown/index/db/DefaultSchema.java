@@ -15,6 +15,7 @@ import org.jooq.impl.SchemaImpl;
 import sune.app.mediadown.index.db.tables.ClassStats;
 import sune.app.mediadown.index.db.tables.Country;
 import sune.app.mediadown.index.db.tables.DatasetMeta;
+import sune.app.mediadown.index.db.tables.Episode;
 import sune.app.mediadown.index.db.tables.Genre;
 import sune.app.mediadown.index.db.tables.Person;
 import sune.app.mediadown.index.db.tables.Program;
@@ -53,6 +54,11 @@ public class DefaultSchema extends SchemaImpl {
      * The table <code>dataset_meta</code>.
      */
     public final DatasetMeta DATASET_META = DatasetMeta.DATASET_META;
+
+    /**
+     * The table <code>episode</code>.
+     */
+    public final Episode EPISODE = Episode.EPISODE;
 
     /**
      * The table <code>genre</code>.
@@ -118,6 +124,7 @@ public class DefaultSchema extends SchemaImpl {
             ClassStats.CLASS_STATS,
             Country.COUNTRY,
             DatasetMeta.DATASET_META,
+            Episode.EPISODE,
             Genre.GENRE,
             Person.PERSON,
             Program.PROGRAM,

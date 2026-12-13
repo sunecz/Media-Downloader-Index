@@ -1,0 +1,329 @@
+{
+ "result": {
+  "status": "Ok",
+  "schema": "OkResult"
+ },
+ "data": {
+  "layout": {
+   "blocks": [
+    {
+     "id": "b",
+     "schema": "CarouselBlock",
+     "carousels": [
+      {
+       "id": "show:1;parent:64;carousel:65",
+       "tiles": [
+        {
+         "title": "1271. díl - Střelená holka",
+         "action": {
+          "schema": "ApiAppAction",
+          "call": "page.content.display",
+          "params": {
+           "schema": "PageContentDisplayApiAction",
+           "payload": {
+            "contentId": "episode.4243074"
+           },
+           "contentType": "episode"
+          },
+          "route": {
+           "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243074-1271-dil-strelena-holka",
+           "title": "1271. díl - Střelená holka"
+          }
+         },
+         "image": {
+          "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/a4f70527-80f2-4152-879a-ae0f1b46ee8b?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+         },
+         "tracking": {
+          "type": "episode",
+          "category": "Pořady",
+          "recommended": false,
+          "isPremium": true,
+          "upsell": true,
+          "programType": "011",
+          "pin": 0,
+          "id": "episode.4243074",
+          "title": "1271. díl - Střelená holka",
+          "cleanId": "4243074",
+          "schema": "EpisodeTrackingData",
+          "parent": {
+           "type": "show",
+           "category": "Pořady",
+           "recommended": false,
+           "isPremium": false,
+           "id": "show.1",
+           "title": "Ordinace v růžové zahradě 2",
+           "schema": "NoSpecificContentTrackingData"
+          },
+          "episodeNumber": "1271",
+          "season": "27. série"
+         }
+        },
+        {
+         "title": "1270. díl - Sobáš století",
+         "action": {
+          "schema": "ApiAppAction",
+          "call": "page.content.display",
+          "params": {
+           "schema": "PageContentDisplayApiAction",
+           "payload": {
+            "contentId": "episode.4243075"
+           },
+           "contentType": "episode"
+          },
+          "route": {
+           "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243075-1270-dil-sobas-stoleti",
+           "title": "1270. díl - Sobáš století"
+          }
+         },
+         "image": {
+          "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/02df33d2-60cb-4593-bc6b-787f0327920e?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+         },
+         "tracking": {
+          "type": "episode",
+          "category": "Pořady",
+          "recommended": false,
+          "isPremium": true,
+          "upsell": true,
+          "programType": "011",
+          "pin": 0,
+          "id": "episode.4243075",
+          "title": "1270. díl - Sobáš století",
+          "cleanId": "4243075",
+          "schema": "EpisodeTrackingData",
+          "parent": {
+           "type": "show",
+           "category": "Pořady",
+           "recommended": false,
+           "isPremium": false,
+           "id": "show.1",
+           "title": "Ordinace v růžové zahradě 2",
+           "schema": "NoSpecificContentTrackingData"
+          },
+          "episodeNumber": "1270",
+          "season": "27. série"
+         }
+        },
+        {
+         "title": "1269. díl - Show must go on",
+         "action": {
+          "schema": "ApiAppAction",
+          "call": "page.content.display",
+          "params": {
+           "schema": "PageContentDisplayApiAction",
+           "payload": {
+            "contentId": "episode.4243076"
+           },
+           "contentType": "episode"
+          },
+          "route": {
+           "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243076-1269-dil-show-must-go-on",
+           "title": "1269. díl - Show must go on"
+          }
+         },
+         "image": {
+          "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/ea066e09-4f27-469d-a249-54d8b91e9223?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+         },
+         "tracking": {
+          "type": "episode",
+          "category": "Pořady",
+          "recommended": false,
+          "isPremium": true,
+          "upsell": true,
+          "programType": "011",
+          "pin": 0,
+          "id": "episode.4243076",
+          "title": "1269. díl - Show must go on",
+          "cleanId": "4243076",
+          "schema": "EpisodeTrackingData",
+          "parent": {
+           "type": "show",
+           "category": "Pořady",
+           "recommended": false,
+           "isPremium": false,
+           "id": "show.1",
+           "title": "Ordinace v růžové zahradě 2",
+           "schema": "NoSpecificContentTrackingData"
+          },
+          "episodeNumber": "1269",
+          "season": "27. série"
+         }
+        },
+        {
+         "title": "1268. díl - Just do it!",
+         "action": {
+          "schema": "ApiAppAction",
+          "call": "page.content.display",
+          "params": {
+           "schema": "PageContentDisplayApiAction",
+           "payload": {
+            "contentId": "episode.4243077"
+           },
+           "contentType": "episode"
+          },
+          "route": {
+           "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243077-1268-dil-just-do-it",
+           "title": "1268. díl - Just do it!"
+          }
+         },
+         "image": {
+          "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/2768802f-2a88-4287-85a2-82697911aea8?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+         },
+         "tracking": {
+          "type": "episode",
+          "category": "Pořady",
+          "recommended": false,
+          "isPremium": true,
+          "upsell": true,
+          "programType": "011",
+          "pin": 0,
+          "id": "episode.4243077",
+          "title": "1268. díl - Just do it!",
+          "cleanId": "4243077",
+          "schema": "EpisodeTrackingData",
+          "parent": {
+           "type": "show",
+           "category": "Pořady",
+           "recommended": false,
+           "isPremium": false,
+           "id": "show.1",
+           "title": "Ordinace v růžové zahradě 2",
+           "schema": "NoSpecificContentTrackingData"
+          },
+          "episodeNumber": "1268",
+          "season": "27. série"
+         }
+        },
+        {
+         "title": "1267. díl - Ľúbim ťa",
+         "action": {
+          "schema": "ApiAppAction",
+          "call": "page.content.display",
+          "params": {
+           "schema": "PageContentDisplayApiAction",
+           "payload": {
+            "contentId": "episode.4243078"
+           },
+           "contentType": "episode"
+          },
+          "route": {
+           "url": "https://www.oneplay.cz/porad/1-ordinace-v-ruzove-zahrade-2/epizoda/4243078-1267-dil-lubim-ta",
+           "title": "1267. díl - Ľúbim ťa"
+          }
+         },
+         "image": {
+          "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/1d5389e7-74c0-437c-ab6c-f0a3d42cde03?default=afb1f459-0c81-4494-bff5-8a68aedfb5a0"
+         },
+         "tracking": {
+          "type": "episode",
+          "category": "Pořady",
+          "recommended": false,
+          "isPremium": true,
+          "upsell": true,
+          "programType": "011",
+          "pin": 0,
+          "id": "episode.4243078",
+          "title": "1267. díl - Ľúbim ťa",
+          "cleanId": "4243078",
+          "schema": "EpisodeTrackingData",
+          "parent": {
+           "type": "show",
+           "category": "Pořady",
+           "recommended": false,
+           "isPremium": false,
+           "id": "show.1",
+           "title": "Ordinace v růžové zahradě 2",
+           "schema": "NoSpecificContentTrackingData"
+          },
+          "episodeNumber": "1267",
+          "season": "27. série"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "schema": "CarouselBlock",
+     "carousels": [
+      {
+       "id": "show:1;parent:64;carousel:67",
+       "tiles": [
+        {
+         "title": "Guru",
+         "action": {
+          "schema": "ApiAppAction",
+          "call": "page.content.display",
+          "params": {
+           "schema": "PageContentDisplayApiAction",
+           "payload": {
+            "contentId": "show.5979"
+           },
+           "contentType": "show"
+          },
+          "route": {
+           "url": "https://www.oneplay.cz/porad/5979-guru",
+           "title": "Guru"
+          }
+         },
+         "image": {
+          "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/d991cb6d-14c3-4d19-a4be-a24e96837880?default=3b3db082-875f-4c48-baf8-5188f7ba96c2"
+         },
+         "tracking": {
+          "type": "show",
+          "category": "Pořady",
+          "recommended": false,
+          "isPremium": true,
+          "upsell": true,
+          "pin": 0,
+          "id": "show.5979",
+          "title": "Guru",
+          "cleanId": "5979",
+          "schema": "NoSpecificContentTrackingData"
+         }
+        },
+        {
+         "title": "Matematika zločinu",
+         "action": {
+          "schema": "ApiAppAction",
+          "call": "page.content.display",
+          "params": {
+           "schema": "PageContentDisplayApiAction",
+           "payload": {
+            "contentId": "show.9487"
+           },
+           "contentType": "show"
+          },
+          "route": {
+           "url": "https://www.oneplay.cz/porad/9487-matematika-zlocinu",
+           "title": "Matematika zločinu"
+          }
+         },
+         "image": {
+          "image": "https://eboxcz-ott-images.ssl.cdn.cra.cz/r{WIDTH}x{HEIGHT}n/cfe1c5ea-c016-4227-8405-07719a4aefd4?default=3b3db082-875f-4c48-baf8-5188f7ba96c2"
+         },
+         "tracking": {
+          "type": "show",
+          "category": "Pořady",
+          "recommended": false,
+          "isPremium": true,
+          "upsell": true,
+          "pin": 0,
+          "id": "show.9487",
+          "title": "Matematika zločinu",
+          "cleanId": "9487",
+          "schema": "NoSpecificContentTrackingData"
+         }
+        }
+       ],
+       "tracking": {
+        "id": "show:1;parent:64;carousel:67",
+        "title": "Podobné"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,99 @@
+{
+ "jsonrpc": "2.0",
+ "result": {
+  "data": [
+   {
+    "id": "74c979ab-1230-420d-bf8d-3d538540a603",
+    "title": "Ano, šéfe! I",
+    "seasonNumber": 1,
+    "episodeCount": 12,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   },
+   {
+    "id": "b7be1e5b-170a-43b0-9269-eb9c1beffc15",
+    "title": "Ano, šéfe! II",
+    "seasonNumber": 2,
+    "episodeCount": 11,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   },
+   {
+    "id": "0f1e5be4-f001-4ae5-ad9a-105dcb1ab171",
+    "title": "Ano, šéfe! III",
+    "seasonNumber": 3,
+    "episodeCount": 13,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   },
+   {
+    "id": "47823e84-031d-45d1-8f2e-7f214aa134c2",
+    "title": "Ano, šéfe! IV",
+    "seasonNumber": 4,
+    "episodeCount": 11,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   },
+   {
+    "id": "91a9a502-8691-41e5-9aa9-333f6d342ff9",
+    "title": "Ano, šéfe! V",
+    "seasonNumber": 5,
+    "episodeCount": 11,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   },
+   {
+    "id": "db89f8d7-a142-4d2c-8901-c5f380d9aa6b",
+    "title": "Ano, šéfe! VI",
+    "seasonNumber": 6,
+    "episodeCount": 16,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   },
+   {
+    "id": "c8119083-e3fc-4656-8780-48b9c7b6c4ea",
+    "title": "Ano, šéfe! VII",
+    "seasonNumber": 7,
+    "episodeCount": 19,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   },
+   {
+    "id": "0dc8d39f-0712-4c09-a6bd-d4510867cd23",
+    "title": "Ano, šéfe! IX",
+    "seasonNumber": 9,
+    "episodeCount": 10,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   },
+   {
+    "id": "5f5202d4-e1c5-4510-9e67-11fb0c94462d",
+    "title": "Ano, šéfe! X",
+    "seasonNumber": 10,
+    "episodeCount": 10,
+    "episodes": [],
+    "programId": "b4c4a6d8-e7b1-4df9-957b-dcfc934d59f2",
+    "genres": [],
+    "ageRating": null
+   }
+  ],
+  "datetime": "2026-12-13T00:04:08+00:00"
+ },
+ "id": "web-1"
+}

@@ -1,0 +1,310 @@
+[
+ {
+  "document": {
+   "name": "projects/tivio-production/databases/(default)/documents/videos/U95g6yR0A1tukG3hkAio",
+   "fields": {
+    "hide": {
+     "booleanValue": false
+    },
+    "duration": {
+     "integerValue": "3552560"
+    },
+    "transcodingStatus": {
+     "stringValue": "ENCODING_DONE"
+    },
+    "description": {
+     "mapValue": {
+      "fields": {
+       "cs": {
+        "stringValue": "Od konca 40. rokov minulého storočia sa milióny sovietskych vojakov stali súčasťou ideologického konfliktu medzi Východo"
+       }
+      }
+     }
+    },
+    "name": {
+     "mapValue": {
+      "fields": {
+       "cs": {
+        "stringValue": "2. Studená vojna"
+       },
+       "sk": {
+        "stringValue": "2. Studená vojna"
+       }
+      }
+     }
+    },
+    "tags": {
+     "arrayValue": {}
+    },
+    "seasonNumber": {
+     "integerValue": "1"
+    },
+    "episodeNumber": {
+     "integerValue": "2"
+    },
+    "publishedStatus": {
+     "stringValue": "PUBLISHED"
+    },
+    "assets": {
+     "mapValue": {
+      "fields": {
+       "cover": {
+        "mapValue": {
+         "fields": {
+          "@1": {
+           "mapValue": {
+            "fields": {
+             "background": {
+              "stringValue": "https://assets.tivio.studio/videos/U95g6yR0A1tukG3hkAio/cover?scale=@1&v=8bb9cc83c7"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "monetizations": {
+     "arrayValue": {
+      "values": [
+       {
+        "mapValue": {
+         "fields": {
+          "monetizationRef": {
+           "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/HxnRzkvUMhcFbgHh24Cf"
+          },
+          "type": {
+           "stringValue": "advertisement"
+          },
+          "placementType": {
+           "stringValue": "condition"
+          }
+         }
+        }
+       },
+       {
+        "mapValue": {
+         "fields": {
+          "monetizationRef": {
+           "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/1ztapEBhFX5fIGcFCAhY"
+          },
+          "type": {
+           "stringValue": "subscription"
+          },
+          "prices": {
+           "mapValue": {
+            "fields": {
+             "CZK": {
+              "nullValue": null
+             },
+             "EUR": {
+              "integerValue": "199"
+             },
+             "USD": {
+              "nullValue": null
+             }
+            }
+           }
+          },
+          "placementType": {
+           "stringValue": "condition"
+          }
+         }
+        }
+       },
+       {
+        "mapValue": {
+         "fields": {
+          "monetizationRef": {
+           "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/28J96qslKSwuVRm81dlr"
+          },
+          "type": {
+           "stringValue": "subscription"
+          },
+          "prices": {
+           "mapValue": {
+            "fields": {
+             "EUR": {
+              "doubleValue": 59.9
+             },
+             "CZK": {
+              "nullValue": null
+             },
+             "USD": {
+              "nullValue": null
+             }
+            }
+           }
+          },
+          "placementType": {
+           "stringValue": "condition"
+          }
+         }
+        }
+       }
+      ]
+     }
+    }
+   },
+   "createTime": "2026-08-31T21:50:55.075308Z",
+   "updateTime": "2026-12-07T08:47:19.589605Z"
+  },
+  "readTime": "2026-12-13T00:17:34.657545Z"
+ },
+ {
+  "document": {
+   "name": "projects/tivio-production/databases/(default)/documents/videos/XWrBzgR8ZZJObi0LQz6Z",
+   "fields": {
+    "hide": {
+     "booleanValue": false
+    },
+    "duration": {
+     "integerValue": "3492240"
+    },
+    "transcodingStatus": {
+     "stringValue": "ENCODING_DONE"
+    },
+    "name": {
+     "mapValue": {
+      "fields": {
+       "cs": {
+        "stringValue": "1. Veľká vlastenecká vojna"
+       },
+       "sk": {
+        "stringValue": "1. Veľká vlastenecká vojna"
+       }
+      }
+     }
+    },
+    "description": {
+     "mapValue": {
+      "fields": {
+       "cs": {
+        "stringValue": "22. júna 1941 začal Hitler operáciu Barbarossa, dôkladne utajenú inváziu do Sovietskeho zväzu. Na východ vtrhlo 3,5 mili"
+       }
+      }
+     }
+    },
+    "publishedStatus": {
+     "stringValue": "PUBLISHED"
+    },
+    "seasonNumber": {
+     "integerValue": "1"
+    },
+    "episodeNumber": {
+     "integerValue": "1"
+    },
+    "assets": {
+     "mapValue": {
+      "fields": {
+       "cover": {
+        "mapValue": {
+         "fields": {
+          "@1": {
+           "mapValue": {
+            "fields": {
+             "background": {
+              "stringValue": "https://assets.tivio.studio/videos/XWrBzgR8ZZJObi0LQz6Z/cover?scale=@1&v=c61438ef81"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "monetizations": {
+     "arrayValue": {
+      "values": [
+       {
+        "mapValue": {
+         "fields": {
+          "monetizationRef": {
+           "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/HxnRzkvUMhcFbgHh24Cf"
+          },
+          "type": {
+           "stringValue": "advertisement"
+          },
+          "placementType": {
+           "stringValue": "condition"
+          }
+         }
+        }
+       },
+       {
+        "mapValue": {
+         "fields": {
+          "monetizationRef": {
+           "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/1ztapEBhFX5fIGcFCAhY"
+          },
+          "type": {
+           "stringValue": "subscription"
+          },
+          "prices": {
+           "mapValue": {
+            "fields": {
+             "CZK": {
+              "nullValue": null
+             },
+             "EUR": {
+              "integerValue": "199"
+             },
+             "USD": {
+              "nullValue": null
+             }
+            }
+           }
+          },
+          "placementType": {
+           "stringValue": "condition"
+          }
+         }
+        }
+       },
+       {
+        "mapValue": {
+         "fields": {
+          "monetizationRef": {
+           "referenceValue": "projects/tivio-production/databases/(default)/documents/monetizations/28J96qslKSwuVRm81dlr"
+          },
+          "type": {
+           "stringValue": "subscription"
+          },
+          "prices": {
+           "mapValue": {
+            "fields": {
+             "EUR": {
+              "doubleValue": 59.9
+             },
+             "CZK": {
+              "nullValue": null
+             },
+             "USD": {
+              "nullValue": null
+             }
+            }
+           }
+          },
+          "placementType": {
+           "stringValue": "condition"
+          }
+         }
+        }
+       }
+      ]
+     }
+    },
+    "tags": {
+     "arrayValue": {}
+    }
+   },
+   "createTime": "2026-08-31T21:55:02.714862Z",
+   "updateTime": "2026-12-08T14:22:18.670499Z"
+  },
+  "readTime": "2026-12-13T00:17:34.657545Z"
+ }
+]
