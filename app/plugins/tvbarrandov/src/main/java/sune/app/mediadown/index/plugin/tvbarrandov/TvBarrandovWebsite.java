@@ -1,11 +1,9 @@
 package sune.app.mediadown.index.plugin.tvbarrandov;
 
 import java.net.URI;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
 
 import sune.app.mediadown.index.Website;
 import sune.app.mediadown.index.entity.TVSeries;
@@ -23,10 +21,9 @@ public final class TvBarrandovWebsite implements Website {
 
 	static final String KIND_PROGRAMS = "programs";
 
-	static final URI URI_PROGRAMS = Net.uri("https://www.barrandov.tv/porady/");
+	static final URI URI_PROGRAMS = Net.uri("https://barrandov.tv/porady/");
 
-	static final String SELECTOR_GRID = ".main > .section > .container > .grid > .col";
-	static final String SELECTOR_PROGRAM = "a.show-box__container";
+	static final String SELECTOR_PROGRAM = ".shows-page__grid a[href]";
 
 	private final TvBarrandovHydrator hydrator;
 	private final ProgramRepository programs;
@@ -38,22 +35,7 @@ public final class TvBarrandovWebsite implements Website {
 	}
 
 	static List<URI> programs(Document page) {
-		List<URI> uris = new ArrayList<>();
-
-		for(Element item : page.select(SELECTOR_GRID)) {
-			// The grid also has dividers, e.g. between the highlighted programs and the others
-			if(item.selectFirst(".show-box") == null) {
-				continue;
-			}
-
-			URI uri = HtmlListing.href(item.selectFirst(SELECTOR_PROGRAM));
-
-			if(uri != null) {
-				uris.add(uri);
-			}
-		}
-
-		return uris;
+		return HtmlListing.links(SELECTOR_PROGRAM).apply(page);
 	}
 
 	@Override

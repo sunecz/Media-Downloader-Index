@@ -21,7 +21,7 @@ import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.tracking.EntryHandler;
 import sune.app.mediadown.index.tracking.EntryRegistrar;
-import sune.app.mediadown.index.util.JSON;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 class TvBarrandovWebsiteTest {
 
@@ -56,37 +56,42 @@ class TvBarrandovWebsiteTest {
 		assertEquals(Map.of(TvBarrandovWebsite.KIND_PROGRAMS, TvBarrandovWebsite.URI_PROGRAMS), seeds);
 	}
 
-	@Test
-	void listsTheProgramsWithoutTheDividers() throws Exception {
-		String html;
-
-		try(InputStream stream = TvBarrandovWebsiteTest.class.getResourceAsStream("porady.html")) {
+	private static String fixture(String name) throws Exception {
+		try(InputStream stream = TvBarrandovWebsiteTest.class.getResourceAsStream(name)) {
 			assertNotNull(stream, "Missing fixture");
-			html = new String(stream.readAllBytes(), Shared.CHARSET);
+			return new String(stream.readAllBytes(), Shared.CHARSET);
 		}
-
-		List<URI> programs = TvBarrandovWebsite.programs(HTML.parse(html, TvBarrandovWebsite.URI_PROGRAMS));
-
-		// A program may be listed twice, the listing removes the duplicates
-		assertEquals(99, programs.size());
-		assertEquals(98, programs.stream().distinct().count());
-		assertEquals(URI.create("https://www.barrandov.tv/vip-svet"), programs.get(0));
-		assertEquals(URI.create("https://www.barrandov.tv/nase-zpravy"), programs.get(1));
-		assertTrue(programs.stream().allMatch((uri) -> "www.barrandov.tv".equals(uri.getHost())));
 	}
 
 	@Test
-	void hydratorStripsTheSiteFromTheTitle() throws Exception {
+	void listsTheShowPages() throws Exception {
+		List<URI> programs = TvBarrandovWebsite.programs(
+			HTML.parse(fixture("porady.html"), TvBarrandovWebsite.URI_PROGRAMS)
+		);
+
+		assertEquals(19, programs.size());
+		assertEquals(19, programs.stream().distinct().count());
+		assertEquals(URI.create("https://barrandov.tv/porad/babica-vs-sapik/"), programs.get(0));
+		assertEquals(URI.create("https://barrandov.tv/porad/zlocin-5/"), programs.get(18));
+		assertTrue(programs.stream().allMatch((uri) -> uri.getPath().startsWith("/porad/")));
+		assertTrue(programs.stream().allMatch((uri) -> "barrandov.tv".equals(uri.getHost())));
+	}
+
+	@Test
+	void hydratorReadsTheShowPage() throws Exception {
+		URI uri = URI.create("https://barrandov.tv/porad/vip-svet/");
 		TvBarrandovHydrator hydrator = new TvBarrandovHydrator(TestSupport.normalizer());
 		TVSeries series = new TVSeries();
-		series.uri(URI.create("https://www.barrandov.tv/vip-svet"));
+		series.uri(uri);
 
-		hydrator.map(series, JSON.read("""
-			{"og": {"title": "VIP svět | Barrandov.tv", "type": "article"}}
-			"""));
+		JSONCollection data = JSONCollection.empty();
+		data.set("og", JSONCollection.empty());
+		hydrator.sourceExtra(HTML.parse(fixture("show.html"), uri), data);
+		hydrator.map(series, data);
 
 		assertEquals(TestSupport.nfkd("VIP svět"), series.title());
+		assertEquals(TestSupport.nfkd("Novinky ze světa českého showbyznysu."), series.description());
+		assertEquals(URI.create("https://barrandov.tv/content/images/2026/11/show-vip-svet.jpg"), series.image());
 		assertEquals("vip-svet", series.extra().getString("ids.slug"));
-		assertEquals("article", series.extra().getString("ogType"));
 	}
 }
