@@ -5,7 +5,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -16,7 +15,6 @@ import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.program.EpisodeLister;
-import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
 import sune.app.mediadown.index.util.JSON.JSONNode;
 import sune.app.mediadown.index.util.JSON.JSONObject;
@@ -31,7 +29,6 @@ final class JojPlayEpisodeLister implements EpisodeLister {
 	static final String URL_PLAYER = "https://play.joj.sk/player/";
 
 	static final int PAGE_SIZE = 300;
-	static final int MAX_PAGES = 100;
 
 	private static final String COLLECTION = "videos";
 	private static final String[] FIELDS = {
@@ -60,44 +57,36 @@ final class JojPlayEpisodeLister implements EpisodeLister {
 	}
 
 	@Override
-	public Listing list(TVSeries program, EntryContext context, Mode mode, Set<URI> known) throws Exception {
+	public Page page(TVSeries program, JSONCollection position) throws Exception {
 		String tagId = program.extra() != null ? program.extra().getString("ids.tagId") : null;
-
+		
 		if(tagId == null) {
-			return new Listing(List.of(), false);
+			return new Page(List.of(), null, true);
 		}
-
+		
+		String after = position != null ? position.getString("after") : null;
+		List<JSONCollection> documents = Firestore.resultDocuments(
+			api.runQuery(Firestore.DOCUMENTS, Firestore.query(COLLECTION, where(tagId), PAGE_SIZE, after, FIELDS))
+		);
 		List<Episode> episodes = new ArrayList<>();
-		JSONCollection where = where(tagId);
-		String after = null;
-
-		for(int page = 0;; ++page) {
-			if(page >= MAX_PAGES) {
-				throw new IllegalStateException("Too many pages of " + program.uri());
+		
+		for(JSONCollection document : documents) {
+			Episode episode = episode(document);
+			
+			if(episode != null) {
+				episodes.add(episode);
 			}
-
-			List<JSONCollection> documents = Firestore.resultDocuments(
-				api.runQuery(Firestore.DOCUMENTS, Firestore.query(COLLECTION, where, PAGE_SIZE, after, FIELDS))
-			);
-
-			for(JSONCollection document : documents) {
-				Episode episode = episode(document);
-
-				if(episode != null) {
-					episodes.add(episode);
-				}
-			}
-
-			if(documents.size() < PAGE_SIZE) {
-				break;
-			}
-
-			after = documents.get(documents.size() - 1).getString("name");
 		}
-
-		return new Listing(episodes, true);
+		
+		JSONCollection next = null;
+		
+		if(documents.size() >= PAGE_SIZE) {
+			next = JSONCollection.ofObject("after", documents.get(documents.size() - 1).getString("name"));
+		}
+		
+		return new Page(episodes, next);
 	}
-
+	
 	static Episode episode(JSONCollection document) {
 		JSONCollection fields = Firestore.fields(document);
 		String id = Firestore.id(document.getString("name", ""));

@@ -164,4 +164,82 @@ class ArchiveTest {
 
 		assertNull(Archive.replay(KEY));
 	}
+
+	private static void slice(String pass, int slice, boolean succeed, String... nameValues) throws Exception {
+		try(Archive.Scope scope = Archive.record(KEY, new Archive.Resume(pass, slice))) {
+			assertNotNull(scope);
+
+			for(int i = 0; i < nameValues.length; i += 2) {
+				scope.put(nameValues[i], bytes(nameValues[i + 1]));
+			}
+
+			if(succeed) {
+				Archive.markSucceeded();
+			}
+		}
+
+		Archive.awaitWrites();
+	}
+
+	private static List<String> names() {
+		try(Archive.Scope scope = Archive.replay(KEY)) {
+			assertNotNull(scope, "No snapshot");
+			return scope.names().stream().filter((n) -> !n.equals("snapshot.properties")).toList();
+		}
+	}
+
+	private static boolean complete() {
+		try(Archive.Scope scope = Archive.replay(KEY)) {
+			return scope.isComplete();
+		}
+	}
+
+	@Test
+	void slicesOfOnePassAreAppended() throws Exception {
+		slice("p1", 0, true, "a", "1");
+		slice("p1", 1, true, "b", "2");
+		slice("p1", 2, true, "c", "3");
+
+		assertEquals(List.of("a", "b", "c"), names());
+		assertTrue(complete());
+		assertEquals("2", replayed("b"));
+	}
+
+	@Test
+	void aSliceOfAnotherPassStartsAnew() throws Exception {
+		slice("p1", 0, true, "a", "1");
+		slice("p2", 1, true, "b", "2");
+
+		assertEquals(List.of("b"), names());
+		assertTrue(!complete());
+	}
+
+	@Test
+	void aMissingSliceMakesTheSnapshotStartAnew() throws Exception {
+		slice("p1", 0, true, "a", "1");
+		slice("p1", 2, true, "c", "3");
+
+		assertEquals(List.of("c"), names());
+		assertTrue(!complete());
+	}
+
+	@Test
+	void aFailedSliceLeavesTheSavedSnapshotForARepeat() throws Exception {
+		slice("p1", 0, true, "a", "1");
+		slice("p1", 1, false, "b", "2");
+		slice("p1", 1, true, "b", "3");
+
+		assertEquals(List.of("a", "b"), names());
+		assertEquals("3", replayed("b"));
+	}
+
+	@Test
+	void theFirstSliceOfANewPassReplacesTheOldSnapshot() throws Exception {
+		slice("p1", 0, true, "a", "1");
+		slice("p1", 1, true, "b", "2");
+		slice("p2", 0, true, "x", "9");
+
+		assertEquals(List.of("x"), names());
+		assertTrue(complete());
+	}
 }

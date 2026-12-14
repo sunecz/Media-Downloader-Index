@@ -4,6 +4,7 @@ import static sune.app.mediadown.index.db.Tables.PROGRAM;
 import static sune.app.mediadown.index.db.Tables.PROGRAM_COUNTRY;
 import static sune.app.mediadown.index.db.Tables.PROGRAM_CREDIT;
 import static sune.app.mediadown.index.db.Tables.PROGRAM_GENRE;
+import static sune.app.mediadown.index.db.Tables.SOURCE;
 
 import java.net.URI;
 import java.time.OffsetDateTime;
@@ -32,6 +33,8 @@ import sune.app.mediadown.index.entity.ProgramAvailability;
 import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
+import sune.app.mediadown.index.util.JSON;
+import sune.app.mediadown.index.util.JSON.JSONNode;
 
 @Repository
 public class ProgramRepository {
@@ -290,6 +293,49 @@ public class ProgramRepository {
 			.set(PROGRAM.MODIFIED_AT, now)
 			.where(PROGRAM.URI.eq(uri), type, PROGRAM.ACTIVE.isTrue())
 			.execute() > 0;
+	}
+
+	/**
+	 * @return the stored series with what its episodes are listed by (the URI, source, title, end date
+	 *         and extra), {@code null} if there is none
+	 */
+	public TVSeries series(long id) {
+		var row = ctx.select(PROGRAM.URI, PROGRAM.TITLE, PROGRAM.END_DATE, PROGRAM.EXTRA, SOURCE.NAME)
+			.from(PROGRAM)
+			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
+			.where(PROGRAM.ID.eq(id), PROGRAM.TYPE.eq(dbType(ProgramType.TV_SERIES)))
+			.fetchOne();
+
+		if(row == null) {
+			return null;
+		}
+
+		TVSeries series = new TVSeries();
+		series.uri(row.get(PROGRAM.URI));
+		series.source(row.get(SOURCE.NAME));
+		series.title(row.get(PROGRAM.TITLE));
+		series.endDate(row.get(PROGRAM.END_DATE));
+
+		if(row.get(PROGRAM.EXTRA) != null) {
+			for(JSONNode node : JSON.read(row.get(PROGRAM.EXTRA).data())) {
+				series.extra().set(node.name(), node);
+			}
+		}
+
+		return series;
+	}
+
+	/** The ID and the title of a stored series. */
+	public record SeriesTitle(long id, String title) {
+	}
+
+	/** @return the series of the source, active or not */
+	public List<SeriesTitle> seriesOf(String source) {
+		return ctx.select(PROGRAM.ID, PROGRAM.TITLE)
+			.from(PROGRAM)
+			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
+			.where(SOURCE.NAME.eq(source), PROGRAM.TYPE.eq(dbType(ProgramType.TV_SERIES)), PROGRAM.TITLE.isNotNull())
+			.fetch((r) -> new SeriesTitle(r.get(PROGRAM.ID), r.get(PROGRAM.TITLE)));
 	}
 
 	/** @return the program's ID, {@code null} if it does not exist */

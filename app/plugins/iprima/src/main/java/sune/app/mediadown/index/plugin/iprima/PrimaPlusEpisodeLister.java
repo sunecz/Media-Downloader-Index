@@ -7,7 +7,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 
 import sune.app.mediadown.index.entity.Episode;
@@ -19,7 +18,6 @@ import sune.app.mediadown.index.net.Web;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.net.Web.Response;
 import sune.app.mediadown.index.program.EpisodeLister;
-import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.util.JSON;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
 import sune.app.mediadown.index.util.JSON.JSONNode;
@@ -127,43 +125,61 @@ final class PrimaPlusEpisodeLister implements EpisodeLister {
 	}
 
 	@Override
-	public Listing list(TVSeries program, EntryContext context, Mode mode, Set<URI> known) throws Exception {
-		String programId = program.extra() != null ? program.extra().getString("ids.id") : null;
-
-		// Subdomain programs have no such identifier
-		if(programId == null) {
-			return new Listing(List.of(), false);
+	public Page page(TVSeries program, JSONCollection position) throws Exception {
+		JSONCollection seasons;
+		
+		if(position == null) {
+			String programId = program.extra() != null ? program.extra().getString("ids.id") : null;
+			
+			// Subdomain programs have no such identifier
+			if(programId == null) {
+				return new Page(List.of(), null, true);
+			}
+			
+			seasons = JSONCollection.emptyArray();
+			
+			for(JSONCollection season : result(METHOD_SEASONS, params(programId, false)).collectionsIterable()) {
+				String id = season.getString("id");
+				
+				if(id != null && season.getInt("episodeCount", 1) > 0) {
+					seasons.add(id);
+				}
+			}
+		} else {
+			seasons = position.getCollection("seasons");
 		}
-
+		
+		int index = position != null ? position.getInt("index") : 0;
+		
+		if(index >= seasons.length()) {
+			return new Page(List.of(), null);
+		}
+		
+		JSONCollection data = result(METHOD_EPISODES, params(seasons.getString(index), true));
+		JSONCollection items = data.getCollection("episodes");
 		List<Episode> episodes = new ArrayList<>();
-		JSONCollection seasons = result(METHOD_SEASONS, params(programId, false));
-
-		for(JSONCollection season : seasons.collectionsIterable()) {
-			String id = season.getString("id");
-
-			if(id == null || season.getInt("episodeCount", 1) <= 0) {
-				continue;
-			}
-
-			JSONCollection data = result(METHOD_EPISODES, params(id, true));
-			JSONCollection items = data.getCollection("episodes");
-
-			if(items == null) {
-				continue;
-			}
-
+		
+		if(items != null) {
 			for(JSONCollection item : items.collectionsIterable()) {
 				Episode episode = episode(program, item, data.getInt("seasonNumber", 0));
-
+				
 				if(episode != null) {
 					episodes.add(episode);
 				}
 			}
 		}
-
-		return new Listing(episodes, true);
+		
+		JSONCollection next = null;
+		
+		if(index + 1 < seasons.length()) {
+			next = JSONCollection.empty();
+			next.set("seasons", seasons);
+			next.set("index", index + 1);
+		}
+		
+		return new Page(episodes, next);
 	}
-
+	
 	static Episode episode(TVSeries program, JSONCollection item, int seasonNumber) {
 		String title = item.getString("title");
 		JSONCollection additionals = item.getCollection("additionals", JSONCollection.empty());
@@ -192,12 +208,25 @@ final class PrimaPlusEpisodeLister implements EpisodeLister {
 
 		int length = additionals.getInt("videoLength", 0);
 		episode.duration(length > 0 ? Duration.ofSeconds(length) : null);
-		episode.availability(availability(item.getCollection("distributions")));
+		JSONCollection distributions = item.getCollection("distributions");
+		episode.availability(availability(distributions));
+		putString(episode.extra(), "group", blankToNull(additionals.getString("seasonTitle")));
+
+		int ageRating = additionals.getInt("ageRating", 0);
+
+		if(ageRating > 0) {
+			episode.extra().set("ageRating", ageRating);
+		}
+
+		JSONCollection playing = playing(distributions);
+		putString(episode.extra(), "geoLock", playing != null ? playing.getString("geoLock") : null);
 
 		JSONCollection ids = JSONCollection.empty();
 		putString(ids, "id", item.getString("id"));
 		putString(ids, "playId", item.getString("playId"));
 		putString(ids, "drupalId", item.getString("drupalId"));
+		putString(ids, "serialNumber", item.getString("serialNumber"));
+		putString(ids, "seasonSerialNumber", additionals.getString("seasonSerialNumber"));
 		episode.extra().set("ids", ids);
 		return episode;
 	}
@@ -238,11 +267,8 @@ final class PrimaPlusEpisodeLister implements EpisodeLister {
 		}
 	}
 
-	/**
-	 * The lowest user level that plays the video in full: not registered is free, a free account
-	 * needs a sign-in and the other levels a subscription. Nobody plays it: unavailable.
-	 */
-	static EpisodeAvailability availability(JSONCollection distributions) {
+	/** @return the distribution of the lowest user level that plays in full, or {@code null} */
+	private static JSONCollection playing(JSONCollection distributions) {
 		if(distributions == null) {
 			return null;
 		}
@@ -255,20 +281,35 @@ final class PrimaPlusEpisodeLister implements EpisodeLister {
 
 				JSONNode error = distribution.get("error", null);
 				boolean failed = error != null && !(error instanceof JSONObject object && object.type() == JSONType.NULL);
-				boolean playable = !failed
-					&& !distribution.getBoolean("showLock")
-					&& "video".equals(distribution.getString("autoplay"));
 
-				if(playable) {
-					return switch(level) {
-						case "unregistered" -> EpisodeAvailability.FREE;
-						case "free"         -> EpisodeAvailability.ACCOUNT;
-						default             -> EpisodeAvailability.PAID;
-					};
+				if(!failed && !distribution.getBoolean("showLock") && "video".equals(distribution.getString("autoplay"))) {
+					return distribution;
 				}
 			}
 		}
 
-		return EpisodeAvailability.UNAVAILABLE;
+		return null;
+	}
+
+	/**
+	 * The lowest user level that plays the video in full: not registered is free, a free account
+	 * needs a sign-in and the other levels a subscription. Nobody plays it: unavailable.
+	 */
+	static EpisodeAvailability availability(JSONCollection distributions) {
+		if(distributions == null) {
+			return null;
+		}
+
+		JSONCollection playing = playing(distributions);
+
+		if(playing == null) {
+			return EpisodeAvailability.UNAVAILABLE;
+		}
+
+		return switch(playing.getString("userLevel")) {
+			case "unregistered" -> EpisodeAvailability.FREE;
+			case "free"         -> EpisodeAvailability.ACCOUNT;
+			default             -> EpisodeAvailability.PAID;
+		};
 	}
 }

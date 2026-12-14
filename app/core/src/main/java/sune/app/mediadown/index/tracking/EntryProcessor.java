@@ -1,5 +1,6 @@
 package sune.app.mediadown.index.tracking;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -94,7 +95,7 @@ public class EntryProcessor {
 		// No change yet in the window: retry, the window counts as one observation
 		if(!changed && !entry.isFirstFetch() && RevisitPolicy.inExpectedChangeWindow(expected, claimedAt)) {
 			Duration gap = capped(RevisitPolicy.expectedChangeRetry(expected, claimedAt), next, claimedAt);
-			return entries.defer(entry, gap);
+			return entries.defer(entry, gap, outcome.state());
 		}
 
 		String entryClass = outcome.entryClass() != null ? outcome.entryClass() : entry.entryClass();
@@ -102,7 +103,7 @@ public class EntryProcessor {
 
 		if(fixed != null) {
 			return entries.complete(
-				entry, capped(fixed, next, claimedAt), entryClass, refId, entry.stats(), false, next
+				entry, capped(fixed, next, claimedAt), entryClass, refId, entry.stats(), false, next, outcome.state()
 			);
 		}
 
@@ -123,7 +124,8 @@ public class EntryProcessor {
 		double lambda = RevisitPolicy.lambda(stats, priors);
 		Duration interval = RevisitPolicy.interval(lambda, limits, ThreadLocalRandom.current().nextDouble());
 		return entries.complete(
-			entry, capped(interval, next, claimedAt), entryClass, refId, stats, entry.hintPending(), next
+			entry, capped(interval, next, claimedAt), entryClass, refId, stats, entry.hintPending(), next,
+			outcome.state()
 		);
 	}
 
@@ -155,7 +157,7 @@ public class EntryProcessor {
 
 		Context context = new Context(entry, ExtractionMode.NORMAL, settings);
 
-		try(Archive.Scope _ = handler.archives() && entry.uri() != null ? Archive.record(entry.uri()) : null) {
+		try(Archive.Scope _ = handler.archives() && entry.uri() != null ? Archive.record(entry.uri(), handler.archiveResume(entry)) : null) {
 			Outcome outcome = Objects.requireNonNull(handler.handle(context), "outcome");
 
 			boolean ok = transactions.doTransaction(() -> {
@@ -163,7 +165,9 @@ public class EntryProcessor {
 
 				try {
 					boolean changed = outcome.write().apply(context);
-					boolean updated = outcome.isOk()
+					boolean updated = outcome.isMore()
+						? entries.continueLater(entry, outcome.state())
+						: outcome.isOk()
 						? complete(entry, handler, settings, outcome, changed, context.refId)
 						: entries.fail(entry, RevisitPolicy.backoff(
 							entry.failCount() + 1, limits(entry, handler, settings, entry.entryClass())
@@ -304,11 +308,22 @@ public class EntryProcessor {
 				return RevisitPolicy.hintDue(trust, lambda, settings.n());
 			};
 
-			return (childKind, children) -> entries.syncChildren(
-				entry, childKind, List.copyOf(children), hints,
-				(change) -> events.call(TrackedEntryEvent.REACTIVATED, change),
-				(change) -> events.call(TrackedEntryEvent.DEACTIVATED, change)
-			);
+			return new Discovery() {
+
+				@Override
+				public Result sync(String childKind, List<Listed> children) {
+					return entries.syncChildren(
+						entry, childKind, List.copyOf(children), hints,
+						(change) -> events.call(TrackedEntryEvent.REACTIVATED, change),
+						(change) -> events.call(TrackedEntryEvent.DEACTIVATED, change)
+					);
+				}
+
+				@Override
+				public boolean ensure(String childKind, URI uri, String entryClass, Long refId) {
+					return entries.ensureChild(entry, childKind, uri, entryClass, refId);
+				}
+			};
 		}
 
 		@Override

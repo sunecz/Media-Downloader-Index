@@ -2,7 +2,6 @@ package sune.app.mediadown.index.repository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static sune.app.mediadown.index.db.Tables.EPISODE;
@@ -43,7 +42,6 @@ import sune.app.mediadown.index.util.Transactions;
 class EpisodeRepositoryPostgresTest {
 
 	private static final String SOURCE = "iprima";
-	private static final Duration REFRESH = Duration.ofDays(7);
 
 	private static PostgreSQLContainer database;
 	private static DSLContext ctx;
@@ -79,7 +77,7 @@ class EpisodeRepositoryPostgresTest {
 		sources.register(SOURCE, "iPrima");
 
 		programs = new ProgramRepository(ctx, sources, new GenreRepository(ctx), new PersonRepository(ctx));
-		episodes = new EpisodeRepository(ctx, REFRESH);
+		episodes = new EpisodeRepository(ctx);
 		transactions = new DefaultTransactions(new DataSourceTransactionManager(dataSource));
 	}
 
@@ -110,9 +108,20 @@ class EpisodeRepositoryPostgresTest {
 		return episode;
 	}
 
-	private boolean sync(boolean full, boolean keepSyncState, Episode... listed) throws Exception {
+	// Syncs the episodes as a slice of the pass that started at the given time
+	private boolean slice(OffsetDateTime passStart, Episode... listed) throws Exception {
 		return transactions.doTransaction(
-			() -> episodes.sync(programId, SOURCE, List.of(listed), full, OffsetDateTime.now(), keepSyncState)
+			() -> episodes.syncSlice(programId, SOURCE, List.of(listed), passStart, OffsetDateTime.now())
+		);
+	}
+
+	private boolean sync(Episode... listed) throws Exception {
+		return slice(OffsetDateTime.now(), listed);
+	}
+
+	private boolean sweep(OffsetDateTime passStart) throws Exception {
+		return transactions.doTransaction(
+			() -> episodes.deactivateUnseen(List.of(programId), passStart, OffsetDateTime.now())
 		);
 	}
 
@@ -133,7 +142,7 @@ class EpisodeRepositoryPostgresTest {
 		Episode unnumbered = episode("e2", null, null);
 		unnumbered.availability(null);
 
-		assertTrue(sync(false, false, first, unnumbered));
+		assertTrue(sync(first, unnumbered));
 
 		assertEquals(Uid.of(Uid.KIND_EPISODE, SOURCE, first.uri().toString()), column(EPISODE.UID, first));
 		assertEquals(1, column(EPISODE.SEASON, first));
@@ -149,11 +158,11 @@ class EpisodeRepositoryPostgresTest {
 	@Test
 	void unchangedEpisodesAreNotRewrittenAndDoNotBumpTheSeries() throws Exception {
 		Episode episode = episode("e1", 1, 1);
-		sync(false, false, episode);
+		sync(episode);
 		OffsetDateTime modified = column(EPISODE.MODIFIED_AT, episode);
 		OffsetDateTime seriesModified = programColumn(PROGRAM.MODIFIED_AT);
 
-		assertFalse(sync(false, false, episode("e1", 1, 1)));
+		assertFalse(sync(episode("e1", 1, 1)));
 
 		assertEquals(modified, column(EPISODE.MODIFIED_AT, episode));
 		assertEquals(seriesModified, programColumn(PROGRAM.MODIFIED_AT));
@@ -163,86 +172,96 @@ class EpisodeRepositoryPostgresTest {
 	void changedAvailabilityIsAChangeAndBumpsTheSeries() throws Exception {
 		Episode episode = episode("e1", 1, 1);
 		episode.availability(EpisodeAvailability.UNAVAILABLE);
-		sync(false, false, episode);
+		sync(episode);
 		OffsetDateTime seriesModified = programColumn(PROGRAM.MODIFIED_AT);
 
-		assertTrue(sync(false, false, episode("e1", 1, 1)));
+		assertTrue(sync(episode("e1", 1, 1)));
 
 		assertEquals(sune.app.mediadown.index.db.enums.EpisodeAvailability.free, column(EPISODE.AVAILABILITY, episode));
 		assertTrue(programColumn(PROGRAM.MODIFIED_AT).isAfter(seriesModified));
 	}
 
 	@Test
-	void fullListingDeactivatesMissingEpisodesAndKeepsReappearingOnesActive() throws Exception {
+	void sweepDeactivatesOnlyTheEpisodesTheStartedPassDidNotSee() throws Exception {
 		Episode a = episode("a", 1, 1), b = episode("b", 1, 2), c = episode("c", 1, 3);
-		sync(true, false, a, b, c);
+		sync(a, b, c);
 
-		assertTrue(sync(true, false, a, c));
+		OffsetDateTime pass = OffsetDateTime.now();
+		slice(pass, a);
+		slice(pass, c);
+
+		assertTrue(sweep(pass));
 		assertFalse(column(EPISODE.ACTIVE, b));
 		assertTrue(column(EPISODE.ACTIVE, a));
+		assertTrue(column(EPISODE.ACTIVE, c));
+	}
 
-		assertTrue(sync(true, false, a, b, c));
+	@Test
+	void nothingIsDeactivatedBeforeTheSweep() throws Exception {
+		Episode a = episode("a", 1, 1), b = episode("b", 1, 2);
+		sync(a, b);
+
+		slice(OffsetDateTime.now(), a);
+
 		assertTrue(column(EPISODE.ACTIVE, b));
 	}
 
 	@Test
-	void incrementalListingNeverDeactivates() throws Exception {
+	void sweepKeepsEpisodesOfALaterPass() throws Exception {
 		Episode a = episode("a", 1, 1), b = episode("b", 1, 2);
-		sync(true, false, a, b);
+		OffsetDateTime first = OffsetDateTime.now().minusMinutes(2);
+		slice(first, a, b);
+		OffsetDateTime second = OffsetDateTime.now().minusMinutes(1);
+		slice(second, a);
 
-		assertFalse(sync(false, false, a));
-
-		assertTrue(column(EPISODE.ACTIVE, b));
+		assertTrue(sweep(second));
+		assertFalse(column(EPISODE.ACTIVE, b));
+		assertFalse(sweep(second));
 	}
 
 	@Test
-	void stateTracksFullPassesAndActiveEpisodes() throws Exception {
-		EpisodeRepository.State empty = episodes.state(seriesUri);
-		assertNull(empty.fullSyncedAt());
-		assertTrue(empty.known().isEmpty());
-		assertTrue(empty.fullDue(OffsetDateTime.now(), REFRESH));
-
-		Episode a = episode("a", 1, 1), b = episode("b", 1, 2);
-		sync(true, false, a, b);
-		sync(true, false, a);
-
-		EpisodeRepository.State full = episodes.state(seriesUri);
-		assertNotNull(full.fullSyncedAt());
-		assertEquals(Set.of(a.uri()), full.known());
-		assertNotNull(programColumn(PROGRAM.EPISODES_SYNCED_AT));
-		assertFalse(full.fullDue(OffsetDateTime.now(), REFRESH));
-		assertTrue(full.fullDue(OffsetDateTime.now().plus(REFRESH), REFRESH));
-	}
-
-	@Test
-	void incrementalPassKeepsTheFullTimestamp() throws Exception {
+	void unchangedEpisodeIsStampedWithoutBeingRewritten() throws Exception {
 		Episode a = episode("a", 1, 1);
-		sync(true, false, a);
-		OffsetDateTime full = programColumn(PROGRAM.EPISODES_FULL_SYNCED_AT);
-		OffsetDateTime synced = programColumn(PROGRAM.EPISODES_SYNCED_AT);
+		sync(a);
+		OffsetDateTime modified = column(EPISODE.MODIFIED_AT, a);
+		OffsetDateTime pass = OffsetDateTime.now().plusMinutes(1).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
 
-		sync(false, false, episode("b", 1, 2));
+		assertFalse(slice(pass, episode("a", 1, 1)));
 
-		assertEquals(full, programColumn(PROGRAM.EPISODES_FULL_SYNCED_AT));
-		assertTrue(programColumn(PROGRAM.EPISODES_SYNCED_AT).isAfter(synced));
+		assertEquals(modified, column(EPISODE.MODIFIED_AT, a));
+		assertEquals(pass, column(EPISODE.SYNCED_AT, a));
 	}
 
 	@Test
-	void reindexKeepsTheSyncTimestamps() throws Exception {
-		sync(true, false, episode("a", 1, 1));
-		OffsetDateTime full = programColumn(PROGRAM.EPISODES_FULL_SYNCED_AT);
-		OffsetDateTime synced = programColumn(PROGRAM.EPISODES_SYNCED_AT);
+	void reappearingEpisodeIsActiveAgain() throws Exception {
+		Episode a = episode("a", 1, 1), b = episode("b", 1, 2);
+		sync(a, b);
+		OffsetDateTime pass = OffsetDateTime.now().plusMinutes(1);
+		slice(pass, a);
+		sweep(pass);
+		assertFalse(column(EPISODE.ACTIVE, b));
 
-		assertTrue(sync(true, true, episode("a", 1, 1), episode("b", 1, 2)));
+		assertTrue(sync(a, b));
 
-		assertEquals(full, programColumn(PROGRAM.EPISODES_FULL_SYNCED_AT));
-		assertEquals(synced, programColumn(PROGRAM.EPISODES_SYNCED_AT));
+		assertTrue(column(EPISODE.ACTIVE, b));
+	}
+
+	@Test
+	void knownAreTheActiveEpisodesOfTheSeries() throws Exception {
+		Episode a = episode("a", 1, 1), b = episode("b", 1, 2);
+		sync(a, b);
+		OffsetDateTime pass = OffsetDateTime.now().plusMinutes(1);
+		slice(pass, a);
+		sweep(pass);
+
+		assertEquals(Set.of(a.uri()), episodes.known(programId));
+		assertEquals(Set.of(a.uri()), episodes.knownOf(List.of(programId)));
 	}
 
 	@Test
 	void episodesAreDeletedWithTheirSeries() throws Exception {
 		Episode a = episode("a", 1, 1);
-		sync(true, false, a);
+		sync(a);
 
 		ctx.deleteFrom(PROGRAM).where(PROGRAM.ID.eq(programId)).execute();
 

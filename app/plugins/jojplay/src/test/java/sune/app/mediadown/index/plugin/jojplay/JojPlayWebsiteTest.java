@@ -43,7 +43,7 @@ class JojPlayWebsiteTest {
 		assertEquals("jojplay", website.name());
 		assertEquals(
 			List.of(
-				ProgramEntryHandler.KIND_TV_SERIES, ProgramEntryHandler.KIND_MOVIE,
+				ProgramEntryHandler.KIND_TV_SERIES, ProgramEntryHandler.KIND_EPISODES, ProgramEntryHandler.KIND_MOVIE,
 				JojPlayWebsite.KIND_SERIES, JojPlayWebsite.KIND_MOVIES
 			),
 			List.copyOf(handlers.keySet())

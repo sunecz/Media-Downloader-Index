@@ -1,6 +1,7 @@
 package sune.app.mediadown.index.plugin.iprima;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -105,6 +106,11 @@ class PrimaPlusEpisodeListerTest {
 		assertTrue(first.datePublished() != null);
 		assertTrue(first.image() != null);
 		assertTrue(first.extra().getString("ids.playId").startsWith("p"));
+		assertNotNull(first.extra().getString("ids.serialNumber"));
+		assertNotNull(first.extra().getString("ids.seasonSerialNumber"));
+		assertNotNull(first.extra().getString("group"));
+		assertTrue(first.extra().getInt("ageRating") > 0);
+		assertNotNull(first.extra().getString("geoLock"));
 	}
 
 	@Test

@@ -54,6 +54,9 @@ public final class Archive implements DisposableBean {
 
 	private static final String ENTRY_INFO = "snapshot.properties";
 	private static final String FORMAT_VERSION = "1";
+	private static final String INFO_PASS = "pass";
+	private static final String INFO_SLICES = "slices";
+	private static final String INFO_COMPLETE = "complete";
 	private static final long SHUTDOWN_TIMEOUT_SECONDS = 30L;
 
 	private static final ThreadLocal<Scope> current = new ThreadLocal<>();
@@ -137,14 +140,67 @@ public final class Archive implements DisposableBean {
 		}
 	}
 
+	/**
+	 * Where a snapshot continues: the snapshot of a pass of several claims grows by one slice a claim.
+	 *
+	 * @param pass  the pass's identifier
+	 * @param slice the number of the slices the snapshot holds already
+	 */
+	public static final record Resume(String pass, int slice) {
+
+		public Resume {
+			Objects.requireNonNull(pass);
+
+			if(slice < 0) {
+				throw new IllegalArgumentException("Negative slice: " + slice);
+			}
+		}
+	}
+
 	/** @return {@code null} if not recording */
 	public static Scope record(URI key) {
+		return record(key, null);
+	}
+
+	/**
+	 * A snapshot that continues the saved one of the same pass and slice, otherwise it starts anew,
+	 * and is then not complete unless it is the first slice.
+	 *
+	 * @return {@code null} if not recording
+	 */
+	public static Scope record(URI key, Resume resume) {
 		if(!recording || directory == null) {
 			return null;
 		}
 
 		Objects.requireNonNull(key);
-		return Scope.open(new Scope(key, file(key), false, null, new LinkedHashMap<>()));
+		Path file = file(key);
+		Map<String, byte[]> entries = new LinkedHashMap<>();
+		Map<String, String> info = new LinkedHashMap<>();
+
+		if(resume != null) {
+			boolean complete = resume.slice() == 0;
+
+			if(resume.slice() > 0) {
+				try {
+					Scope saved = read(key, file);
+
+					if(resume.pass().equals(saved.info(INFO_PASS))
+							&& Integer.toString(resume.slice()).equals(saved.info(INFO_SLICES))) {
+						entries.putAll(saved.entries);
+						complete = Boolean.parseBoolean(saved.info(INFO_COMPLETE));
+					}
+				} catch(IOException ex) {
+					// Starts anew
+				}
+			}
+
+			info.put(INFO_PASS, resume.pass());
+			info.put(INFO_SLICES, Integer.toString(resume.slice() + 1));
+			info.put(INFO_COMPLETE, Boolean.toString(complete));
+		}
+
+		return Scope.open(new Scope(key, file, false, null, entries, info));
 	}
 
 	/** @return {@code null} if there is no valid snapshot */
@@ -191,6 +247,7 @@ public final class Archive implements DisposableBean {
 				info.setProperty("version", FORMAT_VERSION);
 				info.setProperty("key", scope.key.toString());
 				info.setProperty("capturedAt", scope.capturedAt.toString());
+				scope.info.forEach(info::setProperty);
 				zip.putNextEntry(new ZipEntry(ENTRY_INFO));
 				info.store(zip, null);
 				zip.closeEntry();
@@ -261,7 +318,15 @@ public final class Archive implements DisposableBean {
 			}
 
 			Instant capturedAt = Instant.parse(info.getProperty("capturedAt"));
-			return new Scope(key, file, true, capturedAt, entries);
+			Map<String, String> attributes = new LinkedHashMap<>();
+
+			for(String name : List.of(INFO_PASS, INFO_SLICES, INFO_COMPLETE)) {
+				if(info.getProperty(name) != null) {
+					attributes.put(name, info.getProperty(name));
+				}
+			}
+
+			return new Scope(key, file, true, capturedAt, entries, attributes);
 		}
 	}
 
@@ -276,18 +341,27 @@ public final class Archive implements DisposableBean {
 		private final Path file;
 		private final boolean replay;
 		private final Map<String, byte[]> entries;
+		private final Map<String, String> info;
 		private final Map<Class<?>, Object> attachments = new HashMap<>();
 		private Instant capturedAt;
 		private Scope previous;
 		private boolean succeeded;
 		private boolean closed;
 
-		private Scope(URI key, Path file, boolean replay, Instant capturedAt, Map<String, byte[]> entries) {
+		private Scope(
+			URI key,
+			Path file,
+			boolean replay,
+			Instant capturedAt,
+			Map<String, byte[]> entries,
+			Map<String, String> info
+		) {
 			this.key = key;
 			this.file = file;
 			this.replay = replay;
 			this.capturedAt = capturedAt;
 			this.entries = entries;
+			this.info = info;
 		}
 
 		private static Scope open(Scope scope) {
@@ -314,6 +388,22 @@ public final class Archive implements DisposableBean {
 		/** @return in the order they were put */
 		public List<String> names() {
 			return Collections.unmodifiableList(new ArrayList<>(entries.keySet()));
+		}
+
+		/** @return the slice of a pass the snapshot holds up to, {@code null} if it is not of a pass */
+		public Resume position() {
+			String pass = info.get(INFO_PASS);
+			String slices = info.get(INFO_SLICES);
+			return pass != null && slices != null ? new Resume(pass, Integer.parseInt(slices)) : null;
+		}
+
+		/** @return whether the snapshot holds all the slices of its pass, a plain snapshot is complete */
+		public boolean isComplete() {
+			return !info.containsKey(INFO_COMPLETE) || Boolean.parseBoolean(info.get(INFO_COMPLETE));
+		}
+
+		private String info(String name) {
+			return info.get(name);
 		}
 
 		/** @return the participant's own state of this scope, created on first use */

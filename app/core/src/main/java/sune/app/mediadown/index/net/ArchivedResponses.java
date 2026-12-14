@@ -82,7 +82,7 @@ final class ArchivedResponses {
 			Exchange exchange = new Exchange(
 				request.method(), request.uri(), status, original.uri(), original.headers()
 			);
-			int index = scope.attachment(Recorder.class, Recorder::new).next++;
+			int index = scope.attachment(Recorder.class, () -> new Recorder(scope)).next++;
 			scope.put(PREFIX + index + SUFFIX_META, exchange.meta());
 			scope.put(PREFIX + index + SUFFIX_BODY, body);
 
@@ -187,6 +187,22 @@ final class ArchivedResponses {
 	private static final class Recorder {
 
 		private int next;
+
+		// Continues after the responses of the snapshot being continued
+		private Recorder(Archive.Scope scope) {
+			for(String name : scope.names()) {
+				if(name.startsWith(PREFIX) && name.endsWith(SUFFIX_META)) {
+					try {
+						next = Math.max(
+							next,
+							Integer.parseInt(name.substring(PREFIX.length(), name.length() - SUFFIX_META.length())) + 1
+						);
+					} catch(NumberFormatException ex) {
+						// Not a response
+					}
+				}
+			}
+		}
 	}
 
 	private static final class Replayer {

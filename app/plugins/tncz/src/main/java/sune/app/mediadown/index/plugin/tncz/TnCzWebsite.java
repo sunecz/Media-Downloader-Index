@@ -11,6 +11,7 @@ import sune.app.mediadown.index.listing.HtmlListing;
 import sune.app.mediadown.index.listing.ListingEntryHandler;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
+import sune.app.mediadown.index.program.EpisodesEntryHandler;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
@@ -45,7 +46,13 @@ public final class TnCzWebsite implements Website {
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
 			new ProgramEntryHandler(
-				hydrator, TVSeries::new, programs, TnCzEpisodeLister.of(Requests::of), episodes
+				hydrator, TVSeries::new, programs, ProgramEntryHandler.KIND_EPISODES
+			)
+		);
+		registrar.handler(
+			ProgramEntryHandler.KIND_EPISODES,
+			new EpisodesEntryHandler(
+				TnCzEpisodeLister.of(Requests::of), programs, episodes
 			)
 		);
 		registrar.handler(

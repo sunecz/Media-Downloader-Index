@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 import sune.app.mediadown.index.Website;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
+import sune.app.mediadown.index.program.EpisodesEntryHandler;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
@@ -39,7 +40,13 @@ public final class CeskaTelevizeWebsite implements Website {
 		registrar.handler(
 			ProgramEntryHandler.KIND_PROGRAM,
 			new ProgramEntryHandler(
-				hydrator, programs, ProgramEntryHandler.Lifecycle.DEFAULT, new CeskaTelevizeEpisodeLister(Requests::of), episodes
+				hydrator, programs, ProgramEntryHandler.Lifecycle.DEFAULT, ProgramEntryHandler.KIND_EPISODES
+			)
+		);
+		registrar.handler(
+			ProgramEntryHandler.KIND_EPISODES,
+			new EpisodesEntryHandler(
+				new CeskaTelevizeEpisodeLister(Requests::of), programs, episodes
 			)
 		);
 		registrar.handler(

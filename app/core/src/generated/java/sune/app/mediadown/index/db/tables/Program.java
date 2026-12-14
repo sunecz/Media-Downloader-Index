@@ -195,16 +195,6 @@ public class Program extends TableImpl<ProgramRecord> {
      */
     public final TableField<ProgramRecord, ProgramAvailability> AVAILABILITY = createField(DSL.name("availability"), SQLDataType.VARCHAR.asEnumDataType(ProgramAvailability.class), this, "");
 
-    /**
-     * The column <code>program.episodes_synced_at</code>.
-     */
-    public final TableField<ProgramRecord, OffsetDateTime> EPISODES_SYNCED_AT = createField(DSL.name("episodes_synced_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
-
-    /**
-     * The column <code>program.episodes_full_synced_at</code>.
-     */
-    public final TableField<ProgramRecord, OffsetDateTime> EPISODES_FULL_SYNCED_AT = createField(DSL.name("episodes_full_synced_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
-
     private Program(Name alias, Table<ProgramRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

@@ -11,7 +11,7 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 import sune.app.mediadown.index.Shared;
-import sune.app.mediadown.index.plugin.tvbarrandov.ChannelVideos.Page;
+import sune.app.mediadown.index.plugin.tvbarrandov.Channel.Page;
 
 class YouTubeChannelTest {
 

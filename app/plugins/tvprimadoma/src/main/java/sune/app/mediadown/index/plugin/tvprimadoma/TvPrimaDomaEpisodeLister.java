@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,9 +20,9 @@ import sune.app.mediadown.index.listing.HtmlListing;
 import sune.app.mediadown.index.listing.HtmlPages;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.program.EpisodeLister;
-import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.util.CheckedFunction;
 import sune.app.mediadown.index.util.EpisodeNumbers;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 /**
  * The videos of a program, newest first, on its page and the pages {@code ?page=N} after it.
@@ -35,9 +34,9 @@ final class TvPrimaDomaEpisodeLister implements EpisodeLister {
 	static final String SELECTOR_EPISODES = ".col > article > a";
 	static final String SELECTOR_PAGINATION = ".pagination-desktop a.page-link[href]";
 	
+	private static final Pattern VIDEO_ID = Pattern.compile("/video-(\\d+)-");
 	private static final Pattern PAGE = Pattern.compile("[?&]page=(\\d+)");
 	private static final Pattern DURATION = Pattern.compile("^(?:(\\d+):)?(\\d{1,2}):(\\d{2})$");
-	private static final int MAX_PAGES = 500;
 	
 	private final CheckedFunction<URI, Document> pages;
 	
@@ -50,23 +49,24 @@ final class TvPrimaDomaEpisodeLister implements EpisodeLister {
 	}
 	
 	@Override
-	public Listing list(TVSeries program, EntryContext context, Mode mode, Set<URI> known) throws Exception {
-		Map<URI, Episode> episodes = new LinkedHashMap<>();
-		Document document = pages.apply(program.uri());
-		boolean more = collect(document, episodes, mode, known);
-		int last = lastPage(document);
+	public boolean newestFirst() {
+		return true;
+	}
+	
+	@Override
+	public Page page(TVSeries program, JSONCollection position) throws Exception {
+		int number = position != null ? position.getInt("page", 1) : 1;
+		Document document = pages.apply(number == 1 ? program.uri() : Net.uri(program.uri() + "?page=" + number));
+		int last = position != null ? position.getInt("last", 1) : lastPage(document);
+		JSONCollection next = null;
 		
-		for(int page = 2; more && page <= last; ++page) {
-			if(page > MAX_PAGES) {
-				throw new IllegalStateException("Too many pages of " + program.uri());
-			}
-			
-			more = collect(
-				pages.apply(Net.uri(program.uri() + "?page=" + page)), episodes, mode, known
-			);
+		if(number < last) {
+			next = JSONCollection.empty();
+			next.set("page", number + 1);
+			next.set("last", last);
 		}
 		
-		return new Listing(List.copyOf(episodes.values()), mode == Mode.FULL);
+		return new Page(episodes(document), next);
 	}
 	
 	static int lastPage(Document document) {
@@ -83,9 +83,8 @@ final class TvPrimaDomaEpisodeLister implements EpisodeLister {
 		return last;
 	}
 	
-	// Returns whether to continue to the older ones
-	private static boolean collect(Document document, Map<URI, Episode> episodes, Mode mode, Set<URI> known) {
-		boolean newOnes = false, any = false;
+	private static List<Episode> episodes(Document document) {
+		Map<URI, Episode> episodes = new LinkedHashMap<>();
 		
 		for(Element row : document.select(SELECTOR_ROWS)) {
 			Element heading = row.selectFirst("h2");
@@ -97,17 +96,13 @@ final class TvPrimaDomaEpisodeLister implements EpisodeLister {
 			for(Element link : row.select(SELECTOR_EPISODES)) {
 				Episode episode = episode(link);
 				
-				if(episode == null) {
-					continue;
+				if(episode != null) {
+					episodes.putIfAbsent(episode.uri(), episode);
 				}
-				
-				any = true;
-				newOnes |= !known.contains(episode.uri());
-				episodes.putIfAbsent(episode.uri(), episode);
 			}
 		}
 		
-		return mode == Mode.FULL || newOnes || !any;
+		return List.copyOf(episodes.values());
 	}
 	
 	static Episode episode(Element link) {
@@ -134,6 +129,13 @@ final class TvPrimaDomaEpisodeLister implements EpisodeLister {
 		
 		Element timer = link.selectFirst(".timer");
 		episode.duration(timer != null ? duration(timer.text().strip()) : null);
+
+		Matcher id = VIDEO_ID.matcher(uri.getPath());
+
+		if(id.find()) {
+			episode.extra().set("ids", JSONCollection.ofObject("id", id.group(1)));
+		}
+
 		return episode;
 	}
 	

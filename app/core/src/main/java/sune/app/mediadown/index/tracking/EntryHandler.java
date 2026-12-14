@@ -2,6 +2,8 @@ package sune.app.mediadown.index.tracking;
 
 import java.time.Duration;
 
+import sune.app.mediadown.index.archive.Archive;
+
 /**
  * Processes the entries of one kind of a source, e.g. a sitemap or a program page.
  * <p>
@@ -26,6 +28,11 @@ public interface EntryHandler {
 	/** @return the default maximum interval of the class ({@code null} if unknown) */
 	default Duration defaultMaxInterval(String entryClass) {
 		return defaultMaxInterval();
+	}
+
+	/** @return where to continue the entry's snapshot, {@code null} to record it anew */
+	default Archive.Resume archiveResume(TrackedEntry entry) {
+		return null;
 	}
 
 	/** @return a fixed interval instead of a learned one, {@code null} if learned */

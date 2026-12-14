@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import java.util.Objects;
 
 import sune.app.mediadown.index.tracking.RevisitPolicy.Stats;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 /**
  * A claimed row of {@code tracked_entry}.
@@ -21,6 +22,7 @@ import sune.app.mediadown.index.tracking.RevisitPolicy.Stats;
  * @param failCount        consecutive failures
  * @param expectedChangeAt the announced change, {@code null} if none
  * @param payload          given by the listing
+ * @param state            the handler's own resumable state, {@code null} if none
  */
 public final record TrackedEntry(
 	long id,
@@ -40,7 +42,8 @@ public final record TrackedEntry(
 	Stats stats,
 	boolean hintPending,
 	OffsetDateTime expectedChangeAt,
-	Payload payload
+	Payload payload,
+	JSONCollection state
 ) {
 
 	public TrackedEntry {

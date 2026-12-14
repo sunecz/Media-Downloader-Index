@@ -86,6 +86,9 @@ class MarkizaVoyoEpisodeListerTest {
 		assertTrue(first.image().toString().startsWith("https://"));
 		assertEquals(EpisodeAvailability.ACCOUNT, first.availability());
 		assertEquals("13854", first.extra().getString("ids.id"));
+		assertEquals("1. séria", first.extra().getString("group"));
+		assertEquals(12, first.extra().getInt("ageRating"));
+		assertEquals("Strach", first.extra().getCollection("descriptors").getString(0));
 	}
 
 	@Test

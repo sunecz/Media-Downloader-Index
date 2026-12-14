@@ -65,7 +65,7 @@ class TnCzWebsiteTest {
 
 		assertEquals("tncz", website.name());
 		assertEquals(
-			List.of(ProgramEntryHandler.KIND_TV_SERIES, TnCzWebsite.KIND_PROGRAMS),
+			List.of(ProgramEntryHandler.KIND_TV_SERIES, ProgramEntryHandler.KIND_EPISODES, TnCzWebsite.KIND_PROGRAMS),
 			List.copyOf(handlers.keySet())
 		);
 		assertInstanceOf(ProgramEntryHandler.class, handlers.get(ProgramEntryHandler.KIND_TV_SERIES));

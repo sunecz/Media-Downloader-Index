@@ -46,7 +46,7 @@ class MarkizaVoyoWebsiteTest {
 
 		assertEquals("markizavoyo", website.name());
 		assertEquals(
-			List.of(ProgramEntryHandler.KIND_PROGRAM, MarkizaVoyoWebsite.KIND_SITEMAP_INDEX),
+			List.of(ProgramEntryHandler.KIND_PROGRAM, ProgramEntryHandler.KIND_EPISODES, MarkizaVoyoWebsite.KIND_SITEMAP_INDEX),
 			List.copyOf(handlers.keySet())
 		);
 		assertInstanceOf(ProgramEntryHandler.class, handlers.get(ProgramEntryHandler.KIND_PROGRAM));

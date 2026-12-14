@@ -38,6 +38,15 @@ public interface EntryContext {
 		 * @throws IllegalStateException if {@code children} is empty while some are active
 		 */
 		Result sync(String childKind, List<Listed> children) throws Exception;
+
+		/**
+		 * Creates the child entry if missing, due now. It is not tied to the listing, so it is never
+		 * removed by {@link #sync}.
+		 *
+		 * @param refId the entity the child is about, e.g. a program's ID
+		 * @return whether the child was created
+		 */
+		boolean ensure(String childKind, URI uri, String entryClass, Long refId);
 	}
 
 	/**

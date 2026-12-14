@@ -82,6 +82,8 @@ class CeskaTelevizeEpisodeListerTest {
 		assertTrue(first.image().toString().startsWith("https://ctfs.ceskatelevize.cz/img/"));
 		assertEquals(EpisodeAvailability.FREE, first.availability());
 		assertEquals("208522161400001", first.extra().getString("ids.id"));
+		assertEquals("I. řada", first.extra().getString("group"));
+		assertEquals(26, first.extra().getInt("seasonEpisodes"));
 	}
 
 	@Test

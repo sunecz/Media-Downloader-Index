@@ -87,6 +87,7 @@ class OneplayEpisodeListerTest {
 		assertEquals(1271, newest.number());
 		assertEquals(EpisodeAvailability.PAID, newest.availability());
 		assertEquals("4243074", newest.extra().getString("ids.id"));
+		assertEquals("27. série", newest.extra().getString("group"));
 		assertFalse(newest.image().toString().contains("{WIDTH}"));
 	}
 

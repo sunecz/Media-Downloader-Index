@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,8 +25,8 @@ import sune.app.mediadown.index.listing.HtmlPages;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.program.EpisodeLister;
-import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.util.EpisodeNumbers;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 /**
  * Lists the episodes of the video pages of a program. A page shows the first articles and loads the
@@ -40,7 +39,6 @@ final class MarkizaPlusEpisodeLister implements EpisodeLister {
 	private static final Pattern CONTENT = Pattern.compile("[?&]content=(\\d+)");
 	private static final String BUTTON = ".js-article-load-more .c-button[data-href]";
 	private static final String ARTICLE = "article.c-article";
-	private static final int MAX_PAGES = 200;
 	
 	/** Returns {@code null} for a page that does not exist. */
 	@FunctionalInterface
@@ -77,66 +75,71 @@ final class MarkizaPlusEpisodeLister implements EpisodeLister {
 	}
 	
 	@Override
-	public Listing list(TVSeries program, EntryContext context, Mode mode, Set<URI> known) throws Exception {
-		Map<URI, Episode> episodes = new LinkedHashMap<>();
-		
-		for(String path : paths) {
-			URI page = Net.uri(Net.uriConcat(program.uri().toString(), path));
-			Document document = pages.get(page);
-			
-			if(document == null) {
-				continue;
-			}
-			
-			boolean more = collect(document, page, episodes, mode, known);
-			Element button = document.selectFirst(BUTTON);
-			
-			if(!more || button == null || !CONTENT.matcher(button.attr("data-href")).find()) {
-				continue;
-			}
-			
-			URI template = Net.uri(button.absUrl("data-href"));
-			int offset = 0;
-			
-			for(int number = 2; more; ++number) {
-				if(number > MAX_PAGES) {
-					throw new IllegalStateException("Too many pages of " + page);
-				}
-				
-				Document next = pages.get(next(template, offset));
-				int size = next != null ? next.select(ARTICLE).size() : 0;
-				
-				if(size == 0) {
-					break;
-				}
-				
-				more = collect(next, page, episodes, mode, known);
-				offset += size;
-			}
-		}
-		
-		return new Listing(List.copyOf(episodes.values()), mode == Mode.FULL);
+	public boolean newestFirst() {
+		return true;
 	}
 	
-	// Returns whether to continue to the older ones
-	private boolean collect(Document document, URI page, Map<URI, Episode> episodes, Mode mode, Set<URI> known) {
-		boolean newOnes = false, any = false;
+	@Override
+	public Page page(TVSeries program, JSONCollection position) throws Exception {
+		int path = position != null ? position.getInt("path") : 0;
+		String template = position != null ? position.getString("template") : null;
+		JSONCollection following = path + 1 < paths.size() ? section(path + 1) : null;
+		URI base = Net.uri(Net.uriConcat(program.uri().toString(), paths.get(path)));
+		
+		if(template == null) {
+			Document document = pages.get(base);
+			
+			if(document == null) {
+				return new Page(List.of(), following);
+			}
+			
+			Element button = document.selectFirst(BUTTON);
+			JSONCollection next = following;
+			
+			if(button != null && CONTENT.matcher(button.attr("data-href")).find()) {
+				next = JSONCollection.empty();
+				next.set("path", path);
+				next.set("template", Net.uri(button.absUrl("data-href")).toString());
+				next.set("offset", 0);
+			}
+			
+			return new Page(episodes(document, base), next, following);
+		}
+		
+		Document document = pages.get(next(Net.uri(template), position.getInt("offset")));
+		int size = document != null ? document.select(ARTICLE).size() : 0;
+		
+		if(size == 0) {
+			return new Page(List.of(), following);
+		}
+		
+		JSONCollection next = JSONCollection.empty();
+		next.set("path", path);
+		next.set("template", template);
+		next.set("offset", position.getInt("offset") + size);
+		return new Page(episodes(document, base), next, following);
+	}
+	
+	private static JSONCollection section(int path) {
+		JSONCollection position = JSONCollection.empty();
+		position.set("path", path);
+		return position;
+	}
+	
+	private static List<Episode> episodes(Document document, URI page) {
+		Map<URI, Episode> episodes = new LinkedHashMap<>();
 		
 		for(Element article : document.select(ARTICLE)) {
 			Episode episode = episode(article, page);
 			
-			if(episode == null) {
-				continue;
+			if(episode != null) {
+				episodes.putIfAbsent(episode.uri(), episode);
 			}
-			
-			any = true;
-			newOnes |= !known.contains(episode.uri());
-			episodes.putIfAbsent(episode.uri(), episode);
 		}
 		
-		return mode == Mode.FULL || newOnes || !any;
+		return List.copyOf(episodes.values());
 	}
-
+	
 	static Episode episode(Element article, URI page) {
 		Element link = article.selectFirst(".title a[href]");
 		URI uri = HtmlListing.href(link != null ? link : article.selectFirst("a.img[href]"));
@@ -165,7 +168,7 @@ final class MarkizaPlusEpisodeLister implements EpisodeLister {
 		String id = article.attr("data-tracking-tile-id");
 		
 		if(!id.isBlank()) {
-			episode.extra().set("id", id);
+			episode.extra().set("ids", JSONCollection.ofObject("id", id));
 		}
 		
 		return episode;

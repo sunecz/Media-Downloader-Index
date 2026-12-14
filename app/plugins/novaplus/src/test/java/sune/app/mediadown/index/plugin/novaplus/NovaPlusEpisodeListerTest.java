@@ -73,7 +73,7 @@ class NovaPlusEpisodeListerTest {
 		assertEquals(EpisodeAvailability.FREE, episode.availability());
 		assertEquals(Duration.ofMinutes(49).plusSeconds(48), episode.duration());
 		assertEquals("2026-12-08", episode.datePublished().toLocalDate().toString());
-		assertEquals("241564", episode.extra().getString("id"));
+		assertEquals("241564", episode.extra().getString("ids.id"));
 		assertTrue(listing.full());
 	}
 

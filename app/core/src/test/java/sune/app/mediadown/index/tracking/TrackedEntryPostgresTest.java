@@ -27,6 +27,7 @@ import javax.sql.DataSource;
 
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
+import org.jooq.JSONB;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
 import org.jooq.impl.DataSourceConnectionProvider;
@@ -64,6 +65,7 @@ import sune.app.mediadown.index.repository.SourceRepository;
 import sune.app.mediadown.index.tracking.EntryContext.Listed;
 import sune.app.mediadown.index.tracking.EntryProcessor.Result;
 import sune.app.mediadown.index.util.DefaultTransactions;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 import sune.app.mediadown.index.util.LinkedDataHydrator;
 import sune.app.mediadown.index.util.Transactions;
 
@@ -161,8 +163,11 @@ class TrackedEntryPostgresTest {
 			registrar.handler(KIND_MOVIE, new ProgramEntryHandler(HYDRATOR, Movie::new, programs));
 			registrar.handler(
 				KIND_PROGRAM,
-				new ProgramEntryHandler(TYPED_HYDRATOR, programs, ProgramEntryHandler.Lifecycle.DEFAULT)
+				new ProgramEntryHandler(
+					TYPED_HYDRATOR, programs, ProgramEntryHandler.Lifecycle.DEFAULT, ProgramEntryHandler.KIND_EPISODES
+				)
 			);
+			registrar.handler(ProgramEntryHandler.KIND_EPISODES, (c) -> page.handle(c));
 			registrar.seed(KIND_LIST, LIST_URI);
 		}
 
@@ -207,7 +212,7 @@ class TrackedEntryPostgresTest {
 		handlers = new EntryHandlers(entries, transactions);
 
 		TrackedEntryEvents events = new TrackedEntryEvents();
-		new ProgramEntryListener(events, programs);
+		new ProgramEntryListener(events, programs, entries);
 		MaintenanceHandler maintenance = new MaintenanceHandler(entries, handlers, datasetMeta);
 		processor = new EntryProcessor(handlers, maintenance, entries, transactions, events);
 		handlers.register(new TestWebsite(), sourceId);
@@ -542,6 +547,120 @@ class TrackedEntryPostgresTest {
 		processList(children("q"));
 		assertEquals(TrackedStatus.inactive, row(id).getStatus());
 		assertEquals(Boolean.FALSE, programActive(uri("p")));
+	}
+
+	// ----- State and the continued entries
+
+	private static String state(long id) {
+		JSONB state = row(id).getState();
+		return state == null ? null : state.data();
+	}
+
+	private static void setState(long id, String json) {
+		ctx.execute("UPDATE tracked_entry SET state = ?::jsonb WHERE id = ?", json, id);
+	}
+
+	@Test
+	void moreContinuesRightAwayWithoutCountingAsAFetch() {
+		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
+		OffsetDateTime fetched = row(id).getLastFetchedAt();
+		page = (_) -> Outcome.more("page:x", () -> JSONCollection.ofObject("n", 1), (_) -> true);
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		TrackedEntryRecord row = row(id);
+		assertEquals(fetched, row.getLastFetchedAt());
+		assertFalse(row.getScheduledAt().isAfter(OffsetDateTime.now()));
+		assertEquals(0, row.getAttempts());
+		assertEquals("{\"n\": 1}", state(id));
+	}
+
+	@Test
+	void completionStoresTheNewStateAndKeepsTheOldOneWhenThereIsNone() {
+		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
+		setState(id, "{\"old\": true}");
+		page = (_) -> Outcome.ok("page:x", (_) -> true);
+		assertEquals(Result.DONE, process(claimOne(id)));
+		assertEquals("{\"old\": true}", state(id));
+
+		page = (_) -> Outcome.ok("page:x", (_) -> true).withState(() -> JSONCollection.ofObject("fresh", 1));
+		assertEquals(Result.DONE, process(claimOne(id)));
+		assertEquals("{\"fresh\": 1}", state(id));
+
+		page = (_) -> Outcome.ok("page:x", (_) -> true).withState(null);
+		assertEquals(Result.DONE, process(claimOne(id)));
+		assertNull(state(id));
+	}
+
+	@Test
+	void failureKeepsTheState() {
+		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
+		setState(id, "{\"keep\": 1}");
+		page = (_) -> { throw new IllegalStateException("Boom"); };
+
+		assertEquals(Result.FAILED, process(claimOne(id)));
+
+		assertEquals("{\"keep\": 1}", state(id));
+	}
+
+	@Test
+	void entryClaimedAgainSeesItsState() {
+		long id = insert(KIND_PAGE, "https://test.example/a", true, "-1 hour");
+		setState(id, "{\"seen\": 1}");
+
+		assertEquals(1, claimOne(id).state().getInt("seen"));
+	}
+
+	@Test
+	void aSeriesGetsItsEpisodesEntryOnce() {
+		listKind = KIND_PROGRAM;
+		processList(children("p"));
+		long id = idOf(KIND_PROGRAM, uri("p"));
+		title = "S:B";
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		URI episodesUri = URI.create(uri("p") + "#episodes");
+		TrackedEntryRecord episodes = row(idOf(ProgramEntryHandler.KIND_EPISODES, episodesUri));
+		assertEquals(id, episodes.getParentId());
+		assertEquals(programs.idOf(uri("p")), episodes.getRefId());
+		assertEquals("episodes:running", episodes.getClass_());
+		assertEquals(1, ctx.fetchCount(TRACKED_ENTRY, TRACKED_ENTRY.KIND.eq(ProgramEntryHandler.KIND_EPISODES)));
+	}
+
+	@Test
+	void aMovieGetsNoEpisodesEntry() {
+		listKind = KIND_PROGRAM;
+		processList(children("p"));
+		long id = idOf(KIND_PROGRAM, uri("p"));
+
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		assertEquals(0, ctx.fetchCount(TRACKED_ENTRY, TRACKED_ENTRY.KIND.eq(ProgramEntryHandler.KIND_EPISODES)));
+	}
+
+	@Test
+	void theEpisodesEntryFollowsItsProgram() {
+		listKind = KIND_PROGRAM;
+		processList(children("p", "q"));
+		long id = idOf(KIND_PROGRAM, uri("p"));
+		title = "S:B";
+		assertEquals(Result.DONE, process(claimOne(id)));
+		long episodes = idOf(ProgramEntryHandler.KIND_EPISODES, URI.create(uri("p") + "#episodes"));
+		setState(episodes, "{\"fullAt\": \"2026-01-01T00:00:00Z\"}");
+
+		processList(children("q"));
+
+		assertEquals(TrackedStatus.inactive, row(episodes).getStatus());
+		assertNull(state(episodes));
+
+		ctx.execute("UPDATE tracked_entry SET scheduled_at = now() + interval '1 day' WHERE id = ?", episodes);
+		processList(children("p", "q"));
+
+		assertEquals(TrackedStatus.active, row(episodes).getStatus());
+		assertFalse(row(episodes).getScheduledAt().isAfter(OffsetDateTime.now()));
+		assertNull(state(episodes));
 	}
 
 	@Test

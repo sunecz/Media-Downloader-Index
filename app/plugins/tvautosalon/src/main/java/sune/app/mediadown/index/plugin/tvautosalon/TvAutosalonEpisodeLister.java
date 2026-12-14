@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,9 +23,9 @@ import sune.app.mediadown.index.listing.HtmlListing;
 import sune.app.mediadown.index.listing.HtmlPages;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.program.EpisodeLister;
-import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.util.CheckedFunction;
 import sune.app.mediadown.index.util.EpisodeNumbers;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 /**
  * The episodes of the page of the program, listed by its seasons (the years), newest first. Each
@@ -42,7 +41,6 @@ final class TvAutosalonEpisodeLister implements EpisodeLister {
 	private static final Pattern SEASON = Pattern.compile("(?iu)^Sezóna\\s+(\\d{1,4})$");
 	private static final Pattern TRAILING_NUMBER = Pattern.compile("^\\S.*?\\s(\\d{1,4})$");
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.uuuu");
-	private static final int MAX_PAGES = 100;
 	
 	private final CheckedFunction<URI, Document> pages;
 	
@@ -55,9 +53,47 @@ final class TvAutosalonEpisodeLister implements EpisodeLister {
 	}
 	
 	@Override
-	public Listing list(TVSeries program, EntryContext context, Mode mode, Set<URI> known) throws Exception {
-		Map<URI, Episode> episodes = new LinkedHashMap<>();
-		Document document = pages.apply(program.uri());
+	public boolean newestFirst() {
+		return true;
+	}
+	
+	@Override
+	public Page page(TVSeries program, JSONCollection position) throws Exception {
+		Document first = null;
+		JSONCollection seasons;
+		
+		if(position == null) {
+			first = pages.apply(program.uri());
+			seasons = seasons(first, program.uri());
+		} else {
+			seasons = position.getCollection("seasons");
+		}
+		
+		int index = position != null ? position.getInt("index") : 0;
+		int number = position != null ? position.getInt("page", 1) : 1;
+		JSONCollection season = seasons.getCollection(index);
+		URI base = Net.uri(season.getString("uri"));
+		Document document = first != null && base.equals(program.uri())
+			? first
+			: pages.apply(number == 1 ? base : Net.uri(base + "/" + number));
+		List<Episode> episodes = episodes(document, season(season.getString("title")));
+		
+		if(hasNextPage(document)) {
+			return new Page(episodes, position(seasons, index, number + 1));
+		}
+		
+		return new Page(episodes, index + 1 < seasons.length() ? position(seasons, index + 1, 1) : null);
+	}
+	
+	private static JSONCollection position(JSONCollection seasons, int index, int page) {
+		JSONCollection position = JSONCollection.empty();
+		position.set("seasons", seasons);
+		position.set("index", index);
+		position.set("page", page);
+		return position;
+	}
+	
+	private static JSONCollection seasons(Document document, URI program) {
 		Map<URI, String> seasons = new LinkedHashMap<>();
 		
 		for(Element season : document.select(SELECTOR_SEASONS)) {
@@ -71,31 +107,19 @@ final class TvAutosalonEpisodeLister implements EpisodeLister {
 		
 		// Without seasons, the page itself lists the episodes
 		if(seasons.isEmpty()) {
-			seasons.put(program.uri(), "");
+			seasons.put(program, "");
 		}
+		
+		JSONCollection array = JSONCollection.emptyArray();
 		
 		for(var season : seasons.entrySet()) {
-			URI base = season.getKey();
-			Integer number = season(season.getValue());
-			Document page = base.equals(program.uri()) ? document : pages.apply(base);
-			boolean more = collect(page, number, episodes, mode, known);
-			
-			for(int index = 2; more && hasNextPage(page); ++index) {
-				if(index > MAX_PAGES) {
-					throw new IllegalStateException("Too many pages of " + base);
-				}
-				
-				page = pages.apply(Net.uri(base + "/" + index));
-				more = collect(page, number, episodes, mode, known);
-			}
-			
-			// The seasons follow from the newest, so the older ones are known as well
-			if(!more) {
-				break;
-			}
+			JSONCollection item = JSONCollection.empty();
+			item.set("uri", season.getKey().toString());
+			item.set("title", season.getValue());
+			array.add(item);
 		}
 		
-		return new Listing(List.copyOf(episodes.values()), mode == Mode.FULL);
+		return array;
 	}
 	
 	// The last item, the link to the next page, is disabled on the last page
@@ -104,29 +128,18 @@ final class TvAutosalonEpisodeLister implements EpisodeLister {
 		return !items.isEmpty() && !items.get(items.size() - 1).hasClass("disabled");
 	}
 	
-	// Returns whether to continue to the older ones
-	private static boolean collect(
-		Document document,
-		Integer season,
-		Map<URI, Episode> episodes,
-		Mode mode,
-		Set<URI> known
-	) {
-		boolean newOnes = false, any = false;
+	private static List<Episode> episodes(Document document, Integer season) {
+		Map<URI, Episode> episodes = new LinkedHashMap<>();
 		
 		for(Element card : document.select(SELECTOR_EPISODES)) {
 			Episode episode = episode(card, season);
 			
-			if(episode == null) {
-				continue;
+			if(episode != null) {
+				episodes.putIfAbsent(episode.uri(), episode);
 			}
-			
-			any = true;
-			newOnes |= !known.contains(episode.uri());
-			episodes.putIfAbsent(episode.uri(), episode);
 		}
 		
-		return mode == Mode.FULL || newOnes || !any;
+		return List.copyOf(episodes.values());
 	}
 	
 	static Episode episode(Element card, Integer season) {

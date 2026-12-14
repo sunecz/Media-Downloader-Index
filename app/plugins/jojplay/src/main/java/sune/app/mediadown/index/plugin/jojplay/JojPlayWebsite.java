@@ -9,6 +9,7 @@ import sune.app.mediadown.index.listing.ListingEntryHandler;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.plugin.jojplay.JojPlayLister.Kind;
+import sune.app.mediadown.index.program.EpisodesEntryHandler;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
@@ -43,7 +44,13 @@ public final class JojPlayWebsite implements Website {
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
 			new ProgramEntryHandler(
-				hydrator, TVSeries::new, programs, new JojPlayEpisodeLister(Requests::of), episodes
+				hydrator, TVSeries::new, programs, ProgramEntryHandler.KIND_EPISODES
+			)
+		);
+		registrar.handler(
+			ProgramEntryHandler.KIND_EPISODES,
+			new EpisodesEntryHandler(
+				new JojPlayEpisodeLister(Requests::of), programs, episodes
 			)
 		);
 		registrar.handler(ProgramEntryHandler.KIND_MOVIE, new ProgramEntryHandler(hydrator, Movie::new, programs));

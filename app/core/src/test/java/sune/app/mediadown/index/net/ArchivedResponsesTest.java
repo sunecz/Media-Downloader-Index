@@ -266,4 +266,31 @@ class ArchivedResponsesTest {
 			assertNotNull(ArchivedResponses.scopeFor(request));
 		}
 	}
+
+	@Test
+	void slicesOfOnePassKeepTheEarlierResponses() throws Exception {
+		Request first = request("https://www.example.com/page/1");
+		Request second = request("https://www.example.com/page/2");
+
+		try(Archive.Scope _ = Archive.record(KEY, new Archive.Resume("p", 0))) {
+			fetch(first, 200, "one", true);
+			Archive.markSucceeded();
+		}
+
+		Archive.awaitWrites();
+
+		try(Archive.Scope _ = Archive.record(KEY, new Archive.Resume("p", 1))) {
+			fetch(second, 200, "two", true);
+			Archive.markSucceeded();
+		}
+
+		Archive.awaitWrites();
+
+		try(Archive.Scope scope = Archive.replay(KEY)) {
+			assertNotNull(scope);
+			assertTrue(scope.isComplete());
+			assertEquals("one", read(first));
+			assertEquals("two", read(second));
+		}
+	}
 }

@@ -4,20 +4,19 @@ import static sune.app.mediadown.index.db.Tables.EPISODE;
 import static sune.app.mediadown.index.db.Tables.PROGRAM;
 
 import java.net.URI;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.JSONB;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 import sune.app.mediadown.index.db.support.Uid;
@@ -28,9 +27,7 @@ import sune.app.mediadown.index.entity.EpisodeAvailability;
 @Repository
 public class EpisodeRepository {
 
-	public static final Duration DEFAULT_FULL_REFRESH = Duration.ofDays(7);
-
-	private static final int DEACTIVATE_BATCH = 10_000;
+	private static final int BATCH = 10_000;
 
 	// A change of any of these is a content change
 	private static final List<Field<?>> CONTENT = List.of(
@@ -48,23 +45,10 @@ public class EpisodeRepository {
 	);
 
 	private final DSLContext ctx;
-	private final Duration fullRefresh;
-
-	public EpisodeRepository(DSLContext ctx) {
-		this(ctx, DEFAULT_FULL_REFRESH);
-	}
 
 	@Autowired
-	public EpisodeRepository(
-		DSLContext ctx,
-		@Value("${app.episodes.full-refresh:P7D}") Duration fullRefresh
-	) {
-		if(fullRefresh.isNegative()) {
-			throw new IllegalArgumentException("Negative full refresh interval: " + fullRefresh);
-		}
-
+	public EpisodeRepository(DSLContext ctx) {
 		this.ctx = ctx;
-		this.fullRefresh = fullRefresh;
 	}
 
 	static sune.app.mediadown.index.db.enums.EpisodeAvailability dbAvailability(EpisodeAvailability availability) {
@@ -96,66 +80,37 @@ public class EpisodeRepository {
 		return values;
 	}
 
-	/** @return how often a series is listed in full */
-	public Duration fullRefresh() {
-		return fullRefresh;
+	/** @return URIs of the stored active episodes of the series */
+	public Set<URI> known(long programId) {
+		return knownOf(List.of(programId));
 	}
-
-	/**
-	 * The state of the series' episodes.
-	 *
-	 * @param fullSyncedAt when all the episodes were last listed, {@code null} if never
-	 * @param known        URIs of the stored active episodes
-	 */
-	public record State(OffsetDateTime fullSyncedAt, Set<URI> known) {
-
-		public State {
-			known = Set.copyOf(known);
-		}
-
-		/** @return whether the series is due to be listed in full */
-		public boolean fullDue(OffsetDateTime now, Duration refresh) {
-			return fullSyncedAt == null || !fullSyncedAt.plus(refresh).isAfter(now);
-		}
-	}
-
-	/** @return the state of the series' episodes, an empty one if the series is not stored */
-	public State state(URI programUri) {
-		var program = ctx.select(PROGRAM.ID, PROGRAM.EPISODES_FULL_SYNCED_AT)
-			.from(PROGRAM)
-			.where(PROGRAM.URI.eq(programUri))
-			.fetchOne();
-
-		if(program == null) {
-			return new State(null, Set.of());
-		}
-
-		Set<URI> known = ctx.select(EPISODE.URI)
+	
+	/** @return URIs of the stored active episodes of the series */
+	public Set<URI> knownOf(Collection<Long> programIds) {
+		return ctx.select(EPISODE.URI)
 			.from(EPISODE)
-			.where(EPISODE.PROGRAM_ID.eq(program.value1()), EPISODE.ACTIVE.isTrue())
+			.where(EPISODE.PROGRAM_ID.in(programIds), EPISODE.ACTIVE.isTrue())
 			.fetchSet(EPISODE.URI);
-		return new State(program.value2(), known);
 	}
 
 	/**
-	 * Inserts or updates the series' episodes. Must be run in a transaction.
+	 * Inserts or updates the listed episodes of the series, and marks all of them as seen by the
+	 * pass. Must be run in a transaction.
 	 *
-	 * @param source        the series' source
-	 * @param full          whether the episodes are the whole series, the stored ones missing
-	 *                      from them are then deactivated
-	 * @param keepSyncState whether to keep the series' episode sync timestamps
+	 * @param source the series' source
+	 * @param seenAt the start of the pass that saw the episodes
 	 * @return {@code true} if the dataset changed, the series' {@code modified_at} is then bumped
 	 */
-	public boolean sync(
+	public boolean syncSlice(
 		long programId,
 		String source,
 		List<Episode> episodes,
-		boolean full,
-		OffsetDateTime now,
-		boolean keepSyncState
+		OffsetDateTime seenAt,
+		OffsetDateTime now
 	) {
 		boolean changed = false;
-		Set<URI> listed = new HashSet<>();
+		List<Long> changedIds = new ArrayList<>();
+		List<URI> listed = new ArrayList<>();
 
 		for(Episode episode : episodes) {
 			Map<Field<?>, Object> values = new LinkedHashMap<>();
@@ -163,60 +118,65 @@ public class EpisodeRepository {
 			values.put(EPISODE.URI, episode.uri());
 			values.putAll(contentValues(episode, programId));
 			values.put(EPISODE.MODIFIED_AT, now);
+			values.put(EPISODE.SYNCED_AT, seenAt);
 
 			// The UID is set on insert only, it is never updated
-			changed |= Upserts.upsertIfChanged(
+			Optional<Long> id = Upserts.upsertIfChanged(
 				ctx, EPISODE, values, List.of(EPISODE.URI), CONTENT, EPISODE.ID
-			).isPresent();
+			);
+			id.ifPresent(changedIds::add);
+			changed |= id.isPresent();
 			listed.add(episode.uri());
 		}
 
-		if(full) {
-			changed |= deactivateMissing(programId, listed, now);
+		for(int from = 0; from < changedIds.size(); from += BATCH) {
+			ctx.update(EPISODE)
+				.set(EPISODE.MODIFIED_AT, now)
+				.where(EPISODE.ID.in(changedIds.subList(from, Math.min(from + BATCH, changedIds.size()))))
+				.execute();
 		}
 
-		Map<Field<?>, Object> program = new LinkedHashMap<>();
-
-		if(!keepSyncState) {
-			program.put(PROGRAM.EPISODES_SYNCED_AT, now);
-
-			if(full) {
-				program.put(PROGRAM.EPISODES_FULL_SYNCED_AT, now);
-			}
+		for(int from = 0; from < listed.size(); from += BATCH) {
+			ctx.update(EPISODE)
+				.set(EPISODE.SYNCED_AT, seenAt)
+				.where(
+					EPISODE.PROGRAM_ID.eq(programId),
+					EPISODE.URI.in(listed.subList(from, Math.min(from + BATCH, listed.size()))),
+					EPISODE.SYNCED_AT.lt(seenAt)
+				)
+				.execute();
 		}
 
 		if(changed) {
-			program.put(PROGRAM.MODIFIED_AT, now);
-		}
-
-		if(!program.isEmpty()) {
-			ctx.update(PROGRAM).set(program).where(PROGRAM.ID.eq(programId)).execute();
+			ctx.update(PROGRAM).set(PROGRAM.MODIFIED_AT, now).where(PROGRAM.ID.eq(programId)).execute();
 		}
 
 		return changed;
 	}
 
-	private boolean deactivateMissing(long programId, Set<URI> listed, OffsetDateTime now) {
-		List<Long> missing = new ArrayList<>();
-
-		for(var episode : ctx.select(EPISODE.ID, EPISODE.URI)
-				.from(EPISODE)
-				.where(EPISODE.PROGRAM_ID.eq(programId), EPISODE.ACTIVE.isTrue())
-				.fetch()) {
-			if(!listed.contains(episode.value2())) {
-				missing.add(episode.value1());
-			}
+	/**
+	 * Deactivates the active episodes of the series that the pass starting at {@code seenAt} did not
+	 * see. Must be run in a transaction.
+	 *
+	 * @return {@code true} if any was deactivated, the series' {@code modified_at} is then bumped
+	 */
+	public boolean deactivateUnseen(Collection<Long> programIds, OffsetDateTime seenAt, OffsetDateTime now) {
+		if(programIds.isEmpty()) {
+			return false;
 		}
 
-		for(int from = 0; from < missing.size(); from += DEACTIVATE_BATCH) {
-			List<Long> batch = missing.subList(from, Math.min(from + DEACTIVATE_BATCH, missing.size()));
-			ctx.update(EPISODE)
-				.set(EPISODE.ACTIVE, false)
-				.set(EPISODE.MODIFIED_AT, now)
-				.where(EPISODE.ID.in(batch))
-				.execute();
+		List<Long> affected = ctx.update(EPISODE)
+			.set(EPISODE.ACTIVE, false)
+			.set(EPISODE.MODIFIED_AT, now)
+			.where(EPISODE.PROGRAM_ID.in(programIds), EPISODE.ACTIVE.isTrue(), EPISODE.SYNCED_AT.lt(seenAt))
+			.returningResult(EPISODE.PROGRAM_ID)
+			.fetch(EPISODE.PROGRAM_ID)
+			.stream().distinct().toList();
+
+		if(!affected.isEmpty()) {
+			ctx.update(PROGRAM).set(PROGRAM.MODIFIED_AT, now).where(PROGRAM.ID.in(affected)).execute();
 		}
 
-		return !missing.isEmpty();
+		return !affected.isEmpty();
 	}
 }

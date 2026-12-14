@@ -14,6 +14,7 @@ import sune.app.mediadown.index.listing.HtmlListing;
 import sune.app.mediadown.index.listing.ListingEntryHandler;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
+import sune.app.mediadown.index.program.EpisodesEntryHandler;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
 import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
@@ -77,7 +78,13 @@ public final class TvAutosalonWebsite implements Website {
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
 			new ProgramEntryHandler(
-				hydrator, TVSeries::new, programs, new TvAutosalonEpisodeLister(), episodes
+				hydrator, TVSeries::new, programs, ProgramEntryHandler.KIND_EPISODES
+			)
+		);
+		registrar.handler(
+			ProgramEntryHandler.KIND_EPISODES,
+			new EpisodesEntryHandler(
+				new TvAutosalonEpisodeLister(), programs, episodes
 			)
 		);
 		registrar.handler(

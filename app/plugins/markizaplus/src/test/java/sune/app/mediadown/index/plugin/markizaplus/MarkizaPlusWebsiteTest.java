@@ -66,7 +66,7 @@ class MarkizaPlusWebsiteTest {
 
 		assertEquals("markizaplus", website.name());
 		assertEquals(
-			List.of(ProgramEntryHandler.KIND_TV_SERIES, MarkizaPlusWebsite.KIND_PROGRAMS),
+			List.of(ProgramEntryHandler.KIND_TV_SERIES, ProgramEntryHandler.KIND_EPISODES, MarkizaPlusWebsite.KIND_PROGRAMS),
 			List.copyOf(handlers.keySet())
 		);
 		assertInstanceOf(ProgramEntryHandler.class, handlers.get(ProgramEntryHandler.KIND_TV_SERIES));

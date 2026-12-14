@@ -249,6 +249,20 @@ public class EpisodeRecord extends UpdatableRecordImpl<EpisodeRecord> {
         return (OffsetDateTime) get(15);
     }
 
+    /**
+     * Setter for <code>episode.synced_at</code>.
+     */
+    public void setSyncedAt(OffsetDateTime value) {
+        set(16, value);
+    }
+
+    /**
+     * Getter for <code>episode.synced_at</code>.
+     */
+    public OffsetDateTime getSyncedAt() {
+        return (OffsetDateTime) get(16);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -272,7 +286,7 @@ public class EpisodeRecord extends UpdatableRecordImpl<EpisodeRecord> {
     /**
      * Create a detached, initialised EpisodeRecord
      */
-    public EpisodeRecord(Long id, String uid, URI uri, Long programId, ProgramType programType, String title, String description, URI image, Integer season, Integer number, OffsetDateTime datePublished, Duration duration, EpisodeAvailability availability, JSONB extra, Boolean active, OffsetDateTime modifiedAt) {
+    public EpisodeRecord(Long id, String uid, URI uri, Long programId, ProgramType programType, String title, String description, URI image, Integer season, Integer number, OffsetDateTime datePublished, Duration duration, EpisodeAvailability availability, JSONB extra, Boolean active, OffsetDateTime modifiedAt, OffsetDateTime syncedAt) {
         super(Episode.EPISODE);
 
         setId(id);
@@ -291,6 +305,7 @@ public class EpisodeRecord extends UpdatableRecordImpl<EpisodeRecord> {
         setExtra(extra);
         setActive(active);
         setModifiedAt(modifiedAt);
+        setSyncedAt(syncedAt);
         resetTouchedOnNotNull();
     }
 }

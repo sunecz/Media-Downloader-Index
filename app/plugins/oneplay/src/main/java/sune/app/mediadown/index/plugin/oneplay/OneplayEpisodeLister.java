@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -20,7 +19,6 @@ import sune.app.mediadown.index.net.Web;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.net.Web.Response;
 import sune.app.mediadown.index.program.EpisodeLister;
-import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.util.EpisodeNumbers;
 import sune.app.mediadown.index.util.JSON;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
@@ -45,8 +43,6 @@ final class OneplayEpisodeLister implements EpisodeLister {
 	static final String PATH_CAROUSEL = "carousel.display";
 
 	static final int PAGE_SIZE = 12;
-	// More than the longest show has, a lower number fails the listing instead of truncating it
-	static final int MAX_PAGES = 500;
 
 	private static final String CLIENT_ID = "6b2c3f0e-4d1a-4e57-9a3c-1f0d2b7c8e41";
 	private static final String SESSION_ID = "c4a9d8b2-7e35-4f16-8d0b-52a1e9f3c670";
@@ -133,48 +129,55 @@ final class OneplayEpisodeLister implements EpisodeLister {
 	}
 
 	@Override
-	public Listing list(TVSeries program, EntryContext context, Mode mode, Set<URI> known) throws Exception {
-		String contentId = program.extra() != null ? program.extra().getString("ids.contentId") : null;
-
-		if(contentId == null) {
-			return new Listing(List.of(), false);
-		}
-
-		JSONCollection page = api.request(PATH_CONTENT, JSONCollection.ofObject("contentId", contentId));
-		JSONCollection carousel = carousel(page.getCollection("layout.blocks"));
-
-		if(carousel == null) {
-			return new Listing(List.of(), false);
-		}
-
-		Map<URI, Episode> episodes = new LinkedHashMap<>();
-		JSONCollection tiles = carousel.getCollection("tiles");
-		boolean more = collect(tiles, episodes, mode, known);
-		String carouselId = carousel.getString("id");
-
-		// The page shows only the first tiles
-		for(int index = 1; more && tiles != null && carouselId != null; ++index) {
-			if(index > MAX_PAGES) {
-				throw new IllegalStateException("Too many pages of " + program.uri());
-			}
-
-			JSONCollection paging = JSONCollection.ofObject("count", PAGE_SIZE, "position", index * PAGE_SIZE + 1);
-			JSONCollection data = api.request(
-				PATH_CAROUSEL, JSONCollection.ofObject("carouselId", carouselId, "paging", paging)
-			);
-
-			tiles = data.getCollection("carousel.tiles");
-
-			if(tiles == null || tiles.length() == 0) {
-				break;
-			}
-
-			more = collect(tiles, episodes, mode, known);
-		}
-
-		return new Listing(List.copyOf(episodes.values()), mode == Mode.FULL);
+	public boolean newestFirst() {
+		return true;
 	}
-
+	
+	@Override
+	public Page page(TVSeries program, JSONCollection position) throws Exception {
+		JSONCollection tiles;
+		String carouselId;
+		int index;
+		
+		if(position == null) {
+			String contentId = program.extra() != null ? program.extra().getString("ids.contentId") : null;
+			
+			if(contentId == null) {
+				return new Page(List.of(), null, true);
+			}
+			
+			JSONCollection page = api.request(PATH_CONTENT, JSONCollection.ofObject("contentId", contentId));
+			JSONCollection carousel = carousel(page.getCollection("layout.blocks"));
+			
+			if(carousel == null) {
+				return new Page(List.of(), null, true);
+			}
+			
+			tiles = carousel.getCollection("tiles");
+			carouselId = carousel.getString("id");
+			index = 0;
+		} else {
+			carouselId = position.getString("carouselId");
+			index = position.getInt("index");
+			JSONCollection paging = JSONCollection.ofObject("count", PAGE_SIZE, "position", index * PAGE_SIZE + 1);
+			tiles = api.request(
+				PATH_CAROUSEL, JSONCollection.ofObject("carouselId", carouselId, "paging", paging)
+			).getCollection("carousel.tiles");
+		}
+		
+		List<Episode> episodes = episodes(tiles);
+		JSONCollection next = null;
+		
+		// The page shows only the first tiles, the paging ends on the first empty page
+		if(carouselId != null && tiles != null && tiles.length() > 0) {
+			next = JSONCollection.empty();
+			next.set("carouselId", carouselId);
+			next.set("index", index + 1);
+		}
+		
+		return new Page(episodes, next);
+	}
+	
 	// The first carousel of the episodes, the others list similar shows
 	static JSONCollection carousel(JSONCollection blocks) {
 		if(blocks == null) {
@@ -228,27 +231,22 @@ final class OneplayEpisodeLister implements EpisodeLister {
 		return false;
 	}
 
-	// Returns whether to continue to the older ones
-	private static boolean collect(JSONCollection tiles, Map<URI, Episode> episodes, Mode mode, Set<URI> known) {
-		boolean newOnes = false, any = false;
-
+	private static List<Episode> episodes(JSONCollection tiles) {
+		Map<URI, Episode> episodes = new LinkedHashMap<>();
+		
 		if(tiles != null) {
 			for(JSONCollection tile : tiles.collectionsIterable()) {
 				Episode episode = episode(tile);
-
-				if(episode == null) {
-					continue;
+				
+				if(episode != null) {
+					episodes.putIfAbsent(episode.uri(), episode);
 				}
-
-				any = true;
-				newOnes |= !known.contains(episode.uri());
-				episodes.putIfAbsent(episode.uri(), episode);
 			}
 		}
-
-		return mode == Mode.FULL || newOnes || !any;
+		
+		return List.copyOf(episodes.values());
 	}
-
+	
 	static Episode episode(JSONCollection tile) {
 		JSONCollection tracking = tile.getCollection("tracking");
 		String url = tile.getString("action.route.url");
@@ -265,6 +263,12 @@ final class OneplayEpisodeLister implements EpisodeLister {
 		episode.season(EpisodeNumbers.season(tracking.getString("season")));
 		episode.number(number(tracking.getString("episodeNumber"), title));
 		episode.availability(availability(tracking));
+
+		String group = tracking.getString("season");
+
+		if(group != null && !group.isBlank()) {
+			episode.extra().set("group", group.strip());
+		}
 
 		String image = tile.getString("image.image");
 

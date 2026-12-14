@@ -185,6 +185,11 @@ public class TrackedEntry extends TableImpl<TrackedEntryRecord> {
      */
     public final TableField<TrackedEntryRecord, JSONB> PAYLOAD = createField(DSL.name("payload"), SQLDataType.JSONB, this, "");
 
+    /**
+     * The column <code>tracked_entry.state</code>.
+     */
+    public final TableField<TrackedEntryRecord, JSONB> STATE = createField(DSL.name("state"), SQLDataType.JSONB, this, "");
+
     private TrackedEntry(Name alias, Table<TrackedEntryRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

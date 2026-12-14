@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
@@ -25,8 +24,8 @@ import sune.app.mediadown.index.listing.HtmlPages;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.program.EpisodeLister;
-import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.util.EpisodeNumbers;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 /**
  * Lists the episodes of a program. Its page shows the first articles and loads the following ones by a
@@ -37,7 +36,6 @@ final class TnCzEpisodeLister implements EpisodeLister {
 	private static final Pattern PAGE_ARG = Pattern.compile("([?&]page=)\\d+");
 	private static final String BUTTON = ".load-more > button[data-href]";
 	private static final String ARTICLE = ".c-article-wrapper article.c-article";
-	private static final int MAX_PAGES = 200;
 	
 	/** Returns {@code null} for a page that does not exist. */
 	@FunctionalInterface
@@ -63,64 +61,56 @@ final class TnCzEpisodeLister implements EpisodeLister {
 	}
 	
 	@Override
-	public Listing list(TVSeries program, EntryContext context, Mode mode, Set<URI> known) throws Exception {
-		Map<URI, Episode> episodes = new LinkedHashMap<>();
-		URI page = program.uri();
-		Document document = pages.get(page);
-		
-		if(document == null) {
-			return new Listing(List.of(), false);
-		}
-		
-		boolean more = collect(document, page, episodes, mode, known);
-		Element button = document.selectFirst(BUTTON);
-		
-		if(more && button != null && PAGE_ARG.matcher(button.attr("data-href")).find()) {
-			// The button's link is the template, only its page number changes
-			String template = Net.uri(button.absUrl("data-href")).toString();
-			
-			for(int number = 2; more; ++number) {
-				if(number > MAX_PAGES) {
-					throw new IllegalStateException("Too many pages of " + page);
-				}
-				
-				Document next = pages.get(Net.uri(PAGE_ARG.matcher(template).replaceFirst("$1" + number)));
-				
-				if(next == null || next.select(ARTICLE).isEmpty()) {
-					break;
-				}
-				
-				more = collect(next, page, episodes, mode, known);
-				
-				// The last page has no button to load more
-				if(next.selectFirst(BUTTON) == null) {
-					break;
-				}
-			}
-		}
-		
-		return new Listing(List.copyOf(episodes.values()), mode == Mode.FULL);
+	public boolean newestFirst() {
+		return true;
 	}
 	
-	// Returns whether to continue to the older ones
-	private boolean collect(Document document, URI page, Map<URI, Episode> episodes, Mode mode, Set<URI> known) {
-		boolean newOnes = false, any = false;
+	@Override
+	public Page page(TVSeries program, JSONCollection position) throws Exception {
+		boolean first = position == null;
+		String template = first ? null : position.getString("template");
+		int number = first ? 1 : position.getInt("page");
+		Document document = pages.get(first
+			? program.uri()
+			: Net.uri(PAGE_ARG.matcher(template).replaceFirst("$1" + number)));
+		
+		if(document == null || (!first && document.select(ARTICLE).isEmpty())) {
+			return new Page(List.of(), null);
+		}
+		
+		Element button = document.selectFirst(BUTTON);
+		
+		// The button's link is the template, only its page number changes
+		if(first && button != null && PAGE_ARG.matcher(button.attr("data-href")).find()) {
+			template = Net.uri(button.absUrl("data-href")).toString();
+		}
+		
+		JSONCollection next = null;
+		
+		// The last page has no button to load more
+		if(button != null && template != null) {
+			next = JSONCollection.empty();
+			next.set("template", template);
+			next.set("page", number + 1);
+		}
+		
+		return new Page(episodes(document, program.uri()), next);
+	}
+	
+	private static List<Episode> episodes(Document document, URI page) {
+		Map<URI, Episode> episodes = new LinkedHashMap<>();
 		
 		for(Element article : document.select(ARTICLE)) {
 			Episode episode = episode(article, page);
 			
-			if(episode == null) {
-				continue;
+			if(episode != null) {
+				episodes.putIfAbsent(episode.uri(), episode);
 			}
-			
-			any = true;
-			newOnes |= !known.contains(episode.uri());
-			episodes.putIfAbsent(episode.uri(), episode);
 		}
 		
-		return mode == Mode.FULL || newOnes || !any;
+		return List.copyOf(episodes.values());
 	}
-
+	
 	static Episode episode(Element article, URI page) {
 		Element link = article.selectFirst(".title a[href]");
 		URI uri = HtmlListing.href(link != null ? link : article.selectFirst("a.img[href]"));
@@ -149,7 +139,7 @@ final class TnCzEpisodeLister implements EpisodeLister {
 		String id = article.attr("data-tracking-tile-id");
 		
 		if(!id.isBlank()) {
-			episode.extra().set("id", id);
+			episode.extra().set("ids", JSONCollection.ofObject("id", id));
 		}
 		
 		return episode;

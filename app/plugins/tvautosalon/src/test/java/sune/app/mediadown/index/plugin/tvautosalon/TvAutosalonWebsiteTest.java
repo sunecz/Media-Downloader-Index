@@ -48,7 +48,7 @@ class TvAutosalonWebsiteTest {
 
 		assertEquals("tvautosalon", website.name());
 		assertEquals(
-			List.of(ProgramEntryHandler.KIND_TV_SERIES, TvAutosalonWebsite.KIND_PROGRAMS),
+			List.of(ProgramEntryHandler.KIND_TV_SERIES, ProgramEntryHandler.KIND_EPISODES, TvAutosalonWebsite.KIND_PROGRAMS),
 			List.copyOf(handlers.keySet())
 		);
 		assertInstanceOf(ProgramEntryHandler.class, handlers.get(ProgramEntryHandler.KIND_TV_SERIES));

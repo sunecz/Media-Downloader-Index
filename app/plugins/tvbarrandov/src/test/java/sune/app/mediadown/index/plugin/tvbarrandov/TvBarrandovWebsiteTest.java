@@ -49,12 +49,15 @@ class TvBarrandovWebsiteTest {
 
 		assertEquals("tvbarrandov", website.name());
 		assertEquals(
-			List.of(ProgramEntryHandler.KIND_TV_SERIES, TvBarrandovWebsite.KIND_PROGRAMS),
+			List.of(ProgramEntryHandler.KIND_TV_SERIES, TvBarrandovWebsite.KIND_PROGRAMS, ProgramEntryHandler.KIND_EPISODES),
 			List.copyOf(handlers.keySet())
 		);
 		assertInstanceOf(ProgramEntryHandler.class, handlers.get(ProgramEntryHandler.KIND_TV_SERIES));
 		assertInstanceOf(ListingEntryHandler.class, handlers.get(TvBarrandovWebsite.KIND_PROGRAMS));
-		assertEquals(Map.of(TvBarrandovWebsite.KIND_PROGRAMS, TvBarrandovWebsite.URI_PROGRAMS), seeds);
+		assertEquals(Map.of(
+			TvBarrandovWebsite.KIND_PROGRAMS, TvBarrandovWebsite.URI_PROGRAMS,
+			ProgramEntryHandler.KIND_EPISODES, TvBarrandovWebsite.URI_PROGRAMS
+		), seeds);
 	}
 
 	private static String fixture(String name) throws Exception {

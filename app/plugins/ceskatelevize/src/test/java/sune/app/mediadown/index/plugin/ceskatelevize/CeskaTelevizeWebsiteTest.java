@@ -46,7 +46,7 @@ class CeskaTelevizeWebsiteTest {
 
 		assertEquals("ceskatelevize", website.name());
 		assertEquals(
-			List.of(ProgramEntryHandler.KIND_PROGRAM, CeskaTelevizeWebsite.KIND_SITEMAP_INDEX),
+			List.of(ProgramEntryHandler.KIND_PROGRAM, ProgramEntryHandler.KIND_EPISODES, CeskaTelevizeWebsite.KIND_SITEMAP_INDEX),
 			List.copyOf(handlers.keySet())
 		);
 		assertInstanceOf(ProgramEntryHandler.class, handlers.get(ProgramEntryHandler.KIND_PROGRAM));

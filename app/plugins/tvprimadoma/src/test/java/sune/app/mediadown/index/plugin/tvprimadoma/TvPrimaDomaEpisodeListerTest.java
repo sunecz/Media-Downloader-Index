@@ -78,6 +78,7 @@ class TvPrimaDomaEpisodeListerTest {
 		assertNull(first.season());
 		assertNull(first.number());
 		assertTrue(first.image() != null);
+		assertEquals("398971", first.extra().getString("ids.id"));
 	}
 
 	@Test

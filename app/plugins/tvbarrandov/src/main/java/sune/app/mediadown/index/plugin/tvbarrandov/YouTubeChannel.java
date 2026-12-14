@@ -14,8 +14,8 @@ import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.net.Web;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.net.Web.Response;
-import sune.app.mediadown.index.plugin.tvbarrandov.ChannelVideos.Page;
-import sune.app.mediadown.index.plugin.tvbarrandov.ChannelVideos.Video;
+import sune.app.mediadown.index.plugin.tvbarrandov.Channel.Page;
+import sune.app.mediadown.index.plugin.tvbarrandov.Channel.Video;
 import sune.app.mediadown.index.util.JSON;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
 
@@ -23,7 +23,7 @@ import sune.app.mediadown.index.util.JSON.JSONCollection;
  * The uploads of the Barrandov channel from the pages YouTube serves to anyone: the playlist page, then
  * its continuations. The layout is not documented, a page that does not look as expected fails.
  */
-final class YouTubeChannel implements ChannelVideos.Source {
+final class YouTubeChannel implements Channel.Source {
 
 	static final URI URI_PLAYLIST = Net.uri("https://www.youtube.com/playlist?list=UUaNjtxSh2zHqFhKjOMOXzUQ");
 	static final String URI_BROWSE = "https://www.youtube.com/youtubei/v1/browse?key=";

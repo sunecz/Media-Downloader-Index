@@ -41,7 +41,7 @@ class OneplayWebsiteTest {
 
 		assertEquals("oneplay", website.name());
 		assertEquals(List.of(
-			ProgramEntryHandler.KIND_MOVIE, ProgramEntryHandler.KIND_TV_SERIES,
+			ProgramEntryHandler.KIND_MOVIE, ProgramEntryHandler.KIND_TV_SERIES, ProgramEntryHandler.KIND_EPISODES,
 			"sitemap_index_movie", "sitemap_index_tv_series"
 		), List.copyOf(handlers.keySet()));
 		assertInstanceOf(FlatSitemapIndexEntryHandler.class, handlers.get("sitemap_index_movie"));

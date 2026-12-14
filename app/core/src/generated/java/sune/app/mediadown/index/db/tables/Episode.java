@@ -148,6 +148,11 @@ public class Episode extends TableImpl<EpisodeRecord> {
      */
     public final TableField<EpisodeRecord, OffsetDateTime> MODIFIED_AT = createField(DSL.name("modified_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false), this, "");
 
+    /**
+     * The column <code>episode.synced_at</code>.
+     */
+    public final TableField<EpisodeRecord, OffsetDateTime> SYNCED_AT = createField(DSL.name("synced_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false), this, "");
+
     private Episode(Name alias, Table<EpisodeRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

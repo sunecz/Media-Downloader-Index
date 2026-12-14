@@ -29,6 +29,7 @@ import sune.app.mediadown.index.db.tables.records.TrackedEntryRecord;
 import sune.app.mediadown.index.tracking.EntryContext.Listed;
 import sune.app.mediadown.index.tracking.RevisitPolicy.Stats;
 import sune.app.mediadown.index.util.JSON;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 /**
  * Database access of the revisit queue.
@@ -53,7 +54,7 @@ public class TrackedEntryRepository {
 		RETURNING t.id, t.source_id, t.kind, t.uri, t.ref_id, t.parent_id, t.class, t.status,
 			t.scheduled_at, t.last_fetched_at, t.last_observed_at, t.first_seen_at, t.attempts, t.fail_count,
 			t.observations, t.changes, t.exposure, t.hint_trials, t.hint_hits, t.hint_pending,
-			t.last_fetch_hinted, t.last_version, t.expected_change_at, t.payload
+			t.last_fetch_hinted, t.last_version, t.expected_change_at, t.payload, t.state
 		""";
 
 	private final DSLContext ctx;
@@ -85,8 +86,12 @@ public class TrackedEntryRepository {
 			r.getClass_(), r.getScheduledAt(), r.getLastFetchedAt(), r.getLastObservedAt(), r.getFirstSeenAt(),
 			r.getAttempts(), r.getFailCount(),
 			new Stats(r.getObservations(), r.getChanges(), r.getExposure(), r.getHintTrials(), r.getHintHits()),
-			r.getHintPending(), r.getExpectedChangeAt(), payload(r.getPayload())
+			r.getHintPending(), r.getExpectedChangeAt(), payload(r.getPayload()), state(r.getState())
 		);
+	}
+
+	private static JSONCollection state(JSONB stored) {
+		return stored == null ? null : JSON.read(stored.data());
 	}
 
 	private static Payload payload(JSONB stored) {
@@ -213,7 +218,8 @@ public class TrackedEntryRepository {
 		Long refId,
 		Stats stats,
 		boolean hinted,
-		OffsetDateTime expectedChangeAt
+		OffsetDateTime expectedChangeAt,
+		Outcome.StateChange state
 	) {
 		return ctx.execute("""
 			UPDATE tracked_entry SET
@@ -231,12 +237,13 @@ public class TrackedEntryRepository {
 				hint_trials = ?,
 				hint_hits = ?,
 				hint_pending = false,
-				last_fetch_hinted = ?
+				last_fetch_hinted = ?,
+				state = CASE WHEN ? THEN ?::jsonb ELSE state END
 			WHERE id = ? AND scheduled_at = ?::timestamptz AND status = 'active'
 			""",
 			seconds(interval), DSL.val(expectedChangeAt, SQLDataType.TIMESTAMPWITHTIMEZONE), entryClass, refId,
 			stats.observations(), stats.changes(), stats.exposure(), stats.hintTrials(), stats.hintHits(),
-			hinted, entry.id(), token(entry.token())
+			hinted, state != null, json(state), entry.id(), token(entry.token())
 		) > 0;
 	}
 
@@ -245,17 +252,41 @@ public class TrackedEntryRepository {
 	 *
 	 * @return see {@link #complete}
 	 */
-	public boolean defer(TrackedEntry entry, Duration gap) {
+	public boolean defer(TrackedEntry entry, Duration gap, Outcome.StateChange state) {
 		return ctx.execute("""
 			UPDATE tracked_entry SET
 				scheduled_at = now() + make_interval(secs => ?),
 				last_fetched_at = now(),
 				attempts = 0,
-				fail_count = 0
+				fail_count = 0,
+				state = CASE WHEN ? THEN ?::jsonb ELSE state END
 			WHERE id = ? AND scheduled_at = ?::timestamptz AND status = 'active'
 			""",
-			seconds(gap), entry.id(), token(entry.token())
+			seconds(gap), state != null, json(state), entry.id(), token(entry.token())
 		) > 0;
+	}
+
+	/**
+	 * Completes a claim of an entry that goes on at once: only the state and the schedule move, the
+	 * fetch is neither counted nor remembered.
+	 *
+	 * @return see {@link #complete}
+	 */
+	public boolean continueLater(TrackedEntry entry, Outcome.StateChange state) {
+		return ctx.execute("""
+			UPDATE tracked_entry SET
+				scheduled_at = now(),
+				attempts = 0,
+				fail_count = 0,
+				state = CASE WHEN ? THEN ?::jsonb ELSE state END
+			WHERE id = ? AND scheduled_at = ?::timestamptz AND status = 'active'
+			""",
+			state != null, json(state), entry.id(), token(entry.token())
+		) > 0;
+	}
+
+	private static String json(Outcome.StateChange state) {
+		return state != null && state.value() != null ? state.value().toString(true) : null;
 	}
 
 	/**
@@ -489,6 +520,40 @@ public class TrackedEntryRepository {
 		deactivations.forEach(deactivated);
 
 		return new EntryContext.Result(inserted, reactivations.size(), hinted, deactivations.size(), updated);
+	}
+
+	/**
+	 * Creates the child entry if missing, due now.
+	 *
+	 * @return whether it was created
+	 */
+	public boolean ensureChild(TrackedEntry parent, String childKind, URI uri, String entryClass, Long refId) {
+		return ctx.execute("""
+			INSERT INTO tracked_entry (source_id, kind, uri, ref_id, parent_id, class, scheduled_at)
+			VALUES (?, ?, ?, ?, ?, ?, now())
+			ON CONFLICT ON CONSTRAINT tracked_entry_identity DO NOTHING
+			""", parent.sourceId(), childKind, uri.toString(), refId, parent.id(), entryClass
+		) > 0;
+	}
+
+	/**
+	 * Sets the status of the entry of the kind and URI, a deactivated one loses its state, a
+	 * reactivated one is due now.
+	 *
+	 * @return whether the entry exists
+	 */
+	public boolean setStatus(String source, String kind, URI uri, boolean active) {
+		return ctx.execute(active
+			? """
+				UPDATE tracked_entry SET status = 'active', state = NULL, scheduled_at = now()
+				WHERE source_id = (SELECT id FROM source WHERE name = ?) AND kind = ? AND uri = ? AND status = 'inactive'
+				"""
+			: """
+				UPDATE tracked_entry SET status = 'inactive', state = NULL
+				WHERE source_id = (SELECT id FROM source WHERE name = ?) AND kind = ? AND uri = ? AND status = 'active'
+				""",
+			source, kind, uri.toString()
+		) > 0;
 	}
 
 	// ----- Run modes

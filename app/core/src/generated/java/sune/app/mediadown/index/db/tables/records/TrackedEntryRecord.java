@@ -359,6 +359,20 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
         return (JSONB) get(23);
     }
 
+    /**
+     * Setter for <code>tracked_entry.state</code>.
+     */
+    public void setState(JSONB value) {
+        set(24, value);
+    }
+
+    /**
+     * Getter for <code>tracked_entry.state</code>.
+     */
+    public JSONB getState() {
+        return (JSONB) get(24);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -382,7 +396,7 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
     /**
      * Create a detached, initialised TrackedEntryRecord
      */
-    public TrackedEntryRecord(Long id, Short sourceId, String kind, URI uri, Long refId, Long parentId, String class_, TrackedStatus status, OffsetDateTime scheduledAt, OffsetDateTime lastFetchedAt, OffsetDateTime firstSeenAt, Integer attempts, Integer failCount, Double observations, Double changes, Double exposure, Double hintTrials, Double hintHits, Boolean hintPending, Boolean lastFetchHinted, String lastVersion, OffsetDateTime expectedChangeAt, OffsetDateTime lastObservedAt, JSONB payload) {
+    public TrackedEntryRecord(Long id, Short sourceId, String kind, URI uri, Long refId, Long parentId, String class_, TrackedStatus status, OffsetDateTime scheduledAt, OffsetDateTime lastFetchedAt, OffsetDateTime firstSeenAt, Integer attempts, Integer failCount, Double observations, Double changes, Double exposure, Double hintTrials, Double hintHits, Boolean hintPending, Boolean lastFetchHinted, String lastVersion, OffsetDateTime expectedChangeAt, OffsetDateTime lastObservedAt, JSONB payload, JSONB state) {
         super(TrackedEntry.TRACKED_ENTRY);
 
         setId(id);
@@ -409,6 +423,7 @@ public class TrackedEntryRecord extends UpdatableRecordImpl<TrackedEntryRecord> 
         setExpectedChangeAt(expectedChangeAt);
         setLastObservedAt(lastObservedAt);
         setPayload(payload);
+        setState(state);
         resetTouchedOnNotNull();
     }
 }

@@ -7,7 +7,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -21,7 +20,6 @@ import sune.app.mediadown.index.net.Web;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.net.Web.Response;
 import sune.app.mediadown.index.program.EpisodeLister;
-import sune.app.mediadown.index.tracking.EntryContext;
 import sune.app.mediadown.index.util.EpisodeNumbers;
 import sune.app.mediadown.index.util.JSON;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
@@ -39,7 +37,6 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 
 	// Requests with a higher limit fail with "400 Bad request"
 	static final int PAGE_SIZE = 40;
-	static final int MAX_PAGES = 500;
 
 	private static final String QUERY = """
 		query GetEpisodes($idec: String!, $limit: PaginationAmount!, $offset: Int!, $orderBy: EpisodeOrderByType!) {
@@ -55,7 +52,7 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 		}
 		""";
 
-	private static final Pattern NUMBER_IN_TITLE = Pattern.compile("^(\\d{1,5})/\\d{1,5}[\\s\\u00a0]+(.+)$");
+	private static final Pattern NUMBER_IN_TITLE = Pattern.compile("^(\\d{1,5})/(\\d{1,5})[\\s\\u00a0]+(.+)$");
 
 	private final Api api;
 
@@ -109,49 +106,45 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 	}
 
 	@Override
-	public Listing list(TVSeries program, EntryContext context, Mode mode, Set<URI> known) throws Exception {
+	public Page page(TVSeries program, JSONCollection position) throws Exception {
 		String idec = program.extra() != null ? program.extra().getString("ids.idec") : null;
-
+		
 		if(idec == null) {
-			return new Listing(List.of(), false);
+			return new Page(List.of(), null, true);
 		}
-
+		
 		String base = program.uri().toString();
 		base = base.endsWith("/") ? base : base + "/";
+		int offset = position != null ? position.getInt("offset") : 0;
+		JSONCollection response = api.request(body(idec, offset));
+		JSONCollection result = response.getCollection("data.episodesPreviewFind");
+		
+		if(result == null) {
+			throw new IllegalStateException("Invalid response for " + program.uri() + ": " + response);
+		}
+		
+		JSONCollection items = result.getCollection("items");
 		List<Episode> episodes = new ArrayList<>();
-		int total = Integer.MAX_VALUE;
-
-		for(int page = 0, offset = 0; offset < total; ++page, offset += PAGE_SIZE) {
-			if(page >= MAX_PAGES) {
-				throw new IllegalStateException("Too many pages of " + program.uri());
-			}
-
-			JSONCollection response = api.request(body(idec, offset));
-			JSONCollection result = response.getCollection("data.episodesPreviewFind");
-
-			if(result == null) {
-				throw new IllegalStateException("Invalid response for " + program.uri() + ": " + response);
-			}
-
-			total = result.getInt("totalCount", 0);
-			JSONCollection items = result.getCollection("items");
-
-			if(items == null || items.length() == 0) {
-				break;
-			}
-
+		
+		if(items != null) {
 			for(JSONCollection item : items.collectionsIterable()) {
 				Episode episode = episode(base, item);
-
+				
 				if(episode != null) {
 					episodes.add(episode);
 				}
 			}
 		}
-
-		return new Listing(episodes, true);
+		
+		JSONCollection next = null;
+		
+		if(items != null && items.length() > 0 && offset + PAGE_SIZE < result.getInt("totalCount", 0)) {
+			next = JSONCollection.ofObject("offset", offset + PAGE_SIZE);
+		}
+		
+		return new Page(episodes, next);
 	}
-
+	
 	static Episode episode(String base, JSONCollection item) {
 		String id = item.getString("id");
 		String title = item.getString("title");
@@ -169,11 +162,22 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 		if(matcher.matches()) {
 			int number = Integer.parseInt(matcher.group(1));
 			episode.number(number > 0 ? number : null);
-			title = matcher.group(2);
+			title = matcher.group(3);
+			int total = Integer.parseInt(matcher.group(2));
+
+			if(total > 0) {
+				episode.extra().set("seasonEpisodes", total);
+			}
 		}
 
 		episode.title(title);
 		episode.season(season(item.getString("season.title")));
+
+		String group = item.getString("season.title");
+
+		if(group != null && !text(group).isEmpty()) {
+			episode.extra().set("group", text(group));
+		}
 
 		String description = item.getString("description");
 		episode.description(description == null || description.isBlank() ? null : text(description));

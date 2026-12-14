@@ -29,15 +29,12 @@ public final class TvBarrandovWebsite implements Website {
 	private final TvBarrandovHydrator hydrator;
 	private final ProgramRepository programs;
 	private final EpisodeRepository episodes;
-	private final TvBarrandovEpisodeLister episodeLister;
 
 	// Allow to create an instance when registering the engine
 	public TvBarrandovWebsite(Common common, Normalizer normalizer, ProgramRepository programs, EpisodeRepository episodes) {
 		this.hydrator = new TvBarrandovHydrator(normalizer);
 		this.programs = programs;
 		this.episodes = episodes;
-		// Shared by the programs, so the channel is paged once for all of them
-		this.episodeLister = new TvBarrandovEpisodeLister(ChannelVideos.of(new YouTubeChannel(Requests::youtube)));
 	}
 
 	static List<URI> programs(Document page) {
@@ -48,7 +45,7 @@ public final class TvBarrandovWebsite implements Website {
 	public void register(EntryRegistrar registrar) {
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
-			new ProgramEntryHandler(hydrator, TVSeries::new, programs, episodeLister, episodes)
+			new ProgramEntryHandler(hydrator, TVSeries::new, programs)
 		);
 		registrar.handler(
 			KIND_PROGRAMS,
@@ -58,6 +55,12 @@ public final class TvBarrandovWebsite implements Website {
 			)
 		);
 		registrar.seed(KIND_PROGRAMS, URI_PROGRAMS);
+		// The episodes are one list of the channel for all the programs
+		registrar.handler(
+			ProgramEntryHandler.KIND_EPISODES,
+			new TvBarrandovEpisodesHandler(new YouTubeChannel(Requests::youtube), programs, episodes)
+		);
+		registrar.seed(ProgramEntryHandler.KIND_EPISODES, URI_PROGRAMS);
 	}
 
 	@Override
