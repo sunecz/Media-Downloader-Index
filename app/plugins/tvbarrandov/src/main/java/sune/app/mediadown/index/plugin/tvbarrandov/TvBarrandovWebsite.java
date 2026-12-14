@@ -12,6 +12,7 @@ import sune.app.mediadown.index.listing.ListingEntryHandler;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.tracking.EntryRegistrar;
 import sune.app.mediadown.index.util.Common;
@@ -27,11 +28,16 @@ public final class TvBarrandovWebsite implements Website {
 
 	private final TvBarrandovHydrator hydrator;
 	private final ProgramRepository programs;
+	private final EpisodeRepository episodes;
+	private final TvBarrandovEpisodeLister episodeLister;
 
 	// Allow to create an instance when registering the engine
-	public TvBarrandovWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
+	public TvBarrandovWebsite(Common common, Normalizer normalizer, ProgramRepository programs, EpisodeRepository episodes) {
 		this.hydrator = new TvBarrandovHydrator(normalizer);
 		this.programs = programs;
+		this.episodes = episodes;
+		// Shared by the programs, so the channel is paged once for all of them
+		this.episodeLister = new TvBarrandovEpisodeLister(ChannelVideos.of(new YouTubeChannel(Requests::youtube)));
 	}
 
 	static List<URI> programs(Document page) {
@@ -42,7 +48,7 @@ public final class TvBarrandovWebsite implements Website {
 	public void register(EntryRegistrar registrar) {
 		registrar.handler(
 			ProgramEntryHandler.KIND_TV_SERIES,
-			new ProgramEntryHandler(hydrator, TVSeries::new, programs)
+			new ProgramEntryHandler(hydrator, TVSeries::new, programs, episodeLister, episodes)
 		);
 		registrar.handler(
 			KIND_PROGRAMS,

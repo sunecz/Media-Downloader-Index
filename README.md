@@ -15,7 +15,7 @@ The project uses:
 - [Voyo (Markíza)](https://voyo.markiza.sk/)
 - [STVR](https://www.stvr.sk/televizia/archiv) (the television archive)
 - [TV Nova](https://tv.nova.cz/), [TV Markíza](https://www.markiza.sk/relacie), [TN.cz](https://tn.nova.cz/videa)
-- [TV Barrandov](https://www.barrandov.tv/porady/), [Primadoma.tv](https://primadoma.tv/porady), [Autosalon.tv](https://autosalon.tv/)
+- [TV Barrandov](https://barrandov.tv/porady/), [Primadoma.tv](https://primadoma.tv/porady), [Autosalon.tv](https://autosalon.tv/)
 - [Stream.cz](https://www.stream.cz/), [JOJ Play](https://play.joj.sk/)
 
 Websites without a sitemap of their programs list them from their program page or API, as the websites' engines of Media Downloader do.
@@ -161,7 +161,7 @@ A program's class is `<kind>:<lifecycle>:<age>`, e.g. `movie:old` or `tv_series:
 ### Episodes
 The episodes of a TV series are listed together with its program, by the source's own API or pages, and stored flat in `episode`. `season` and `number` are set only where the source states them (otherwise NULL), and `availability` is the lowest level that plays the episode: `free` (anyone), `account` (a signed-in user), `paid` (a subscription), `unavailable` (listed but not playable, e.g. not yet broadcast). NULL is unknown. Only `free`, `account` and `paid` episodes are meant to be shown. No source needs an account to be listed.
 
-A listing is either `FULL` (all the episodes, so the stored ones are updated and the removed ones deactivated) or `INCREMENTAL` (the newest first, up to the first page of already stored ones). Series are listed `FULL` every `APP_EPISODES_FULL_REFRESH` (`program.episodes_full_synced_at`) and otherwise incrementally where the source lists newest first and is long to page (Nova, Markíza, TN.cz, Prima Doma, Autosalon, Stream.cz, Oneplay). A failed listing keeps the stored episodes.
+A listing is either `FULL` (all the episodes, so the stored ones are updated and the removed ones deactivated) or `INCREMENTAL` (the newest first, up to the first page of already stored ones). Series are listed `FULL` every `APP_EPISODES_FULL_REFRESH` (`program.episodes_full_synced_at`) and otherwise incrementally where the source lists newest first and is long to page (Nova, Markíza, TN.cz, Prima Doma, Autosalon, Stream.cz, Oneplay, TV Barrandov). A failed listing keeps the stored episodes. TV Barrandov has no episodes on its website, they are the videos of its YouTube channel titled `Show (year/number)`, paged slowly and shared by all the shows, without dates (the lists only give the age); a failure or a consent page pauses the channel for an hour.
 
 A reindex lists incrementally from the archive, whose snapshot of a series holds only the pages of its last pass, and never removes the episodes the snapshot does not hold.
 
