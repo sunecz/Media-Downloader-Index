@@ -80,6 +80,19 @@ class JojPlayEpisodeListerTest {
 	}
 
 	@Test
+	void anEpisodeWithoutNumbersIsKeptAndReadFromItsName() throws Exception {
+		String documents = resource().replace("\"seasonNumber\"", "\"x1\"").replace("\"episodeNumber\"", "\"x2\"")
+			.replace("2. Studená vojna", "2. Epizóda");
+		JojPlayEpisodeLister lister = new JojPlayEpisodeLister((parent, query) -> JSON.read(documents));
+
+		Episode first = lister.list(series("BSGdOiaEZULjbev6t61r"), null, EpisodeLister.Mode.FULL, Set.of())
+			.episodes().get(0);
+
+		assertNull(first.season());
+		assertEquals(2, first.number());
+	}
+
+	@Test
 	void aSubscriptionVideoIsPaidAndAnAdvertisementOnlyOneIsFree() throws Exception {
 		assertEquals(
 			EpisodeAvailability.PAID,

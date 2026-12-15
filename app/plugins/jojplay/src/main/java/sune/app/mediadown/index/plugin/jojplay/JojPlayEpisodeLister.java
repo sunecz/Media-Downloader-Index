@@ -15,6 +15,7 @@ import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.net.Web.Request;
 import sune.app.mediadown.index.program.EpisodeLister;
+import sune.app.mediadown.index.util.EpisodeNumbers;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
 import sune.app.mediadown.index.util.JSON.JSONNode;
 import sune.app.mediadown.index.util.JSON.JSONObject;
@@ -93,12 +94,17 @@ final class JojPlayEpisodeLister implements EpisodeLister {
 		String name = Firestore.localized(fields.get("name"));
 		Integer season = positive(fields.get("seasonNumber"));
 
-		if(id.isEmpty() || name == null || name.isBlank() || season == null || fields.getBoolean("hide")) {
+		if(id.isEmpty() || name == null || name.isBlank() || fields.getBoolean("hide")) {
 			return null;
 		}
 
-		Integer number = positive(fields.get("episodeNumber"));
 		String title = name.strip();
+		Integer number = positive(fields.get("episodeNumber"));
+
+		if(number == null) {
+			number = EpisodeNumbers.number(title);
+		}
+
 		Matcher matcher = NUMBER_PREFIX.matcher(title);
 
 		if(matcher.matches() && number != null && Integer.parseInt(matcher.group(1)) == number) {

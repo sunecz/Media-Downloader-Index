@@ -1,6 +1,7 @@
 package sune.app.mediadown.index.plugin.markizavoyo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -89,6 +90,18 @@ class MarkizaVoyoEpisodeListerTest {
 		assertEquals("1. séria", first.extra().getString("group"));
 		assertEquals(12, first.extra().getInt("ageRating"));
 		assertEquals("Strach", first.extra().getCollection("descriptors").getString(0));
+	}
+
+	private static Integer season(String html) {
+		return MarkizaVoyoEpisodeLister.season(HTML.parse(html, PROGRAM).selectFirst("a"));
+	}
+
+	@Test
+	void aSeasonLabelMayBeJustItsNumber() {
+		assertEquals(2, season("<a>2. séria <span>18</span></a>"));
+		assertEquals(2, season("<a>\n 2 <span class=\"count\">18</span></a>"));
+		assertNull(season("<a>Relácia <span>4</span></a>"));
+		assertNull(season("<a>Finále</a>"));
 	}
 
 	@Test

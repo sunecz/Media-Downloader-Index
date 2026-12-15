@@ -68,6 +68,8 @@ class EpisodesEntryHandlerPostgresTest {
 	private boolean newestFirst;
 	private boolean endless;
 	private int failAtPage = -1;
+	private boolean numbered;
+	private int seasonFrom = -1, seasonTo = -1;
 	private final List<Integer> requested = new ArrayList<>();
 
 	// The state of the entry between the claims
@@ -119,6 +121,8 @@ class EpisodesEntryHandlerPostgresTest {
 		newestFirst = false;
 		endless = false;
 		failAtPage = -1;
+		numbered = false;
+		seasonFrom = seasonTo = -1;
 		requested.clear();
 		state = null;
 	}
@@ -152,6 +156,13 @@ class EpisodesEntryHandlerPostgresTest {
 		Episode episode = new Episode();
 		episode.uri(URI.create(uri + "/" + name));
 		episode.title(name);
+
+		if(numbered) {
+			int number = Integer.parseInt(name.substring(1));
+			episode.number(number + 1);
+			episode.season(number >= seasonFrom && number <= seasonTo ? 2 : null);
+		}
+
 		return episode;
 	}
 
@@ -458,5 +469,59 @@ class EpisodesEntryHandlerPostgresTest {
 		assertTrue(active("old"));
 		assertNull(outcome.state());
 		assertEquals(Set.of(), Set.of());
+	}
+
+	private Integer season(String name) {
+		return ctx.select(EPISODE.SEASON).from(EPISODE).where(EPISODE.URI.eq(episode(name).uri())).fetchOne(EPISODE.SEASON);
+	}
+
+	private boolean assumed(String name) {
+		return ctx.fetchCount(EPISODE, EPISODE.URI.eq(episode(name).uri()), DSL.condition("extra->>'seasonAssumed' = 'true'")) == 1;
+	}
+
+	@Test
+	void numberedEpisodesWithoutAnySeasonGetTheFirstOne() throws Exception {
+		numbered = true;
+		pages = pagesOf(25);
+		pass();
+
+		assertEquals(1, season("e0"));
+		assertEquals(1, season("e24"));
+		assertTrue(assumed("e0"));
+	}
+
+	@Test
+	void aSeasonStatedByASliceStopsTheAssumptionForTheRestOfThePass() throws Exception {
+		numbered = true;
+		seasonFrom = 10;
+		seasonTo = 12;
+		pages = pagesOf(25);
+		pass();
+
+		assertEquals(1, season("e0"));
+		assertEquals(2, season("e11"));
+		assertNull(season("e22"));
+		assertFalse(assumed("e22"));
+	}
+
+	@Test
+	void episodesWithoutNumbersKeepNoSeason() throws Exception {
+		pages = pagesOf(3);
+		pass();
+
+		assertNull(season("e1"));
+		assertFalse(assumed("e1"));
+	}
+
+	@Test
+	void reindexAssumesTheSeasonToo() throws Exception {
+		numbered = true;
+		pages = pagesOf(12);
+
+		EntryContext context = context(ExtractionMode.REINDEX);
+		Outcome outcome = handler().handle(context);
+		transactions.doTransaction(() -> outcome.write().apply(context));
+
+		assertEquals(1, season("e5"));
 	}
 }

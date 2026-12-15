@@ -119,6 +119,18 @@ class CeskaTelevizeEpisodeListerTest {
 	}
 
 	@Test
+	void aNumberMayHaveAWordInFrontAndNoTitleAfter() {
+		Episode episode = CeskaTelevizeEpisodeLister.episode(
+			"https://www.ceskatelevize.cz/porady/1-a/",
+			JSON.read("{\"id\":\"2\",\"title\":\"Epizoda 3/10\",\"playable\":true}")
+		);
+
+		assertEquals(3, episode.number());
+		assertEquals("Epizoda 3/10", episode.title());
+		assertEquals(10, episode.extra().getInt("seasonEpisodes"));
+	}
+
+	@Test
 	void programsWithoutAnIdecHaveNoEpisodes() throws Exception {
 		assertTrue(lister().list(series(null), null, EpisodeLister.Mode.FULL, Set.of()).episodes().isEmpty());
 		assertTrue(requests.isEmpty());

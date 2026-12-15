@@ -16,7 +16,7 @@ import sune.app.mediadown.index.util.JSON.JSONCollection;
 /**
  * A pass over the pages of the episodes, resumed over the claims of an entry. The state of the entry
  * holds the pass in flight, {@code {fullAt, pass: {id, mode, slice, pages, seen, changed, truncated,
- * position}}}, and the last complete pass.
+ * seasons, position}}}, and the last complete pass.
  */
 public final class EpisodePass {
 	
@@ -38,6 +38,7 @@ public final class EpisodePass {
 	private int seen;
 	private boolean changed;
 	private boolean truncated;
+	private boolean seasons;
 	private JSONCollection position;
 	
 	private EpisodePass(OffsetDateTime startedAt, Mode mode, OffsetDateTime fullAt) {
@@ -76,6 +77,7 @@ public final class EpisodePass {
 			pass.seen = saved.getInt("seen");
 			pass.changed = saved.getBoolean("changed");
 			pass.truncated = saved.getBoolean("truncated");
+			pass.seasons = saved.getBoolean("seasons");
 			pass.position = saved.getCollection("position");
 			return pass;
 		}
@@ -118,6 +120,16 @@ public final class EpisodePass {
 		this.position = position;
 	}
 	
+	/** @return whether a slice of the pass has stated a season */
+	public boolean seasonStated() {
+		return seasons;
+	}
+	
+	/** Remembers that a season has been stated. */
+	public void seasonStated(boolean stated) {
+		this.seasons |= stated;
+	}
+	
 	/** Remembers that the claim's write changed the data. */
 	public void changed(boolean changed) {
 		this.changed |= changed;
@@ -148,6 +160,7 @@ public final class EpisodePass {
 		pass.set("seen", seen);
 		pass.set("changed", changed);
 		pass.set("truncated", truncated);
+		pass.set("seasons", seasons);
 		
 		if(position != null) {
 			pass.set("position", position);

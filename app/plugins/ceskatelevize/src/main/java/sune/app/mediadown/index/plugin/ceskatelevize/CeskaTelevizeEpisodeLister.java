@@ -52,7 +52,7 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 		}
 		""";
 
-	private static final Pattern NUMBER_IN_TITLE = Pattern.compile("^(\\d{1,5})/(\\d{1,5})[\\s\\u00a0]+(.+)$");
+	private static final Pattern NUMBER_IN_TITLE = Pattern.compile("^(?:Epizoda[\\s\\u00a0]+)?(\\d{1,5})/(\\d{1,5})(?:[\\s\\u00a0]+(.+))?$");
 
 	private final Api api;
 
@@ -162,7 +162,7 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 		if(matcher.matches()) {
 			int number = Integer.parseInt(matcher.group(1));
 			episode.number(number > 0 ? number : null);
-			title = matcher.group(3);
+			title = matcher.group(3) != null ? matcher.group(3) : title;
 			int total = Integer.parseInt(matcher.group(2));
 
 			if(total > 0) {

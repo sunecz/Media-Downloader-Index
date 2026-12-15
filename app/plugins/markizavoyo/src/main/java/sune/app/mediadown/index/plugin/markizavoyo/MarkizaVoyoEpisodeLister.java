@@ -118,7 +118,7 @@ final class MarkizaVoyoEpisodeLister implements EpisodeLister {
 				JSONCollection item = JSONCollection.empty();
 				item.set("id", season.attr("data-season-id"));
 				item.set("title", season.ownText().strip());
-				Integer number = EpisodeNumbers.season(season.text());
+				Integer number = season(season);
 				
 				if(number != null) {
 					item.set("number", number);
@@ -185,6 +185,14 @@ final class MarkizaVoyoEpisodeLister implements EpisodeLister {
 		}
 
 		return HTML.parse(content, program);
+	}
+
+	// The label is e.g. "2. séria" or just "2", the count is in a child element
+	static Integer season(Element label) {
+		Integer number = EpisodeNumbers.season(label.text());
+		return number != null || !label.ownText().strip().matches("\\d{1,3}")
+			? number
+			: Integer.valueOf(label.ownText().strip());
 	}
 
 	static Episode episode(Element article, Integer season) {

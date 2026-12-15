@@ -103,6 +103,7 @@ public final class EpisodesEntryHandler implements EntryHandler {
 			reached = position == null;
 		}
 		
+		pass.seasonStated(EpisodeSeasons.assume(listed, pass.seasonStated()));
 		boolean abandoned = !reached && pass.pages() + fetched >= EpisodePass.MAX_PAGES;
 		pass.advance(fetched, listed.size(), truncated, position);
 		
@@ -160,6 +161,7 @@ public final class EpisodesEntryHandler implements EntryHandler {
 			}
 		}
 		
+		EpisodeSeasons.assume(listed, false);
 		return Outcome.ok(classOf(series), (_) -> {
 			OffsetDateTime now = OffsetDateTime.now();
 			return episodes.syncSlice(programId, series.source(), listed, now, now);
