@@ -323,6 +323,11 @@ public class EntryProcessor {
 				public boolean ensure(String childKind, URI uri, String entryClass, Long refId) {
 					return entries.ensureChild(entry, childKind, uri, entryClass, refId);
 				}
+
+				@Override
+				public boolean setActive(String childKind, URI uri, boolean active) {
+					return entries.setStatus(entry.source(), childKind, uri, active);
+				}
 			};
 		}
 

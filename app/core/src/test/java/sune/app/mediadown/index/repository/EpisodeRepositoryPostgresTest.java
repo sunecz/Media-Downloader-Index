@@ -34,6 +34,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import sune.app.mediadown.index.db.support.Uid;
 import sune.app.mediadown.index.entity.Episode;
 import sune.app.mediadown.index.entity.EpisodeAvailability;
+import sune.app.mediadown.index.entity.Movie;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.util.DefaultTransactions;
@@ -266,5 +267,49 @@ class EpisodeRepositoryPostgresTest {
 		ctx.deleteFrom(PROGRAM).where(PROGRAM.ID.eq(programId)).execute();
 
 		assertEquals(0, ctx.fetchCount(EPISODE, EPISODE.URI.eq(a.uri())));
+	}
+
+	private boolean syncAsMovie(boolean replaceEpisodes) throws Exception {
+		Movie movie = new Movie();
+		movie.source(SOURCE);
+		movie.uri(seriesUri);
+		movie.title("Test");
+		movie.sourceData(new SourceData(SourceData.FORMAT_JSONLD, "{}"));
+		return transactions.doTransaction(() -> programs.sync(movie, OffsetDateTime.now(), replaceEpisodes));
+	}
+
+	@Test
+	void aSeriesWithoutEpisodesCanBecomeAMovie() throws Exception {
+		String uid = programColumn(PROGRAM.UID);
+
+		assertTrue(syncAsMovie(false));
+
+		assertEquals(programId, programs.idOf(seriesUri));
+		assertEquals(uid, programColumn(PROGRAM.UID));
+		assertEquals(sune.app.mediadown.index.db.enums.ProgramType.movie, programColumn(PROGRAM.TYPE));
+	}
+
+	@Test
+	void aSeriesWithEpisodesIsSkippedAsAMovie() throws Exception {
+		sync(episode("e1", 1, 1));
+
+		assertFalse(syncAsMovie(false));
+
+		assertEquals(sune.app.mediadown.index.db.enums.ProgramType.tv_series, programColumn(PROGRAM.TYPE));
+		assertEquals(1, ctx.fetchCount(EPISODE, EPISODE.PROGRAM_ID.eq(programId)));
+	}
+
+	@Test
+	void aSeriesWithEpisodesBecomesAMovieWhenReplacingThem() throws Exception {
+		String uid = programColumn(PROGRAM.UID);
+		sync(episode("e1", 1, 1));
+
+		assertTrue(syncAsMovie(true));
+
+		assertEquals(programId, programs.idOf(seriesUri));
+		assertEquals(uid, programColumn(PROGRAM.UID));
+		assertEquals(sune.app.mediadown.index.db.enums.ProgramType.movie, programColumn(PROGRAM.TYPE));
+		assertEquals(0, ctx.fetchCount(EPISODE, EPISODE.PROGRAM_ID.eq(programId)));
+		assertEquals(sune.app.mediadown.index.entity.ProgramType.MOVIE, programs.typeOf(seriesUri));
 	}
 }

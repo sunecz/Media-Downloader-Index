@@ -641,6 +641,31 @@ class TrackedEntryPostgresTest {
 	}
 
 	@Test
+	void theEpisodesEntryFollowsTheTypeOfItsProgram() {
+		listKind = KIND_PROGRAM;
+		processList(children("p"));
+		long id = idOf(KIND_PROGRAM, uri("p"));
+		title = "S:B";
+		assertEquals(Result.DONE, process(claimOne(id)));
+		long episodes = idOf(ProgramEntryHandler.KIND_EPISODES, URI.create(uri("p") + "#episodes"));
+		setState(episodes, "{\"fullAt\": \"2026-01-01T00:00:00Z\"}");
+
+		title = "A";
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		assertEquals("movie", programType(uri("p")));
+		assertEquals(TrackedStatus.inactive, row(episodes).getStatus());
+		assertNull(state(episodes));
+
+		title = "S:B";
+		assertEquals(Result.DONE, process(claimOne(id)));
+
+		assertEquals("tv_series", programType(uri("p")));
+		assertEquals(TrackedStatus.active, row(episodes).getStatus());
+		assertEquals(1, ctx.fetchCount(TRACKED_ENTRY, TRACKED_ENTRY.KIND.eq(ProgramEntryHandler.KIND_EPISODES)));
+	}
+
+	@Test
 	void theEpisodesEntryFollowsItsProgram() {
 		listKind = KIND_PROGRAM;
 		processList(children("p", "q"));

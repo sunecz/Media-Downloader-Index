@@ -47,6 +47,14 @@ public interface EntryContext {
 		 * @return whether the child was created
 		 */
 		boolean ensure(String childKind, URI uri, String entryClass, Long refId);
+
+		/**
+		 * Activates or deactivates the child entry, if it exists. An activated one starts from the
+		 * beginning, due now, a deactivated one loses its state.
+		 *
+		 * @return whether the entry changed
+		 */
+		boolean setActive(String childKind, URI uri, boolean active);
 	}
 
 	/**

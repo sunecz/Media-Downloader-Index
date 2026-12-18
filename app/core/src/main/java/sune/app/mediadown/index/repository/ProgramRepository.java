@@ -1,5 +1,6 @@
 package sune.app.mediadown.index.repository;
 
+import static sune.app.mediadown.index.db.Tables.EPISODE;
 import static sune.app.mediadown.index.db.Tables.PROGRAM;
 import static sune.app.mediadown.index.db.Tables.PROGRAM_COUNTRY;
 import static sune.app.mediadown.index.db.Tables.PROGRAM_CREDIT;
@@ -19,6 +20,8 @@ import org.jooq.Field;
 import org.jooq.Condition;
 import org.jooq.JSONB;
 import org.jooq.impl.DSL;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
 
 import sune.app.mediadown.index.db.support.Links;
@@ -38,6 +41,8 @@ import sune.app.mediadown.index.util.JSON.JSONNode;
 
 @Repository
 public class ProgramRepository {
+
+	private static final Logger logger = LoggerFactory.getLogger(ProgramRepository.class);
 
 	// A change of any of these is a content change
 	private static final List<Field<?>> CONTENT = List.of(
@@ -195,15 +200,56 @@ public class ProgramRepository {
 	 *         changed, or it was inaccessible before.
 	 */
 	public boolean sync(Program program, OffsetDateTime now) {
-		return sync(program, now, false);
+		return sync(program, now, false, false);
+	}
+
+	/** As {@link #sync(Program, OffsetDateTime)}, a series with episodes may become a movie if they are replaced, else it is skipped. */
+	public boolean sync(Program program, OffsetDateTime now, boolean replaceEpisodes) {
+		return sync(program, now, false, replaceEpisodes);
 	}
 
 	/** As {@link #sync(Program, OffsetDateTime)}, but keeps the sync and inaccessible timestamps. */
 	public boolean resync(Program program, OffsetDateTime now) {
-		return sync(program, now, true);
+		return sync(program, now, true, false);
 	}
 
-	private boolean sync(Program program, OffsetDateTime now, boolean keepSyncState) {
+	/** As {@link #sync(Program, OffsetDateTime, boolean)}, but keeps the sync and inaccessible timestamps. */
+	public boolean resync(Program program, OffsetDateTime now, boolean replaceEpisodes) {
+		return sync(program, now, true, replaceEpisodes);
+	}
+
+	/** Removes the episodes of a series that becomes a movie, if replacing them. */
+	private boolean typeChangeAllowed(Program program, boolean replaceEpisodes) {
+		var existing = ctx.select(PROGRAM.ID, PROGRAM.TYPE)
+			.from(PROGRAM)
+			.where(PROGRAM.URI.eq(program.uri()))
+			.fetchOne();
+
+		if(existing == null || existing.value2() == dbType(program.type())) {
+			return true;
+		}
+
+		long id = existing.value1();
+
+		if(!ctx.fetchExists(EPISODE, EPISODE.PROGRAM_ID.eq(id))) {
+			return true;
+		}
+
+		if(!replaceEpisodes) {
+			logger.warn("Type change skipped, the program has episodes: {} ({})", program.uri(), program.type());
+			return false;
+		}
+
+		int removed = ctx.deleteFrom(EPISODE).where(EPISODE.PROGRAM_ID.eq(id)).execute();
+		logger.info("Removed {} episodes of {}, it is a {} now", removed, program.uri(), program.type());
+		return true;
+	}
+
+	private boolean sync(Program program, OffsetDateTime now, boolean keepSyncState, boolean replaceEpisodes) {
+		if(!typeChangeAllowed(program, replaceEpisodes)) {
+			return false;
+		}
+
 		short sourceId = sources.idOf(program.source());
 
 		Map<Field<?>, Object> values = new LinkedHashMap<>();
@@ -336,6 +382,16 @@ public class ProgramRepository {
 			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
 			.where(SOURCE.NAME.eq(source), PROGRAM.TYPE.eq(dbType(ProgramType.TV_SERIES)), PROGRAM.TITLE.isNotNull())
 			.fetch((r) -> new SeriesTitle(r.get(PROGRAM.ID), r.get(PROGRAM.TITLE)));
+	}
+
+	/** @return the program's stored type, {@code null} if it does not exist */
+	public ProgramType typeOf(URI uri) {
+		var type = ctx.select(PROGRAM.TYPE).from(PROGRAM).where(PROGRAM.URI.eq(uri)).fetchOne(PROGRAM.TYPE);
+
+		return type == null ? null : switch(type) {
+			case movie -> ProgramType.MOVIE;
+			case tv_series -> ProgramType.TV_SERIES;
+		};
 	}
 
 	/** @return the program's ID, {@code null} if it does not exist */

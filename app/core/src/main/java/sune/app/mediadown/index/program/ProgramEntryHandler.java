@@ -65,6 +65,7 @@ public final class ProgramEntryHandler implements EntryHandler {
 	private final ProgramRepository programs;
 	private final Lifecycle lifecycle;
 	private final String episodesKind;
+	private boolean replaceEpisodes;
 
 	public ProgramEntryHandler(
 		LinkedDataHydrator hydrator,
@@ -114,6 +115,12 @@ public final class ProgramEntryHandler implements EntryHandler {
 		this.programs = Objects.requireNonNull(programs);
 		this.lifecycle = Objects.requireNonNull(lifecycle);
 		this.episodesKind = episodesKind;
+	}
+
+	/** Lets a series with episodes become a movie, removing its episodes, else it is skipped. */
+	public ProgramEntryHandler replaceEpisodes(boolean replaceEpisodes) {
+		this.replaceEpisodes = replaceEpisodes;
+		return this;
 	}
 
 	private static TypedHydrator typed(LinkedDataHydrator hydrator, Supplier<? extends Program> factory) {
@@ -255,18 +262,24 @@ public final class ProgramEntryHandler implements EntryHandler {
 			OffsetDateTime now = OffsetDateTime.now();
 			boolean reindex = c.mode() == ExtractionMode.REINDEX;
 			boolean changed = reindex
-				? programs.resync(program, now)
-				: programs.sync(program, now);
+				? programs.resync(program, now, replaceEpisodes)
+				: programs.sync(program, now, replaceEpisodes);
 
 			Long id = programs.idOf(uri);
 
 			if(id != null) {
 				c.linkRef(id);
 
-				if(episodesKind != null && !reindex && program instanceof TVSeries series) {
-					c.discovery().ensure(
-						episodesKind, EpisodesEntryHandler.uriOf(uri), EpisodesEntryHandler.classOf(series), id
-					);
+				// Follows the stored type, which a skipped change keeps
+				if(episodesKind != null && !reindex && programs.typeOf(uri) == program.type()) {
+					URI episodes = EpisodesEntryHandler.uriOf(uri);
+
+					if(program instanceof TVSeries series) {
+						c.discovery().ensure(episodesKind, episodes, EpisodesEntryHandler.classOf(series), id);
+						c.discovery().setActive(episodesKind, episodes, true);
+					} else {
+						c.discovery().setActive(episodesKind, episodes, false);
+					}
 				}
 			}
 

@@ -5,10 +5,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import sune.app.mediadown.index.Website;
-import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.net.Net;
 import sune.app.mediadown.index.normalization.Normalizer;
+import sune.app.mediadown.index.program.EpisodesEntryHandler;
 import sune.app.mediadown.index.program.ProgramEntryHandler;
+import sune.app.mediadown.index.repository.EpisodeRepository;
 import sune.app.mediadown.index.repository.ProgramRepository;
 import sune.app.mediadown.index.sitemap.FlatSitemapIndexEntryHandler;
 import sune.app.mediadown.index.sitemap.SitemapIndexEntryHandler;
@@ -34,11 +35,13 @@ public final class StvrWebsite implements Website {
 
 	private final StvrLinkedDataHydrator hydrator;
 	private final ProgramRepository programs;
+	private final EpisodeRepository episodes;
 
 	// Allow to create an instance when registering the engine
-	public StvrWebsite(Common common, Normalizer normalizer, ProgramRepository programs) {
+	public StvrWebsite(Common common, Normalizer normalizer, ProgramRepository programs, EpisodeRepository episodes) {
 		this.hydrator = new StvrLinkedDataHydrator(common, normalizer);
 		this.programs = programs;
+		this.episodes = episodes;
 	}
 
 	/** @return the episode's show, {@code null} if it is not an episode URL */
@@ -54,13 +57,19 @@ public final class StvrWebsite implements Website {
 	@Override
 	public void register(EntryRegistrar registrar) {
 		registrar.handler(
-			ProgramEntryHandler.KIND_TV_SERIES,
-			new ProgramEntryHandler(hydrator, TVSeries::new, programs)
+			ProgramEntryHandler.KIND_PROGRAM,
+			new ProgramEntryHandler(
+				hydrator, programs, ProgramEntryHandler.Lifecycle.DEFAULT, ProgramEntryHandler.KIND_EPISODES
+			).replaceEpisodes(true)
+		);
+		registrar.handler(
+			ProgramEntryHandler.KIND_EPISODES,
+			new EpisodesEntryHandler(new StvrEpisodeLister(Requests::of), programs, episodes)
 		);
 		registrar.handler(
 			KIND_SITEMAP_INDEX,
 			FlatSitemapIndexEntryHandler.mapping(
-				ProgramEntryHandler.KIND_TV_SERIES,
+				ProgramEntryHandler.KIND_PROGRAM,
 				SitemapIndexEntryHandler.withFileName(SITEMAP_FILE_NAME),
 				StvrWebsite::show,
 				Requests::of
