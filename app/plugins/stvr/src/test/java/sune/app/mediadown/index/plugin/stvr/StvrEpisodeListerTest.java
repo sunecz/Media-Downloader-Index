@@ -149,7 +149,7 @@ class StvrEpisodeListerTest {
 
 	@Test
 	void aResponseWithoutEpisodesIsInvalid() {
-		StvrEpisodeLister lister = StvrEpisodeLister.of((uri) -> JSON.read("{\"paging\": {}}"));
+		StvrEpisodeLister lister = StvrEpisodeLister.of((_) -> JSON.read("{\"paging\": {}}"));
 
 		assertThrows(IOException.class, () -> lister.page(series("10870"), null));
 	}
