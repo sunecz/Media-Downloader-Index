@@ -72,6 +72,16 @@ final class OneplayEpisodeLister implements EpisodeLister {
 		JSONCollection request(String path, JSONCollection payload) throws Exception;
 	}
 
+	/** A response whose status is not "Ok". */
+	static final class StatusException extends IllegalStateException {
+
+		private static final long serialVersionUID = 1L;
+
+		StatusException(String path, String status) {
+			super("Oneplay " + path + " failed: " + status);
+		}
+	}
+
 	private static Api api(Function<URI, Request.Builder> requests) {
 		Objects.requireNonNull(requests);
 
@@ -92,7 +102,7 @@ final class OneplayEpisodeLister implements EpisodeLister {
 				JSONCollection json = JSON.read(response.stream());
 
 				if(!"Ok".equals(json.getString("result.status"))) {
-					throw new IllegalStateException("Oneplay " + path + " failed: " + json.getString("result.status"));
+					throw new StatusException(path, json.getString("result.status"));
 				}
 
 				JSONCollection data = json.getCollection("data");
@@ -159,23 +169,43 @@ final class OneplayEpisodeLister implements EpisodeLister {
 		} else {
 			carouselId = position.getString("carouselId");
 			index = position.getInt("index");
-			JSONCollection paging = JSONCollection.ofObject("count", PAGE_SIZE, "position", index * PAGE_SIZE + 1);
-			tiles = api.request(
-				PATH_CAROUSEL, JSONCollection.ofObject("carouselId", carouselId, "paging", paging)
-			).getCollection("carousel.tiles");
+
+			try {
+				tiles = tiles(carouselId, index * PAGE_SIZE + 1, PAGE_SIZE);
+			} catch(StatusException ex) {
+				// Any position past the end fails instead of giving an empty page
+				if(!isEnd(carouselId, index * PAGE_SIZE)) {
+					throw ex;
+				}
+
+				return new Page(List.of(), null);
+			}
 		}
 		
 		List<Episode> episodes = episodes(tiles);
 		JSONCollection next = null;
 		
-		// The page shows only the first tiles, the paging ends on the first empty page
-		if(carouselId != null && tiles != null && tiles.length() > 0) {
+		// A page that is not full is the last one
+		if(carouselId != null && tiles != null && tiles.length() >= PAGE_SIZE) {
 			next = JSONCollection.empty();
 			next.set("carouselId", carouselId);
 			next.set("index", index + 1);
 		}
 		
 		return new Page(episodes, next);
+	}
+	
+	private JSONCollection tiles(String carouselId, int position, int count) throws Exception {
+		JSONCollection paging = JSONCollection.ofObject("count", count, "position", position);
+		return api.request(
+			PATH_CAROUSEL, JSONCollection.ofObject("carouselId", carouselId, "paging", paging)
+		).getCollection("carousel.tiles");
+	}
+	
+	// The tile at the position is the last one when the tile after it is missing
+	private boolean isEnd(String carouselId, int position) throws Exception {
+		JSONCollection tiles = tiles(carouselId, position, 2);
+		return tiles == null || tiles.length() < 2;
 	}
 	
 	// The first carousel of the episodes, the others list similar shows

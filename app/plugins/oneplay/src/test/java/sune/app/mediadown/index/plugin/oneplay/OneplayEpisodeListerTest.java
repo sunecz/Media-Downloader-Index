@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -34,13 +35,26 @@ class OneplayEpisodeListerTest {
 		}
 	}
 
+	// The show's page with its first carousel padded to a full page
+	private static JSONCollection show() throws IOException {
+		JSONCollection data = JSON.read(resource("show.json")).getCollection("data");
+		JSONCollection tiles = data.getCollection("layout.blocks.0.carousels.0.tiles");
+		String tile = tiles.getCollection(0).toString(true);
+
+		for(int i = tiles.length(); i < OneplayEpisodeLister.PAGE_SIZE; ++i) {
+			tiles.add(JSON.read(tile.replace("4243074", String.valueOf(900 + i))));
+		}
+
+		return data;
+	}
+
 	private OneplayEpisodeLister lister() {
 		return OneplayEpisodeLister.of((path, payload) -> {
 			requests.add(path + " " + payload.toString(true));
 
 			if(path.equals(OneplayEpisodeLister.PATH_CONTENT)) {
 				assertEquals("show.1", payload.getString("contentId"));
-				return JSON.read(resource("show.json")).getCollection("data");
+				return show();
 			}
 
 			assertEquals("show:1;parent:64;carousel:65", payload.getString("carouselId"));
@@ -65,13 +79,94 @@ class OneplayEpisodeListerTest {
 	}
 
 	@Test
-	void fullListingPagesUntilAnEmptyPageAndSkipsTheSimilarShows() throws Exception {
+	void fullListingPagesUntilAShortPageAndSkipsTheSimilarShows() throws Exception {
 		EpisodeLister.Listing listing = lister().list(series("show.1"), null, EpisodeLister.Mode.FULL, Set.of());
 
 		assertTrue(listing.full());
-		assertEquals(5 + 4, listing.episodes().size());
-		assertEquals(3, requests.size());
-		assertTrue(requests.get(2).contains("\"position\":25"));
+		assertEquals(12 + 4, listing.episodes().size());
+		assertEquals(2, requests.size());
+		assertTrue(requests.get(1).contains("\"position\":13"));
+	}
+
+	// A full page of the given episodes
+	private static JSONCollection page(int from) throws IOException {
+		JSONCollection tiles = JSONCollection.emptyArray();
+		String tile = JSON.read(resource("show.json")).getCollection("data.layout.blocks.0.carousels.0.tiles.0").toString(true);
+
+		for(int i = 0; i < OneplayEpisodeLister.PAGE_SIZE; ++i) {
+			tiles.add(JSON.read(tile.replace("4243074", String.valueOf(from + i))));
+		}
+
+		return JSONCollection.ofObject("carousel", JSONCollection.ofObject("tiles", tiles));
+	}
+
+	@Test
+	void aFailureRightAfterAFullPageIsTheEndWhenNothingFollows() throws Exception {
+		OneplayEpisodeLister lister = OneplayEpisodeLister.of((path, payload) -> {
+			requests.add(path + " " + payload.toString(true));
+
+			if(path.equals(OneplayEpisodeLister.PATH_CONTENT)) {
+				return show();
+			}
+
+			return switch(payload.getInt("paging.position")) {
+				case 13 -> page(100);
+				case 24 -> {
+					JSONCollection one = JSONCollection.emptyArray();
+					one.add(page(100).getCollection("carousel.tiles").getCollection(11));
+					yield JSONCollection.ofObject("carousel", JSONCollection.ofObject("tiles", one));
+				}
+				default -> throw new OneplayEpisodeLister.StatusException(path, "Error");
+			};
+		});
+
+		EpisodeLister.Listing listing = lister.list(series("show.1"), null, EpisodeLister.Mode.FULL, Set.of());
+
+		assertTrue(listing.full());
+		assertEquals(12 + 12, listing.episodes().size());
+		assertEquals(4, requests.size());
+		assertTrue(requests.get(3).contains("\"count\":2"));
+	}
+
+	@Test
+	void aPageThatIsNotFullIsTheLastWithoutAnotherRequest() throws Exception {
+		OneplayEpisodeLister lister = OneplayEpisodeLister.of((path, payload) -> {
+			requests.add(path);
+			return JSON.read(resource("show.json")).getCollection("data");
+		});
+
+		EpisodeLister.Listing listing = lister.list(series("show.1"), null, EpisodeLister.Mode.FULL, Set.of());
+
+		assertEquals(5, listing.episodes().size());
+		assertEquals(1, requests.size());
+	}
+
+	@Test
+	void aFailureWithMoreTilesAfterwardsIsNotTheEnd() throws Exception {
+		OneplayEpisodeLister lister = OneplayEpisodeLister.of((path, payload) -> {
+			if(path.equals(OneplayEpisodeLister.PATH_CONTENT)) {
+				return show();
+			}
+
+			return switch(payload.getInt("paging.position")) {
+				case 13 -> page(100);
+				case 24 -> {
+					JSONCollection two = JSONCollection.emptyArray();
+					page(100).getCollection("carousel.tiles").collectionsIterable().forEach((tile) -> {
+						if(two.length() < 2) {
+							two.add(tile);
+						}
+					});
+					yield JSONCollection.ofObject("carousel", JSONCollection.ofObject("tiles", two));
+				}
+				default -> throw new OneplayEpisodeLister.StatusException(path, "Error");
+			};
+		});
+
+		assertThrows(
+			OneplayEpisodeLister.StatusException.class,
+			() -> lister.list(series("show.1"), null, EpisodeLister.Mode.FULL, Set.of())
+		);
 	}
 
 	@Test
