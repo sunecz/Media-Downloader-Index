@@ -10,7 +10,9 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.jsoup.nodes.Document;
@@ -34,20 +36,31 @@ class TvPrimaDomaEpisodeListerTest {
 		}
 	}
 
+	// The programs of the stored episodes
+	private final Map<URI, URI> owners = new HashMap<>();
+
 	private TvPrimaDomaEpisodeLister lister() throws IOException {
 		String first = resource("program-page1.html"), second = resource("program-page2.html");
 
 		return new TvPrimaDomaEpisodeLister((uri) -> {
 			requested.add(uri);
-			Document document = HTML.parse(uri.equals(PROGRAM) ? first : second, uri);
+			Document document = HTML.parse(uri.getQuery() == null ? first : second, uri);
 			// The pagination of the second page is the same, only the page numbers matter
 			return document;
-		});
+		}, (uris) -> owners);
 	}
 
+	private static final URI SHOW = URI.create("https://primadoma.tv/porad-298565-nezkrotna-zahrada");
+	private static final URI OTHER_SHOW = URI.create("https://primadoma.tv/porad-297072-na-miru");
+	private static final URI VIDEO = URI.create("https://primadoma.tv/video-398971-moderni-chov-slepic");
+
 	private static TVSeries series() {
+		return series(PROGRAM);
+	}
+
+	private static TVSeries series(URI uri) {
 		TVSeries series = new TVSeries();
-		series.uri(PROGRAM);
+		series.uri(uri);
 		series.title("Receptář prima nápadů");
 		return series;
 	}
@@ -93,6 +106,24 @@ class TvPrimaDomaEpisodeListerTest {
 
 		assertEquals(List.of(PROGRAM), requested);
 		assertFalse(listing.full());
+	}
+
+	private boolean lists(URI program, URI owner) throws Exception {
+		owners.put(VIDEO, owner);
+		return lister().page(series(program), null).episodes().stream().anyMatch((e) -> e.uri().equals(VIDEO));
+	}
+
+	@Test
+	void aShowTakesASharedVideoFromReceptarAndKeepsIt() throws Exception {
+		assertTrue(lists(SHOW, PROGRAM));
+		assertFalse(lists(PROGRAM, SHOW));
+		assertTrue(lists(PROGRAM, PROGRAM));
+	}
+
+	@Test
+	void betweenTwoShowsTheOneThatHasTheVideoKeepsIt() throws Exception {
+		assertTrue(lists(SHOW, SHOW));
+		assertFalse(lists(SHOW, OTHER_SHOW));
 	}
 
 	@Test

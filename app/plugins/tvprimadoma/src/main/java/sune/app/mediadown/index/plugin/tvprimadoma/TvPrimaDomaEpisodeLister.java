@@ -2,11 +2,13 @@ package sune.app.mediadown.index.plugin.tvprimadoma;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,6 +29,10 @@ import sune.app.mediadown.index.util.JSON.JSONCollection;
 /**
  * The videos of a program, newest first, on its page and the pages {@code ?page=N} after it.
  * The first page also shows the most watched videos, which the pages list anyway.
+ *
+ * <p>Some videos are on the pages of two programs, mostly of a show and of Receptář, which gathers
+ * the videos of others. An episode belongs to one program only, so a show takes it from Receptář and
+ * otherwise the program that has it keeps it.</p>
  */
 final class TvPrimaDomaEpisodeLister implements EpisodeLister {
 	
@@ -37,15 +43,20 @@ final class TvPrimaDomaEpisodeLister implements EpisodeLister {
 	private static final Pattern VIDEO_ID = Pattern.compile("/video-(\\d+)-");
 	private static final Pattern PAGE = Pattern.compile("[?&]page=(\\d+)");
 	private static final Pattern DURATION = Pattern.compile("^(?:(\\d+):)?(\\d{1,2}):(\\d{2})$");
+	// Both of its programs
+	private static final Pattern GATHERING = Pattern.compile("-receptar-prima-napadu/?$");
 	
 	private final CheckedFunction<URI, Document> pages;
+	private final Function<Collection<URI>, Map<URI, URI>> owners;
 	
-	TvPrimaDomaEpisodeLister() {
-		this(new HtmlPages(Requests::of)::get);
+	/** @param owners the programs of the stored episodes */
+	TvPrimaDomaEpisodeLister(Function<Collection<URI>, Map<URI, URI>> owners) {
+		this(new HtmlPages(Requests::of)::get, owners);
 	}
 	
-	TvPrimaDomaEpisodeLister(CheckedFunction<URI, Document> pages) {
+	TvPrimaDomaEpisodeLister(CheckedFunction<URI, Document> pages, Function<Collection<URI>, Map<URI, URI>> owners) {
 		this.pages = Objects.requireNonNull(pages);
+		this.owners = Objects.requireNonNull(owners);
 	}
 	
 	@Override
@@ -66,7 +77,20 @@ final class TvPrimaDomaEpisodeLister implements EpisodeLister {
 			next.set("last", last);
 		}
 		
-		return new Page(episodes(document), next);
+		return new Page(own(program.uri(), episodes(document)), next);
+	}
+	
+	private List<Episode> own(URI program, List<Episode> episodes) {
+		Map<URI, URI> current = owners.apply(episodes.stream().map(Episode::uri).toList());
+		return episodes.stream().filter((episode) -> takes(program, current.get(episode.uri()))).toList();
+	}
+	
+	private static boolean takes(URI program, URI owner) {
+		return owner == null || owner.equals(program) || (gathers(owner) && !gathers(program));
+	}
+	
+	private static boolean gathers(URI program) {
+		return GATHERING.matcher(program.getPath()).find();
 	}
 	
 	static int lastPage(Document document) {

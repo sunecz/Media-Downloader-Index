@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 
 import javax.sql.DataSource;
 
@@ -143,6 +144,22 @@ class SeriesQueriesPostgresTest {
 		List<Long> ids = programs.seriesOf(SOURCE).stream().map(ProgramRepository.SeriesTitle::id).toList();
 
 		assertTrue(ids.indexOf(active) < ids.indexOf(inactive));
+	}
+
+	@Test
+	void theProgramsOfTheEpisodesAreTheActiveOnes() throws Exception {
+		long active = series("https://p.test/active", "Active", "p", true);
+		long inactive = series("https://p.test/inactive", "Inactive", "p", false);
+		episode(active, "https://p.test/active/1");
+		episode(inactive, "https://p.test/inactive/1");
+		URI stored = URI.create("https://p.test/active/1");
+
+		assertEquals(
+			Map.of(stored, URI.create("https://p.test/active")),
+			episodes.programsOf(List.of(
+				stored, URI.create("https://p.test/inactive/1"), URI.create("https://p.test/missing")
+			))
+		);
 	}
 
 	@Test

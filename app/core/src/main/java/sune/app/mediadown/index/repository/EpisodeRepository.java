@@ -95,6 +95,19 @@ public class EpisodeRepository {
 			.fetchSet(EPISODE.URI);
 	}
 
+	/** @return the URI of the active program of each of the episodes, the ones not stored are absent */
+	public Map<URI, URI> programsOf(Collection<URI> episodes) {
+		if(episodes.isEmpty()) {
+			return Map.of();
+		}
+
+		return ctx.select(EPISODE.URI, PROGRAM.URI)
+			.from(EPISODE)
+			.join(PROGRAM).on(PROGRAM.ID.eq(EPISODE.PROGRAM_ID))
+			.where(EPISODE.URI.in(episodes), EPISODE.ACTIVE.isTrue(), PROGRAM.ACTIVE.isTrue())
+			.fetchMap(EPISODE.URI, PROGRAM.URI);
+	}
+
 	public List<JSONCollection> extras(long programId) {
 		return ctx.select(EPISODE.EXTRA)
 			.from(EPISODE)

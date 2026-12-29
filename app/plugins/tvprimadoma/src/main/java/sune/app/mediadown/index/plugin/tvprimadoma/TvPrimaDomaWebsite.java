@@ -52,7 +52,7 @@ public final class TvPrimaDomaWebsite implements Website {
 		registrar.handler(
 			ProgramEntryHandler.KIND_EPISODES,
 			new EpisodesEntryHandler(
-				new TvPrimaDomaEpisodeLister(), programs, episodes
+				new TvPrimaDomaEpisodeLister(episodes::programsOf), programs, episodes
 			)
 		);
 		registrar.handler(
