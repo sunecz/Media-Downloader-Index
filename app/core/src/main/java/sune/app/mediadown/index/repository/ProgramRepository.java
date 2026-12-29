@@ -373,18 +373,20 @@ public class ProgramRepository {
 		return series;
 	}
 
-	/** The ID and the title of a stored series. */
-	public record SeriesTitle(long id, String title) {
+	/** What a stored series can be recognized by. */
+	public record SeriesTitle(long id, String title, URI uri, boolean active) {
 	}
 
 	/** @return the series of the source, the active ones first */
 	public List<SeriesTitle> seriesOf(String source) {
-		return ctx.select(PROGRAM.ID, PROGRAM.TITLE)
+		return ctx.select(PROGRAM.ID, PROGRAM.TITLE, PROGRAM.URI, PROGRAM.ACTIVE)
 			.from(PROGRAM)
 			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
 			.where(SOURCE.NAME.eq(source), PROGRAM.TYPE.eq(dbType(ProgramType.TV_SERIES)), PROGRAM.TITLE.isNotNull())
 			.orderBy(PROGRAM.ACTIVE.desc(), PROGRAM.ID)
-			.fetch((r) -> new SeriesTitle(r.get(PROGRAM.ID), r.get(PROGRAM.TITLE)));
+			.fetch((r) -> new SeriesTitle(
+				r.get(PROGRAM.ID), r.get(PROGRAM.TITLE), r.get(PROGRAM.URI), r.get(PROGRAM.ACTIVE)
+			));
 	}
 
 	public record SeriesExtra(URI uri, Integer numberOfSeasons, JSONCollection extra) {

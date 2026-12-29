@@ -20,6 +20,7 @@ import sune.app.mediadown.index.plugin.tvbarrandov.Channel.Page;
 import sune.app.mediadown.index.plugin.tvbarrandov.TvBarrandovEpisodesHandler.Placed;
 import sune.app.mediadown.index.plugin.tvbarrandov.TvBarrandovEpisodesHandler.Read;
 import sune.app.mediadown.index.program.EpisodeLister.Mode;
+import sune.app.mediadown.index.repository.ProgramRepository.SeriesTitle;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 class TvBarrandovEpisodesHandlerTest {
@@ -86,6 +87,31 @@ class TvBarrandovEpisodesHandlerTest {
 		assertEquals("Naše zprávy (2026/78)", episode.title());
 		assertEquals(Duration.ofSeconds(329), episode.duration());
 		assertEquals(78, episode.number());
+	}
+
+	private static SeriesTitle series(long id, String title, String uri, boolean active) {
+		return new SeriesTitle(id, title, URI.create(uri), active);
+	}
+
+	@Test
+	void aRenamedShowIsAlsoKnownByTheNameOfItsPage() {
+		Map<String, Long> shows = TvBarrandovEpisodesHandler.shows(List.of(
+			series(2, "Exkluziv!", "https://barrandov.tv/porad/exkluziv-kateriny-brozove/", true),
+			series(1, "Exkluziv Kateřiny Brožové", "https://www.barrandov.tv/exkluziv-kateriny-brozove", false)
+		));
+
+		assertEquals(2L, shows.get(ShowTitles.key("Exkluziv Kateřiny Brožové")));
+		assertEquals(2L, shows.get(ShowTitles.key("Exkluziv!")));
+	}
+
+	@Test
+	void theTitleOfAShowBeatsThePageNameOfAnother() {
+		Map<String, Long> shows = TvBarrandovEpisodesHandler.shows(List.of(
+			series(1, "Zprávy speciál", "https://barrandov.tv/porad/zpravy/", true),
+			series(2, "Zprávy", "https://barrandov.tv/porad/zpravy-2/", true)
+		));
+
+		assertEquals(2L, shows.get(ShowTitles.key("Zprávy")));
 	}
 
 	@Test

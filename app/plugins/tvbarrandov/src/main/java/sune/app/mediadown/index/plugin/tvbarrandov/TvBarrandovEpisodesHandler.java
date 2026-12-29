@@ -105,18 +105,29 @@ final class TvBarrandovEpisodesHandler implements EntryHandler {
 		return programs.seriesOf(SOURCE);
 	}
 
-	private static Map<String, Long> shows(List<SeriesTitle> series) {
+	/** @return the programs by the keys of their shows' names, the first to claim a key keeps it */
+	static Map<String, Long> shows(List<SeriesTitle> series) {
 		Map<String, Long> shows = new LinkedHashMap<>();
-
-		for(SeriesTitle title : series) {
-			String key = ShowTitles.key(title.title());
-
-			if(!key.isEmpty()) {
-				shows.putIfAbsent(key, title.id());
-			}
-		}
-
+		List<SeriesTitle> active = series.stream().filter(SeriesTitle::active).toList();
+		active.forEach((show) -> claim(shows, show.title(), show.id()));
+		// The videos of a renamed show may keep its former name, which its page is still named by
+		active.forEach((show) -> claim(shows, pageName(show.uri()), show.id()));
+		series.forEach((show) -> claim(shows, show.title(), show.id()));
 		return shows;
+	}
+
+	private static void claim(Map<String, Long> shows, String name, long programId) {
+		String key = ShowTitles.key(name);
+
+		if(!key.isEmpty()) {
+			shows.putIfAbsent(key, programId);
+		}
+	}
+
+	// The last part of the path, e.g. "/porad/vip-svet/" gives "vip-svet"
+	private static String pageName(URI uri) {
+		String path = uri.getPath().replaceFirst("/+$", "");
+		return path.substring(path.lastIndexOf('/') + 1);
 	}
 
 	private void pause() throws InterruptedException {
