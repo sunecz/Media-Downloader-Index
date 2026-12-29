@@ -113,15 +113,18 @@ final class PrimaPlusEpisodeLister implements EpisodeLister {
 	private static JSONCollection params(String id, boolean episodes) {
 		JSONCollection pager = JSONCollection.ofObject("limit", LIMIT, "offset", 0);
 
-		if(!episodes) {
-			return JSONCollection.ofObject("id", id, "pager", pager);
-		}
-
-		return JSONCollection.ofObject(
+		JSONCollection params = JSONCollection.ofObject(
 			"id", id,
 			"pager", pager,
-			"ordering", JSONCollection.ofObject("field", "episodeNumber", "direction", "desc")
+			// Without it the videos with an entitlement, such as HBO's, are left out
+			"_capabilities", JSONCollection.ofArray("entitlements")
 		);
+
+		if(episodes) {
+			params.set("ordering", JSONCollection.ofObject("field", "episodeNumber", "direction", "desc"));
+		}
+
+		return params;
 	}
 
 	@Override
@@ -219,6 +222,12 @@ final class PrimaPlusEpisodeLister implements EpisodeLister {
 
 		JSONCollection playing = playing(distributions);
 		putString(episode.extra(), "geoLock", playing != null ? playing.getString("geoLock") : null);
+
+		JSONCollection entitlements = item.getCollection("entitlements");
+
+		if(entitlements != null && entitlements.length() > 0) {
+			episode.extra().set("entitlements", entitlements);
+		}
 
 		JSONCollection ids = JSONCollection.empty();
 		putString(ids, "id", item.getString("id"));

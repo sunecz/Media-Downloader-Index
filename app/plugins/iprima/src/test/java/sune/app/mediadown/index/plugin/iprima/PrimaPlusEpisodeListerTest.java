@@ -93,6 +93,19 @@ class PrimaPlusEpisodeListerTest {
 		assertEquals(10, requests.size());
 		assertTrue(requests.stream().noneMatch((r) -> r.getString("params._accessToken") != null));
 		assertEquals("web-1", requests.get(0).getString("id"));
+		assertTrue(requests.stream().allMatch((r) -> "entitlements".equals(r.getString("params._capabilities.0"))));
+	}
+
+	@Test
+	void anEpisodeKeepsItsEntitlements() {
+		String item = "{\"title\": \"a\", \"slug\": \"ano-sefe/1\", \"entitlements\": %s}";
+
+		assertEquals("PRIMA_HBO", PrimaPlusEpisodeLister.episode(
+			series(PROGRAM_ID), JSON.read(item.formatted("[\"PRIMA_HBO\"]")), 1
+		).extra().getString("entitlements.0"));
+		assertNull(PrimaPlusEpisodeLister.episode(
+			series(PROGRAM_ID), JSON.read(item.formatted("[]")), 1
+		).extra().getCollection("entitlements"));
 	}
 
 	@Test
