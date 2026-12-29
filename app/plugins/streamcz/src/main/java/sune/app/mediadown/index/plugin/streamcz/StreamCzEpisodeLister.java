@@ -230,7 +230,7 @@ final class StreamCzEpisodeLister implements EpisodeLister {
 		String name = node.getString("name");
 		String urlName = node.getString("urlName");
 
-		if(id == null || name == null || name.isBlank() || urlName == null) {
+		if(id == null || name == null || urlName == null) {
 			return null;
 		}
 

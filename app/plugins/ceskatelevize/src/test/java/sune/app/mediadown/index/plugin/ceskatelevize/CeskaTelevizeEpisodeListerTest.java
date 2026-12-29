@@ -135,4 +135,14 @@ class CeskaTelevizeEpisodeListerTest {
 		assertTrue(lister().list(series(null), null, EpisodeLister.Mode.FULL, Set.of()).episodes().isEmpty());
 		assertTrue(requests.isEmpty());
 	}
+
+	@Test
+	void anEmptyTitleIsKeptAndAMissingOneIsNot() {
+		assertEquals("", CeskaTelevizeEpisodeLister.episode(
+			"https://www.ceskatelevize.cz/porady/x/", JSON.read("{\"id\": \"1\", \"title\": \"\"}")
+		).title());
+		assertNull(CeskaTelevizeEpisodeLister.episode(
+			"https://www.ceskatelevize.cz/porady/x/", JSON.read("{\"id\": \"1\"}")
+		));
+	}
 }

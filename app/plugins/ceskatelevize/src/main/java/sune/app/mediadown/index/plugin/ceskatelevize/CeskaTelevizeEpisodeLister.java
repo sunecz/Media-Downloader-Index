@@ -149,7 +149,7 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 		String id = item.getString("id");
 		String title = item.getString("title");
 
-		if(id == null || title == null || title.isBlank()) {
+		if(id == null || title == null) {
 			return null;
 		}
 

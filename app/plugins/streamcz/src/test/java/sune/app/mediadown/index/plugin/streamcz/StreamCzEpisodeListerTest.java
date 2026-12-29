@@ -238,4 +238,12 @@ class StreamCzEpisodeListerTest {
 
 		assertEquals(List.of("s2", "s1"), requests.stream().map((r) -> r.getString("variables.id")).toList());
 	}
+
+	@Test
+	void anEmptyNameIsKeptAndAMissingOneIsNot() {
+		assertEquals("", StreamCzEpisodeLister.episode(
+			PROGRAM, JSON.read("{\"id\": \"1\", \"name\": \"\", \"urlName\": \"x\"}")
+		).title());
+		assertNull(StreamCzEpisodeLister.episode(PROGRAM, JSON.read("{\"id\": \"1\", \"urlName\": \"x\"}")));
+	}
 }

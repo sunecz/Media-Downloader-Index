@@ -156,4 +156,12 @@ class PrimaPlusEpisodeListerTest {
 		assertThrows(IllegalStateException.class,
 			() -> failing.list(series(PROGRAM_ID), null, EpisodeLister.Mode.FULL, Set.of()));
 	}
+
+	@Test
+	void anEmptyTitleIsKeptAndAMissingOneIsNot() {
+		assertEquals("", PrimaPlusEpisodeLister.episode(
+			series(PROGRAM_ID), JSON.read("{\"title\": \"\", \"slug\": \"ano-sefe/1\"}"), 1
+		).title());
+		assertNull(PrimaPlusEpisodeLister.episode(series(PROGRAM_ID), JSON.read("{\"slug\": \"ano-sefe/1\"}"), 1));
+	}
 }

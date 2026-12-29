@@ -184,7 +184,7 @@ final class PrimaPlusEpisodeLister implements EpisodeLister {
 		JSONCollection additionals = item.getCollection("additionals", JSONCollection.empty());
 		URI uri = uri(program, item, additionals);
 
-		if(uri == null || title == null || title.isBlank()) {
+		if(uri == null || title == null) {
 			return null;
 		}
 
