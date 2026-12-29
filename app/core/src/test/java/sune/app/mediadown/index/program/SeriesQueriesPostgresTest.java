@@ -136,6 +136,16 @@ class SeriesQueriesPostgresTest {
 	}
 
 	@Test
+	void theSeriesOfASourceHaveTheActiveOnesFirst() throws Exception {
+		long inactive = series("https://o.test/old", "Same", "o", false);
+		long active = series("https://o.test/new", "Same", "o", true);
+
+		List<Long> ids = programs.seriesOf(SOURCE).stream().map(ProgramRepository.SeriesTitle::id).toList();
+
+		assertTrue(ids.indexOf(active) < ids.indexOf(inactive));
+	}
+
+	@Test
 	void readsTheExtraOfTheEpisodes() throws Exception {
 		long id = series("https://e.test/extras", "Extras", "e", true);
 		episode(id, "https://e.test/extras/1");

@@ -377,12 +377,13 @@ public class ProgramRepository {
 	public record SeriesTitle(long id, String title) {
 	}
 
-	/** @return the series of the source, active or not */
+	/** @return the series of the source, the active ones first */
 	public List<SeriesTitle> seriesOf(String source) {
 		return ctx.select(PROGRAM.ID, PROGRAM.TITLE)
 			.from(PROGRAM)
 			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
 			.where(SOURCE.NAME.eq(source), PROGRAM.TYPE.eq(dbType(ProgramType.TV_SERIES)), PROGRAM.TITLE.isNotNull())
+			.orderBy(PROGRAM.ACTIVE.desc(), PROGRAM.ID)
 			.fetch((r) -> new SeriesTitle(r.get(PROGRAM.ID), r.get(PROGRAM.TITLE)));
 	}
 
