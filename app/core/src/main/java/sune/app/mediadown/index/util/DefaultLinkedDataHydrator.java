@@ -52,6 +52,7 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 	private static final Logger logger = LoggerFactory.getLogger(DefaultLinkedDataHydrator.class);
 
 	private static final Regex REGEX_SPLIT_COUNTRIES = Regex.of("\\s*[/,]\\s*");
+	private static final Regex REGEX_SPLIT_COUNTRY_CONJUNCTION = Regex.of("\\s+a\\s+");
 	private static final Regex REGEX_DATE = Regex.of("^\\d{4}-\\d{2}-\\d{2}");
 	private static final Regex REGEX_YEAR = Regex.of("^(\\d+)(?:$|-)");
 
@@ -199,8 +200,23 @@ public class DefaultLinkedDataHydrator implements LinkedDataHydrator {
 		return names(node).stream()
 			.flatMap((name) -> Stream.of(REGEX_SPLIT_COUNTRIES.split(name)))
 			.filter((name) -> !name.isBlank())
-			.map(common::getCountryByName)
+			.flatMap(this::countriesByName)
 			.collect(Collectors.toCollection(LinkedHashSet::new));
+	}
+
+	// Split on "a" only if unknown as a whole, e.g. not Bosna a Hercegovina
+	private Stream<Country> countriesByName(String name) {
+		Country country = common.getCountryByName(name);
+
+		if(country.isUnknown()) {
+			String[] parts = REGEX_SPLIT_COUNTRY_CONJUNCTION.split(name);
+
+			if(parts.length > 1) {
+				return Stream.of(parts).map(common::getCountryByName);
+			}
+		}
+
+		return Stream.of(country);
 	}
 
 	private Person person(JSON.JSONNode node) {
