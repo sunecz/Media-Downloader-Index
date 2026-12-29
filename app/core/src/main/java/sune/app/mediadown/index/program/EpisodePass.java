@@ -15,8 +15,8 @@ import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 /**
  * A pass over the pages of the episodes, resumed over the claims of an entry. The state of the entry
- * holds the pass in flight, {@code {fullAt, pass: {id, mode, slice, pages, seen, changed, truncated,
- * seasons, position}}}, and the last complete pass.
+ * holds the pass in flight, {@code {fullAt, fullPages, pass: {id, mode, slice, pages, seen, changed,
+ * truncated, seasons, position}}}, and the last complete pass.
  */
 public final class EpisodePass {
 	
@@ -26,13 +26,18 @@ public final class EpisodePass {
 	public static final int MAX_PAGES = 2000;
 	/** The age of the last full pass, after which the next one is full again. */
 	public static final Duration FULL_EVERY = Duration.ofDays(7);
+	/** Pages over which a full pass is large and, being costly, made less often. */
+	public static final int LARGE_PAGES = 100;
+	public static final Duration FULL_EVERY_LARGE = Duration.ofDays(30);
 	
 	private static final String FULL_AT = "fullAt";
+	private static final String FULL_PAGES = "fullPages";
 	private static final String PASS = "pass";
 	
 	private final OffsetDateTime startedAt;
 	private final Mode mode;
 	private final OffsetDateTime fullAt;
+	private final int fullPages;
 	private int slice;
 	private int pages;
 	private int seen;
@@ -41,10 +46,11 @@ public final class EpisodePass {
 	private boolean seasons;
 	private JSONCollection position;
 	
-	private EpisodePass(OffsetDateTime startedAt, Mode mode, OffsetDateTime fullAt) {
+	private EpisodePass(OffsetDateTime startedAt, Mode mode, OffsetDateTime fullAt, int fullPages) {
 		this.startedAt = Objects.requireNonNull(startedAt);
 		this.mode = Objects.requireNonNull(mode);
 		this.fullAt = fullAt;
+		this.fullPages = fullPages;
 	}
 	
 	private static OffsetDateTime parse(String value) {
@@ -67,11 +73,12 @@ public final class EpisodePass {
 	public static EpisodePass of(TrackedEntry entry, boolean newestFirst) {
 		JSONCollection state = entry.state();
 		OffsetDateTime fullAt = state != null ? parse(state.getString(FULL_AT)) : null;
+		int fullPages = state != null ? state.getInt(FULL_PAGES, 0) : 0;
 		JSONCollection saved = state != null ? state.getCollection(PASS) : null;
 		
 		if(saved != null && parse(saved.getString("id")) != null) {
 			Mode mode = "INCREMENTAL".equals(saved.getString("mode")) ? Mode.INCREMENTAL : Mode.FULL;
-			EpisodePass pass = new EpisodePass(parse(saved.getString("id")), mode, fullAt);
+			EpisodePass pass = new EpisodePass(parse(saved.getString("id")), mode, fullAt, fullPages);
 			pass.slice = saved.getInt("slice");
 			pass.pages = saved.getInt("pages");
 			pass.seen = saved.getInt("seen");
@@ -83,8 +90,9 @@ public final class EpisodePass {
 		}
 		
 		OffsetDateTime startedAt = claimedAt(entry);
-		boolean full = !newestFirst || fullAt == null || !fullAt.plus(FULL_EVERY).isAfter(startedAt);
-		return new EpisodePass(startedAt, full ? Mode.FULL : Mode.INCREMENTAL, fullAt);
+		Duration fullEvery = fullPages > LARGE_PAGES ? FULL_EVERY_LARGE : FULL_EVERY;
+		boolean full = !newestFirst || fullAt == null || !fullAt.plus(fullEvery).isAfter(startedAt);
+		return new EpisodePass(startedAt, full ? Mode.FULL : Mode.INCREMENTAL, fullAt, fullPages);
 	}
 	
 	/** @return where the snapshot of the entry continues */
@@ -166,16 +174,20 @@ public final class EpisodePass {
 			pass.set("position", position);
 		}
 		
-		JSONCollection state = base();
+		JSONCollection state = state(fullAt, fullPages);
 		state.set(PASS, pass);
 		return state;
 	}
 	
-	private JSONCollection base() {
+	private static JSONCollection state(OffsetDateTime fullAt, int fullPages) {
 		JSONCollection state = JSONCollection.empty();
 		
 		if(fullAt != null) {
 			state.set(FULL_AT, fullAt.toInstant().toString());
+		}
+		
+		if(fullPages > 0) {
+			state.set(FULL_PAGES, fullPages);
 		}
 		
 		return state;
@@ -187,13 +199,7 @@ public final class EpisodePass {
 	 *         episode is the last complete one
 	 */
 	public JSONCollection finished(boolean reached, OffsetDateTime now) {
-		JSONCollection state = JSONCollection.empty();
-		OffsetDateTime complete = reached && mode == Mode.FULL && seen > 0 ? now : fullAt;
-		
-		if(complete != null) {
-			state.set(FULL_AT, complete.toInstant().toString());
-		}
-		
-		return state;
+		boolean complete = reached && mode == Mode.FULL && seen > 0;
+		return state(complete ? now : fullAt, complete ? pages : fullPages);
 	}
 }

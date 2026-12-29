@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static sune.app.mediadown.index.db.Tables.EPISODE;
 
 import java.net.URI;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -427,6 +428,30 @@ class EpisodesEntryHandlerPostgresTest {
 		store("old");
 		state.set("fullAt", OffsetDateTime.now().minus(EpisodePass.FULL_EVERY).minusHours(1).toInstant().toString());
 
+		pass();
+
+		assertFalse(active("old"));
+	}
+
+	private void fullPassMade(Duration ago) {
+		state.set("fullAt", OffsetDateTime.now().minus(ago).toInstant().toString());
+	}
+
+	@Test
+	void aLargeListingIsListedInFullLessOften() throws Exception {
+		newestFirst = true;
+		pages = pagesOf(EpisodePass.LARGE_PAGES + 1);
+		pass();
+		assertEquals(EpisodePass.LARGE_PAGES + 1, state.getInt("fullPages"));
+		store("old");
+
+		fullPassMade(EpisodePass.FULL_EVERY.plusHours(1));
+		pass();
+
+		assertTrue(active("old"));
+		assertEquals(EpisodePass.LARGE_PAGES + 1, state.getInt("fullPages"));
+
+		fullPassMade(EpisodePass.FULL_EVERY_LARGE.plusHours(1));
 		pass();
 
 		assertFalse(active("old"));
