@@ -130,7 +130,7 @@ class OneplayEpisodeListerTest {
 
 	@Test
 	void aPageThatIsNotFullIsTheLastWithoutAnotherRequest() throws Exception {
-		OneplayEpisodeLister lister = OneplayEpisodeLister.of((path, payload) -> {
+		OneplayEpisodeLister lister = OneplayEpisodeLister.of((path, _) -> {
 			requests.add(path);
 			return JSON.read(resource("show.json")).getCollection("data");
 		});
