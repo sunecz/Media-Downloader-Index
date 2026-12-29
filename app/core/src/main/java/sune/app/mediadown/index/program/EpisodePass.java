@@ -23,7 +23,7 @@ public final class EpisodePass {
 	/** Pages one claim reads at most. */
 	public static final int PAGES_PER_CLAIM = 10;
 	/** Pages a pass reads at most, then it is abandoned. */
-	public static final int MAX_PAGES = 500;
+	public static final int MAX_PAGES = 2000;
 	/** The age of the last full pass, after which the next one is full again. */
 	public static final Duration FULL_EVERY = Duration.ofDays(7);
 	

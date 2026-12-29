@@ -27,26 +27,29 @@ import sune.app.mediadown.index.util.JSON.JSONObject;
 import sune.app.mediadown.index.util.JSON.JSONType;
 
 /**
- * Lists all the episodes of a series from the GraphQL API, page by page, oldest first, the unplayable
- * ones too. An episode names its season, e.g. "II. řada", and its number in it in the title, e.g. "3/26 Svatba".
+ * Lists all the episodes of a series from the GraphQL API, page by page, newest first, the unplayable
+ * ones too. The show's list is paged by a cursor, episodesPreviewFind ends at 10,000 episodes. An episode
+ * names its season, e.g. "II. řada", and its number in it in the title, e.g. "3/26 Svatba".
  */
 final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 
 	static final URI URI_API = Net.uri("https://api.ceskatelevize.cz/graphql/");
 	static final String REFERER = "https://www.ceskatelevize.cz/";
 
-	// Requests with a higher limit fail with "400 Bad request"
-	static final int PAGE_SIZE = 40;
+	// Requests with a much higher limit fail
+	static final int PAGE_SIZE = 100;
 
 	private static final String QUERY = """
-		query GetEpisodes($idec: String!, $limit: PaginationAmount!, $offset: Int!, $orderBy: EpisodeOrderByType!) {
-			episodesPreviewFind(idec: $idec, limit: $limit, offset: $offset, orderBy: $orderBy) {
-				totalCount
-				items {
-					id playable title description duration
-					season { title }
-					date { datetime }
-					images { card(width: 480, height: 270) }
+		query GetEpisodes($id: String!, $limit: PaginationAmount!, $after: String) {
+			show(id: $id) {
+				episodes(limit: $limit, orderBy: newest, after: $after) {
+					nextCursor
+					items {
+						id playable title description duration
+						season { title }
+						date { datetime }
+						images { card(width: 480, height: 270) }
+					}
 				}
 			}
 		}
@@ -96,28 +99,37 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 		};
 	}
 
-	static String body(String idec, int offset) {
-		JSONCollection variables = JSONCollection.ofObject(
-			"idec", idec, "limit", PAGE_SIZE, "offset", offset, "orderBy", "oldest"
-		);
+	/** @param after the cursor of the previous page, {@code null} for the first one */
+	static String body(String sidp, String after) {
+		JSONCollection variables = JSONCollection.ofObject("id", sidp, "limit", PAGE_SIZE);
+
+		if(after != null) {
+			variables.set("after", after);
+		}
+
 		return JSONCollection.ofObject(
 			"operationName", "GetEpisodes", "query", QUERY, "variables", variables
 		).toString(true);
 	}
 
 	@Override
+	public boolean newestFirst() {
+		return true;
+	}
+
+	@Override
 	public Page page(TVSeries program, JSONCollection position) throws Exception {
-		String idec = program.extra() != null ? program.extra().getString("ids.idec") : null;
+		String sidp = program.extra() != null ? program.extra().getString("ids.sidp") : null;
 		
-		if(idec == null) {
+		if(sidp == null) {
 			return new Page(List.of(), null, true);
 		}
 		
 		String base = program.uri().toString();
 		base = base.endsWith("/") ? base : base + "/";
-		int offset = position != null ? position.getInt("offset") : 0;
-		JSONCollection response = api.request(body(idec, offset));
-		JSONCollection result = response.getCollection("data.episodesPreviewFind");
+		String after = position != null ? position.getString("after") : null;
+		JSONCollection response = api.request(body(sidp, after));
+		JSONCollection result = response.getCollection("data.show.episodes");
 		
 		if(result == null) {
 			throw new IllegalStateException("Invalid response for " + program.uri() + ": " + response);
@@ -136,10 +148,11 @@ final class CeskaTelevizeEpisodeLister implements EpisodeLister {
 			}
 		}
 		
+		String cursor = result.getString("nextCursor");
 		JSONCollection next = null;
 		
-		if(items != null && items.length() > 0 && offset + PAGE_SIZE < result.getInt("totalCount", 0)) {
-			next = JSONCollection.ofObject("offset", offset + PAGE_SIZE);
+		if(cursor != null && items != null && items.length() > 0) {
+			next = JSONCollection.ofObject("after", cursor);
 		}
 		
 		return new Page(episodes, next);

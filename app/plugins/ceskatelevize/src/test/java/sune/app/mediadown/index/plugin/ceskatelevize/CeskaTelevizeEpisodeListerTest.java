@@ -1,6 +1,7 @@
 package sune.app.mediadown.index.plugin.ceskatelevize;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -37,35 +38,47 @@ class CeskaTelevizeEpisodeListerTest {
 		return CeskaTelevizeEpisodeLister.of((body) -> {
 			JSONCollection request = JSON.read(body);
 			requests.add(request);
-			assertEquals("213522161400022", request.getString("variables.idec"));
-			return JSON.read(resource(request.getInt("variables.offset") == 0 ? "page1.json" : "page2.json"));
+			assertEquals("10195164142", request.getString("variables.id"));
+			return JSON.read(resource(request.getString("variables.after") == null ? "page1.json" : "page2.json"));
 		});
 	}
 
-	private static TVSeries series(String idec) {
+	private static TVSeries series(String sidp) {
 		TVSeries series = new TVSeries();
 		series.uri(PROGRAM);
 
-		if(idec != null) {
-			series.extra().set("ids", JSONCollection.ofObject("idec", idec));
+		if(sidp != null) {
+			series.extra().set("ids", JSONCollection.ofObject("sidp", sidp));
 		}
 
 		return series;
 	}
 
 	private List<Episode> episodes() throws Exception {
-		return lister().list(series("213522161400022"), null, EpisodeLister.Mode.INCREMENTAL, Set.of()).episodes();
+		return lister().list(series("10195164142"), null, EpisodeLister.Mode.INCREMENTAL, Set.of()).episodes();
 	}
 
 	@Test
 	void pagesUntilAllTheEpisodesAreListed() throws Exception {
-		EpisodeLister.Listing listing = lister().list(series("213522161400022"), null, EpisodeLister.Mode.FULL, Set.of());
+		EpisodeLister.Listing listing = lister().list(series("10195164142"), null, EpisodeLister.Mode.FULL, Set.of());
 
 		assertTrue(listing.full());
 		assertEquals(3 + 3, listing.episodes().size());
 		assertEquals(2, requests.size());
-		assertEquals(40, requests.get(1).getInt("variables.offset"));
-		assertEquals(40, requests.get(1).getInt("variables.limit"));
+		assertNull(requests.get(0).getString("variables.after"));
+		assertEquals("c1", requests.get(1).getString("variables.after"));
+		assertEquals(100, requests.get(1).getInt("variables.limit"));
+	}
+
+	@Test
+	void anIncrementalPassStopsAtAPageOfKnownEpisodes() throws Exception {
+		Set<URI> known = Set.copyOf(episodes().stream().map(Episode::uri).toList());
+		requests.clear();
+
+		EpisodeLister.Listing listing = lister().list(series("10195164142"), null, EpisodeLister.Mode.INCREMENTAL, known);
+
+		assertFalse(listing.full());
+		assertEquals(1, requests.size());
 	}
 
 	@Test
@@ -131,7 +144,7 @@ class CeskaTelevizeEpisodeListerTest {
 	}
 
 	@Test
-	void programsWithoutAnIdecHaveNoEpisodes() throws Exception {
+	void programsWithoutASidpHaveNoEpisodes() throws Exception {
 		assertTrue(lister().list(series(null), null, EpisodeLister.Mode.FULL, Set.of()).episodes().isEmpty());
 		assertTrue(requests.isEmpty());
 	}
