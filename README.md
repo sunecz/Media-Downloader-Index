@@ -170,6 +170,8 @@ TV Barrandov has no episodes on its website, they are the videos of its YouTube 
 
 JOJ Play tags a video with each series page it belongs to, e.g. a show and the page of one of its seasons, while an episode is stored once. It belongs to the active series with the most seasons, then the oldest (`extra.created`), then the one of the lowest ID, so the order of the passes does not matter. The tags are kept in the episode's `extra.seriesTags`, and when a series is deactivated, the others of its tags are listed at once to take its episodes over.
 
+iPrima's subdomain programs are not in the API of the main site, their episodes are read from the list on their page, unless a series of `www.iprima.cz` with the same name has episodes. Bonuses are not listed.
+
 The source's own signals are in `episode.extra`, the same way as for programs: `ids` for identifiers, `group` for the source's name of the season or section (e.g. `Epizody`, `3. série`), `ageRating` and other source-specific ones. Stream.cz lists a show's `Epizody` tag, or else its season tags, so bonuses and the like are left out, and a show without them is listed whole.
 
 The archive keeps the pages of a pass in one snapshot of the episodes entry, appended by each claim. A reindex replays the whole pass in one go from a complete snapshot, and only adds or updates the episodes.

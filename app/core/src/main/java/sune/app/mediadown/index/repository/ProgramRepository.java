@@ -408,6 +408,24 @@ public class ProgramRepository {
 			));
 	}
 
+	/** Looks for an active series under the URI prefix, matched by the URI or the title. */
+	public boolean hasSeriesWithEpisodes(String source, String uriPrefix, URI uri, String title) {
+		Condition same = PROGRAM.URI.eq(uri);
+
+		if(title != null) {
+			same = same.or(DSL.lower(PROGRAM.TITLE).eq(DSL.lower(DSL.val(title))));
+		}
+
+		return ctx.fetchExists(ctx.selectOne()
+			.from(PROGRAM)
+			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
+			.where(
+				SOURCE.NAME.eq(source), PROGRAM.TYPE.eq(dbType(ProgramType.TV_SERIES)), PROGRAM.ACTIVE.isTrue(),
+				PROGRAM.URI.cast(String.class).startsWith(uriPrefix), same,
+				DSL.exists(DSL.selectOne().from(EPISODE).where(EPISODE.PROGRAM_ID.eq(PROGRAM.ID), EPISODE.ACTIVE.isTrue()))
+			));
+	}
+
 	/** @return the program's stored type, {@code null} if it does not exist */
 	public ProgramType typeOf(URI uri) {
 		var type = ctx.select(PROGRAM.TYPE).from(PROGRAM).where(PROGRAM.URI.eq(uri)).fetchOne(PROGRAM.TYPE);

@@ -26,7 +26,7 @@ import sune.app.mediadown.index.util.JSON.JSONType;
 
 /**
  * Lists the episodes of a series from the website's JSON-RPC gateway, season by season, anonymously (only
- * the website's origin is required). The programs of the subdomains have no listing.
+ * the website's origin is required).
  */
 final class PrimaPlusEpisodeLister implements EpisodeLister {
 
@@ -131,7 +131,6 @@ final class PrimaPlusEpisodeLister implements EpisodeLister {
 		if(position == null) {
 			String programId = program.extra() != null ? program.extra().getString("ids.id") : null;
 			
-			// Subdomain programs have no such identifier
 			if(programId == null) {
 				return new Page(List.of(), null, true);
 			}

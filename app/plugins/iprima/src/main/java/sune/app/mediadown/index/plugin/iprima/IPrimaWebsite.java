@@ -43,13 +43,24 @@ public final class IPrimaWebsite implements Website {
 		registrar.handler(
 			ProgramEntryHandler.KIND_EPISODES,
 			new EpisodesEntryHandler(
-				new PrimaPlusEpisodeLister(Requests::of), programs, episodes
+				new PrimaPlusEpisodes(
+					new PrimaPlusEpisodeLister(Requests::of),
+					new PrimaSubdomainEpisodeLister(Requests::of, this::covered)
+				),
+				programs, episodes
 			)
 		);
 
 		for(IPrima web : webs) {
 			web.register(registrar);
 		}
+	}
+
+	/** Whether the main site lists the series' episodes. */
+	private boolean covered(TVSeries series) {
+		return programs.hasSeriesWithEpisodes(
+			name(), "https://" + PrimaPlusEpisodes.HOST + "/", PrimaPlusEpisodes.mainUri(series.uri()), series.title()
+		);
 	}
 
 	@Override

@@ -121,6 +121,21 @@ class SeriesQueriesPostgresTest {
 	}
 
 	@Test
+	void aSeriesWithEpisodesUnderThePrefixIsFoundByItsUriOrTitle() throws Exception {
+		long listed = series("https://www.test/serialy/listed", "Listed Show", "x", true);
+		series("https://www.test/serialy/empty", "Empty Show", "x", true);
+		episode(listed, "https://www.test/serialy/listed/1");
+		URI other = URI.create("https://www.test/serialy/other");
+
+		assertTrue(programs.hasSeriesWithEpisodes(
+			SOURCE, "https://www.test/", URI.create("https://www.test/serialy/listed"), null
+		));
+		assertTrue(programs.hasSeriesWithEpisodes(SOURCE, "https://www.test/", other, "listed show"));
+		assertFalse(programs.hasSeriesWithEpisodes(SOURCE, "https://sub.test/", other, "Listed Show"));
+		assertFalse(programs.hasSeriesWithEpisodes(SOURCE, "https://www.test/", other, "Empty Show"));
+	}
+
+	@Test
 	void readsTheExtraOfTheEpisodes() throws Exception {
 		long id = series("https://e.test/extras", "Extras", "e", true);
 		episode(id, "https://e.test/extras/1");
