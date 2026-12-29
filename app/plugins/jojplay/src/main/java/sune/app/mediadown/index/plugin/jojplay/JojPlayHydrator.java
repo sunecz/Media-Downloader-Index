@@ -50,7 +50,8 @@ final class JojPlayHydrator implements LinkedDataHydrator {
 
 	// Fields of the document that are mapped, the rest (markers, sources, ...) is volatile or unused
 	private static final List<String> FIELDS = List.of(
-		"name", "description", "actors", "availableSeasons", "assets", "created", "originalTagId", "duration",
+		"name", "description", "actors", "availableSeasons", "assets", "created", "originalTagId",
+		"originalSeriesTagRef", "duration",
 		"year", "pgRating", "rating", "contentType", "cover", "tags", "externals"
 	);
 
@@ -59,7 +60,7 @@ final class JojPlayHydrator implements LinkedDataHydrator {
 
 	private static final Pattern REGEX_AGE = Pattern.compile("^(\\d+)\\s*\\+?$");
 
-	private static final List<String> EXTRA_KEYS = List.of("ids", "contentType", "pgRating", "rating", "images");
+	private static final List<String> EXTRA_KEYS = List.of("ids", "created", "contentType", "pgRating", "rating", "images");
 
 	// The images: extra key, then the name of the series' asset and of the movie's asset. A series
 	// without the tag images has only a small cover.
@@ -268,8 +269,11 @@ final class JojPlayHydrator implements LinkedDataHydrator {
 
 		JSONCollection ids = JSONCollection.empty();
 		put(ids, "id", Firestore.id(program.uri().getPath()));
-		put(ids, "tagId", firestore.getString("originalTagId"));
+		// Older series have a slug as the original tag ID
+		String tagRef = firestore.getString("originalSeriesTagRef");
+		put(ids, "tagId", tagRef != null ? Firestore.id(tagRef) : firestore.getString("originalTagId"));
 		program.extra().set("ids", ids);
+		put(program.extra(), "created", firestore.getString("created"));
 		put(program.extra(), "contentType", firestore.getString("contentType"));
 		put(program.extra(), "pgRating", firestore.getString("pgRating"));
 		Integer rating = integer(firestore.get("rating"));

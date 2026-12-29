@@ -23,6 +23,8 @@ import sune.app.mediadown.index.db.support.Uid;
 import sune.app.mediadown.index.db.support.Upserts;
 import sune.app.mediadown.index.entity.Episode;
 import sune.app.mediadown.index.entity.EpisodeAvailability;
+import sune.app.mediadown.index.util.JSON;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 
 @Repository
 public class EpisodeRepository {
@@ -91,6 +93,13 @@ public class EpisodeRepository {
 			.from(EPISODE)
 			.where(EPISODE.PROGRAM_ID.in(programIds), EPISODE.ACTIVE.isTrue())
 			.fetchSet(EPISODE.URI);
+	}
+
+	public List<JSONCollection> extras(long programId) {
+		return ctx.select(EPISODE.EXTRA)
+			.from(EPISODE)
+			.where(EPISODE.PROGRAM_ID.eq(programId), EPISODE.EXTRA.isNotNull())
+			.fetch((r) -> JSON.read(r.get(EPISODE.EXTRA).data()));
 	}
 
 	/**

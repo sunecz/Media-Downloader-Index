@@ -10,6 +10,7 @@ import static sune.app.mediadown.index.db.Tables.SOURCE;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,7 @@ import sune.app.mediadown.index.entity.ProgramType;
 import sune.app.mediadown.index.entity.SourceData;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.util.JSON;
+import sune.app.mediadown.index.util.JSON.JSONCollection;
 import sune.app.mediadown.index.util.JSON.JSONNode;
 
 @Repository
@@ -382,6 +384,28 @@ public class ProgramRepository {
 			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
 			.where(SOURCE.NAME.eq(source), PROGRAM.TYPE.eq(dbType(ProgramType.TV_SERIES)), PROGRAM.TITLE.isNotNull())
 			.fetch((r) -> new SeriesTitle(r.get(PROGRAM.ID), r.get(PROGRAM.TITLE)));
+	}
+
+	public record SeriesExtra(URI uri, Integer numberOfSeasons, JSONCollection extra) {
+	}
+
+	/** @param path dotted path in the extra, e.g. {@code ids.id} */
+	public List<SeriesExtra> activeSeriesByExtra(String source, String path, Collection<String> values) {
+		if(values.isEmpty()) {
+			return List.of();
+		}
+
+		Field<String> value = DSL.field("{0} #>> string_to_array({1}, '.')", String.class, PROGRAM.EXTRA, DSL.val(path));
+		return ctx.select(PROGRAM.URI, PROGRAM.NUMBER_OF_SEASONS, PROGRAM.EXTRA)
+			.from(PROGRAM)
+			.join(SOURCE).on(SOURCE.ID.eq(PROGRAM.SOURCE_ID))
+			.where(
+				SOURCE.NAME.eq(source), PROGRAM.TYPE.eq(dbType(ProgramType.TV_SERIES)), PROGRAM.ACTIVE.isTrue(),
+				value.in(values)
+			)
+			.fetch((r) -> new SeriesExtra(
+				r.get(PROGRAM.URI), r.get(PROGRAM.NUMBER_OF_SEASONS), JSON.read(r.get(PROGRAM.EXTRA).data())
+			));
 	}
 
 	/** @return the program's stored type, {@code null} if it does not exist */

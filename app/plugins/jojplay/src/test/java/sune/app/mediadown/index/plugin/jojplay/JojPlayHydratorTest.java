@@ -139,6 +139,7 @@ class JojPlayHydratorTest {
 		);
 		assertEquals(SERIES, tvSeries.extra().getString("ids.id"));
 		assertEquals("BSGdOiaEZULjbev6t61r", tvSeries.extra().getString("ids.tagId"));
+		assertEquals("2026-09-18T09:21:19.766Z", tvSeries.extra().getString("created"));
 	}
 
 	@Test
@@ -201,6 +202,16 @@ class JojPlayHydratorTest {
 		assertNull(tvSeries.availability());
 		assertNull(tvSeries.numberOfSeasons());
 		assertNull(tvSeries.image());
+	}
+
+	@Test
+	void theTagIsTheOriginalOfTheReferenceNotTheSlug() throws Exception {
+		TVSeries series = program(new TVSeries(), "series/y");
+		hydrator().map(series, JSON.read("""
+			{"firestore": {"originalTagId": "slug", "originalSeriesTagRef": "organizations/o/tags/abc"}}
+			"""));
+
+		assertEquals("abc", series.extra().getString("ids.tagId"));
 	}
 
 	@Test

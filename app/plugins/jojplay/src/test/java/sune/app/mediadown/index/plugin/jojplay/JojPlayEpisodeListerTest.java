@@ -9,6 +9,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -18,6 +19,7 @@ import sune.app.mediadown.index.entity.Episode;
 import sune.app.mediadown.index.entity.EpisodeAvailability;
 import sune.app.mediadown.index.entity.TVSeries;
 import sune.app.mediadown.index.program.EpisodeLister;
+import sune.app.mediadown.index.repository.ProgramRepository.SeriesExtra;
 import sune.app.mediadown.index.util.JSON;
 import sune.app.mediadown.index.util.JSON.JSONCollection;
 
@@ -33,12 +35,98 @@ class JojPlayEpisodeListerTest {
 		}
 	}
 
+	private static SeriesExtra other(String id, String tagId, int seasons, String created) {
+		JSONCollection extra = JSONCollection.empty();
+		extra.set("ids", JSONCollection.ofObject("tagId", tagId));
+		extra.set("created", created);
+		return new SeriesExtra(URI.create("https://play.joj.sk/series/" + id), seasons, extra);
+	}
+
+	private static List<SeriesExtra> alone(Collection<String> tags) {
+		return tags.stream()
+			.map((tag) -> other("00Bvoh8Mku9QzSrKwbKb", tag, 1, "2026-01-01T00:00:00Z"))
+			.toList();
+	}
+
+	private static String tagged(String... tags) throws IOException {
+		StringBuilder values = new StringBuilder();
+
+		for(String tag : tags) {
+			values.append(values.isEmpty() ? "" : ",")
+				.append("{\"referenceValue\":\"").append(Firestore.ORGANIZATION).append("/tags/").append(tag).append("\"}");
+		}
+
+		JSONCollection documents = JSON.read(resource());
+
+		for(JSONCollection result : documents.collectionsIterable()) {
+			JSONCollection fields = result.getCollection("document.fields");
+
+			if(fields != null) {
+				fields.set("tags", JSON.read("{\"arrayValue\":{\"values\":[" + values + "]}}"));
+			}
+		}
+
+		return documents.toString(true);
+	}
+
+	private static List<Episode> list(String documents, String tagId, List<SeriesExtra> series) throws Exception {
+		JojPlayEpisodeLister lister = new JojPlayEpisodeLister(
+			(_, _) -> JSON.read(documents),
+			(tags) -> series.stream().filter((s) -> tags.contains(s.extra().getString("ids.tagId"))).toList()
+		);
+		return lister.list(series(tagId), null, EpisodeLister.Mode.FULL, Set.of()).episodes();
+	}
+
 	private JojPlayEpisodeLister lister() {
 		return new JojPlayEpisodeLister((parent, query) -> {
 			assertEquals(Firestore.DOCUMENTS, parent);
 			queries.add(query);
-			return JSON.read(resource());
-		});
+			return JSON.read(tagged("BSGdOiaEZULjbev6t61r"));
+		}, JojPlayEpisodeListerTest::alone);
+	}
+
+	@Test
+	void theSeriesWithTheMostSeasonsOwnsASharedVideo() throws Exception {
+		SeriesExtra own = other("00Bvoh8Mku9QzSrKwbKb", "a", 3, "2026-05-01T00:00:00Z");
+		SeriesExtra older = other("zzz", "b", 1, "2020-01-01T00:00:00Z");
+
+		List<Episode> episodes = list(tagged("b", "a", "genre"), "a", List.of(own, older));
+
+		assertEquals(2, episodes.size());
+		// Only the tags of series, in a stable order
+		assertEquals("[\"a\",\"b\"]", episodes.get(0).extra().getCollection("seriesTags").toString(true));
+		// Now the tested series is older, with fewer seasons
+		SeriesExtra more = other("zzz", "a", 3, "2026-05-01T00:00:00Z");
+		SeriesExtra fewer = other("00Bvoh8Mku9QzSrKwbKb", "b", 1, "2020-01-01T00:00:00Z");
+		assertTrue(list(tagged("a", "b"), "b", List.of(more, fewer)).isEmpty());
+	}
+
+	@Test
+	void withEqualSeasonsTheOldestOwnsIt() throws Exception {
+		SeriesExtra own = other("00Bvoh8Mku9QzSrKwbKb", "a", 1, "2026-05-01T00:00:00.500Z");
+		SeriesExtra older = other("zzz", "a", 1, "2026-05-01T00:00:00Z");
+		SeriesExtra newer = other("aaa", "a", 1, "2026-06-01T00:00:00Z");
+
+		assertTrue(list(tagged("a"), "a", List.of(own, older)).isEmpty());
+		assertEquals(2, list(tagged("a"), "a", List.of(own, newer)).size());
+	}
+
+	@Test
+	void withEqualAgeTheLowestIdOwnsIt() throws Exception {
+		SeriesExtra own = other("00Bvoh8Mku9QzSrKwbKb", "a", 1, "2026-05-01T00:00:00Z");
+
+		assertEquals(2, list(tagged("a"), "a", List.of(other("zzz", "a", 1, "2026-05-01T00:00:00Z"), own)).size());
+		assertTrue(list(tagged("a"), "a", List.of(own, other("000", "a", 1, "2026-05-01T00:00:00Z"))).isEmpty());
+	}
+
+	@Test
+	void anEmptyNameIsKept() throws Exception {
+		String documents = tagged("a").replace("2. Studen\u00e1 vojna", "").replace("2. Studená vojna", "");
+
+		List<Episode> episodes = list(documents, "a", List.of(other("00Bvoh8Mku9QzSrKwbKb", "a", 1, null)));
+
+		assertEquals(2, episodes.size());
+		assertEquals("", episodes.get(0).title());
 	}
 
 	private static TVSeries series(String tagId) {
@@ -81,9 +169,9 @@ class JojPlayEpisodeListerTest {
 
 	@Test
 	void anEpisodeWithoutNumbersIsKeptAndReadFromItsName() throws Exception {
-		String documents = resource().replace("\"seasonNumber\"", "\"x1\"").replace("\"episodeNumber\"", "\"x2\"")
+		String documents = tagged("BSGdOiaEZULjbev6t61r").replace("\"seasonNumber\"", "\"x1\"").replace("\"episodeNumber\"", "\"x2\"")
 			.replace("2. Studená vojna", "2. Epizóda");
-		JojPlayEpisodeLister lister = new JojPlayEpisodeLister((_, _) -> JSON.read(documents));
+		JojPlayEpisodeLister lister = new JojPlayEpisodeLister((_, _) -> JSON.read(documents), JojPlayEpisodeListerTest::alone);
 
 		Episode first = lister.list(series("BSGdOiaEZULjbev6t61r"), null, EpisodeLister.Mode.FULL, Set.of())
 			.episodes().get(0);
@@ -109,7 +197,7 @@ class JojPlayEpisodeListerTest {
 
 	@Test
 	void pagesFollowTheLastDocumentName() throws Exception {
-		JSONCollection page = JSON.read(resource());
+		JSONCollection page = JSON.read(tagged("t"));
 		StringBuilder full = new StringBuilder("[");
 
 		for(int i = 0; i < JojPlayEpisodeLister.PAGE_SIZE; ++i) {
@@ -125,7 +213,7 @@ class JojPlayEpisodeListerTest {
 			JSONCollection start = query.getCollection("startAt.values.0");
 			after.add(start != null ? start.getString("referenceValue") : null);
 			return after.size() == 1 ? JSON.read(first) : JSON.read("[{\"readTime\":\"x\"}]");
-		}).list(series("t"), null, EpisodeLister.Mode.FULL, Set.of());
+		}, JojPlayEpisodeListerTest::alone).list(series("t"), null, EpisodeLister.Mode.FULL, Set.of());
 
 		assertEquals(JojPlayEpisodeLister.PAGE_SIZE, listing.episodes().size());
 		assertEquals(2, after.size());

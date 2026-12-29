@@ -556,6 +556,16 @@ public class TrackedEntryRepository {
 		) > 0;
 	}
 
+	/** Resets the state too. A leased or soon due entry is left as it is. */
+	public boolean makeDueIfActive(String source, String kind, URI uri) {
+		return ctx.execute("""
+			UPDATE tracked_entry t SET scheduled_at = now(), state = NULL
+			WHERE t.source_id = (SELECT id FROM source WHERE name = ?) AND t.kind = ? AND t.uri = ?
+				AND t.status = 'active' AND %s
+			""".formatted(idle("t.scheduled_at")), source, kind, uri.toString()
+		) > 0;
+	}
+
 	// ----- Run modes
 
 	/** Makes all idle active entries of the sources due now, except maintenance. */
