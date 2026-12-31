@@ -15,7 +15,6 @@ import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.Identity;
-import org.jooq.Index;
 import org.jooq.InverseForeignKey;
 import org.jooq.JSONB;
 import org.jooq.Name;
@@ -37,7 +36,6 @@ import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 
 import sune.app.mediadown.index.db.DefaultSchema;
-import sune.app.mediadown.index.db.Indexes;
 import sune.app.mediadown.index.db.Keys;
 import sune.app.mediadown.index.db.enums.EpisodeAvailability;
 import sune.app.mediadown.index.db.enums.ProgramType;
@@ -218,11 +216,6 @@ public class Episode extends TableImpl<EpisodeRecord> {
     @Override
     public Schema getSchema() {
         return aliased() ? null : DefaultSchema.DEFAULT_SCHEMA;
-    }
-
-    @Override
-    public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.EPISODE_PROGRAM_ORDER);
     }
 
     @Override
