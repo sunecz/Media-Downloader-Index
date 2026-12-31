@@ -82,6 +82,18 @@ public final class SourceSettings {
 		return 1.0;
 	}
 
+	/** @return the hand-set hint delay limit of the class or its kind, {@code null} if none */
+	public Duration hintMaxDelay(String entryClass, String kind) {
+		ClassStatsRecord exact = classes.get(entryClass);
+
+		if(exact != null && exact.getHintMaxDelay() != null) {
+			return exact.getHintMaxDelay();
+		}
+
+		ClassStatsRecord ofKind = classes.get(kind);
+		return ofKind != null ? ofKind.getHintMaxDelay() : null;
+	}
+
 	/** @return the entry's hint trust */
 	public double hintTrust(String entryClass, String kind, RevisitPolicy.Stats stats) {
 		return RevisitPolicy.trust(stats, priors(entryClass, kind), hintMissWeight(entryClass, kind));

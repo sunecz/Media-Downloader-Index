@@ -391,6 +391,7 @@ public class TrackedEntryRepository {
 		Boolean[] hinted = new Boolean[size];
 		Boolean[] atChange = new Boolean[size];
 		Double[] delays = new Double[size];
+		Double[] maxDelays = new Double[size];
 		int count = 0;
 
 		for(int i = 0; i < size; ++i) {
@@ -407,6 +408,7 @@ public class TrackedEntryRepository {
 				RevisitPolicy.HintDue due = hints.due(entry(r, parent.source()));
 				atChange[i] = due.atChange();
 				delays[i] = due.atChange() ? null : seconds(due.afterLastFetch());
+				maxDelays[i] = due.maxDelay() == null ? null : seconds(due.maxDelay());
 				++count;
 			}
 		}
@@ -418,16 +420,22 @@ public class TrackedEntryRepository {
 				scheduled_at = CASE
 					WHEN u.hinted AND %s THEN LEAST(t.scheduled_at, CASE
 						WHEN u.at_change THEN COALESCE(u.changed_at, now())
-						ELSE t.last_observed_at + make_interval(secs => u.delay)
+						-- LEAST ignores the NULL of no limit
+						ELSE LEAST(
+							t.last_observed_at + make_interval(secs => u.delay),
+							COALESCE(u.changed_at, now()) + make_interval(secs => u.max_delay)
+						)
 					END)
 					ELSE t.scheduled_at
 				END
-			FROM unnest(?::bigint[], ?::text[], ?::timestamptz[], ?::boolean[], ?::boolean[], ?::double precision[])
-				AS u(id, version, changed_at, hinted, at_change, delay)
+			FROM unnest(
+				?::bigint[], ?::text[], ?::timestamptz[], ?::boolean[], ?::boolean[], ?::double precision[],
+				?::double precision[]
+			) AS u(id, version, changed_at, hinted, at_change, delay, max_delay)
 			WHERE t.id = u.id
 			""".formatted(idle("t.scheduled_at")),
 			ids, newVersions, DSL.val(newChangedAts, SQLDataType.TIMESTAMPWITHTIMEZONE.array()),
-			hinted, atChange, delays
+			hinted, atChange, delays, maxDelays
 		);
 
 		return count;

@@ -305,7 +305,8 @@ public class EntryProcessor {
 				Priors priors = settings.priors(child.entryClass(), child.kind());
 				double trust = settings.hintTrust(child.entryClass(), child.kind(), child.stats());
 				double lambda = RevisitPolicy.lambda(child.stats(), priors);
-				return RevisitPolicy.hintDue(trust, lambda, settings.n());
+				return RevisitPolicy.hintDue(trust, lambda, settings.n())
+					.within(settings.hintMaxDelay(child.entryClass(), child.kind()));
 			};
 
 			return new Discovery() {

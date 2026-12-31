@@ -189,6 +189,7 @@ Set by hand, everything else is learned. Defaults are created on start.
 `class_stats`, per class (rows created by the maintenance). Set on a class (e.g. `movie:old`) or on its kind (e.g. `movie`, inherited by its classes):
 - `i_max`: maximum interval (default 30 days for programs, 60 days for the `epg` and `unavailable` classes, 1 day for sitemaps).
 - `hint_miss_weight`: how much a fruitless hint counts against the hints, 0 to 1 (default 1), see [Hints](#hints).
+- `hint_max_delay`: the most a hinted entry waits after the change (default no limit), see [Hints](#hints).
 
 For example:
 
@@ -219,6 +220,10 @@ The trust is learned per entry from how often its hints were right. Changes not 
 	UPDATE class_stats SET hint_miss_weight = 0.1 WHERE source_id = <source> AND class = '<kind>';
 
 The weight applies at once, past hints included.
+
+`hint_max_delay` limits the wait whatever the trust, and changes neither the learning nor the unhinted schedule. It applies to hints arriving after it is set. The listing must be fetched often enough to see them (its `i_max`):
+
+	UPDATE class_stats SET hint_max_delay = '2 hours' WHERE source_id = <source> AND class LIKE '%:unavailable:%';
 
 Hints and the change rate count from `last_observed_at`, the last fetch the learning counted, while `last_fetched_at` is the last fetch of any kind.
 

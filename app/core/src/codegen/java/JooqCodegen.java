@@ -54,7 +54,7 @@ public final class JooqCodegen {
 							new ForcedType()
 								.withUserType("java.time.Duration")
 								.withConverter(SUPPORT + ".DurationConverter")
-								.withIncludeExpression("(program|episode)\\.duration|source_stats\\.(i_min|lag)|class_stats\\.i_max")))
+								.withIncludeExpression("(program|episode)\\.duration|source_stats\\.(i_min|lag)|class_stats\\.(i_max|hint_max_delay)")))
 					.withGenerate(new Generate()
 						.withJavaTimeTypes(true)
 						.withRecords(true)

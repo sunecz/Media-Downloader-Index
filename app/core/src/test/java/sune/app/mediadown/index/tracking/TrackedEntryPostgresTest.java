@@ -718,6 +718,13 @@ class TrackedEntryPostgresTest {
 			""", sourceId, entryClass, trustPrior, DSL.val(missWeight, SQLDataType.DOUBLE));
 	}
 	
+	private static void maxDelay(String entryClass, String delay) {
+		ctx.execute("""
+			INSERT INTO class_stats (source_id, class, hint_max_delay) VALUES (?, ?, ?::interval)
+			ON CONFLICT (source_id, class) DO UPDATE SET hint_max_delay = EXCLUDED.hint_max_delay
+			""", sourceId, entryClass, delay);
+	}
+	
 	private static OffsetDateTime dbNow() {
 		return ctx.fetchOne("SELECT now()").get(0, OffsetDateTime.class);
 	}
@@ -760,6 +767,34 @@ class TrackedEntryPostgresTest {
 		// Before the regular schedule N / lambda (3.5 days after the last observation)
 		assertTrue(r.getScheduledAt().isBefore(r.getLastObservedAt().plusHours(84)));
 		assertTrue(r.getHintPending());
+	}
+	
+	@Test
+	void hintMaxDelayOfTheKindLimitsTheWaitAfterTheChange() {
+		classStats(KIND_MOVIE, 0.05, null);
+		maxDelay(KIND_MOVIE, "2 hours");
+		long id = fetchedChild("a", "100 days");
+		OffsetDateTime lastmod = dbNow().minusHours(1);
+		
+		hint("a", lastmod);
+		
+		assertEquals(lastmod.plusHours(2).toInstant(), row(id).getScheduledAt().toInstant());
+	}
+	
+	@Test
+	void hintMaxDelayOfTheClassOverridesTheKindAndNeverDelays() {
+		classStats(KIND_MOVIE, 0.05, null);
+		maxDelay(KIND_MOVIE, "2 hours");
+		maxDelay("movie:old", "1000 days");
+		long id = fetchedChild("a", "100 days");
+		ctx.execute("UPDATE tracked_entry SET class = 'movie:old' WHERE id = ?", id);
+		
+		hint("a", dbNow().minusHours(1));
+		
+		// The delay by trust, as without a limit
+		TrackedEntryRecord r = row(id);
+		Duration delay = RevisitPolicy.hintDue(0.05, RevisitPolicy.DEFAULT_LAMBDA, 0.5).afterLastFetch();
+		assertEquals(r.getLastObservedAt().plus(delay).toInstant().toEpochMilli(), r.getScheduledAt().toInstant().toEpochMilli(), 1.0);
 	}
 	
 	@Test

@@ -257,10 +257,11 @@ public final class RevisitPolicy {
 	 *
 	 * @param atChange       due at the change (now if its time is unknown)
 	 * @param afterLastFetch otherwise, the delay after the last fetch
+	 * @param maxDelay       the most to wait after the change, {@code null} if unlimited
 	 */
-	public static final record HintDue(boolean atChange, Duration afterLastFetch) {
+	public static final record HintDue(boolean atChange, Duration afterLastFetch, Duration maxDelay) {
 
-		public static final HintDue AT_CHANGE = new HintDue(true, null);
+		public static final HintDue AT_CHANGE = new HintDue(true, null, null);
 
 		public HintDue {
 			if(atChange != (afterLastFetch == null)) {
@@ -269,7 +270,11 @@ public final class RevisitPolicy {
 		}
 
 		public static HintDue afterLastFetch(Duration delay) {
-			return new HintDue(false, Objects.requireNonNull(delay));
+			return new HintDue(false, Objects.requireNonNull(delay), null);
+		}
+
+		public HintDue within(Duration maxDelay) {
+			return new HintDue(atChange, afterLastFetch, maxDelay);
 		}
 	}
 }

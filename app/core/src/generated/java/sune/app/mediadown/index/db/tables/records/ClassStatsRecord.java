@@ -133,6 +133,20 @@ public class ClassStatsRecord extends UpdatableRecordImpl<ClassStatsRecord> {
         return (Double) get(7);
     }
 
+    /**
+     * Setter for <code>class_stats.hint_max_delay</code>.
+     */
+    public void setHintMaxDelay(Duration value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>class_stats.hint_max_delay</code>.
+     */
+    public Duration getHintMaxDelay() {
+        return (Duration) get(8);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -156,7 +170,7 @@ public class ClassStatsRecord extends UpdatableRecordImpl<ClassStatsRecord> {
     /**
      * Create a detached, initialised ClassStatsRecord
      */
-    public ClassStatsRecord(Short sourceId, String class_, Duration iMax, Double lambdaPrior, Double trustPrior, Integer sampleCount, OffsetDateTime updatedAt, Double hintMissWeight) {
+    public ClassStatsRecord(Short sourceId, String class_, Duration iMax, Double lambdaPrior, Double trustPrior, Integer sampleCount, OffsetDateTime updatedAt, Double hintMissWeight, Duration hintMaxDelay) {
         super(ClassStats.CLASS_STATS);
 
         setSourceId(sourceId);
@@ -167,6 +181,7 @@ public class ClassStatsRecord extends UpdatableRecordImpl<ClassStatsRecord> {
         setSampleCount(sampleCount);
         setUpdatedAt(updatedAt);
         setHintMissWeight(hintMissWeight);
+        setHintMaxDelay(hintMaxDelay);
         resetTouchedOnNotNull();
     }
 }

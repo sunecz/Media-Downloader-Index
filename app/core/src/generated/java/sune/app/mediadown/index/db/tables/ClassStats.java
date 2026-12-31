@@ -101,6 +101,11 @@ public class ClassStats extends TableImpl<ClassStatsRecord> {
      */
     public final TableField<ClassStatsRecord, Double> HINT_MISS_WEIGHT = createField(DSL.name("hint_miss_weight"), SQLDataType.DOUBLE, this, "");
 
+    /**
+     * The column <code>class_stats.hint_max_delay</code>.
+     */
+    public final TableField<ClassStatsRecord, Duration> HINT_MAX_DELAY = createField(DSL.name("hint_max_delay"), SQLDataType.INTERVAL, this, "", new DurationConverter());
+
     private ClassStats(Name alias, Table<ClassStatsRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -193,6 +198,7 @@ public class ClassStats extends TableImpl<ClassStatsRecord> {
     @Override
     public List<Check<ClassStatsRecord>> getChecks() {
         return Arrays.asList(
+            Internal.createCheck(this, DSL.name("class_stats_hint_max_delay"), "((hint_max_delay >= '00:00:00'::interval))", true),
             Internal.createCheck(this, DSL.name("class_stats_hint_miss_weight"), "(((hint_miss_weight >= (0)::double precision) AND (hint_miss_weight <= (1)::double precision)))", true),
             Internal.createCheck(this, DSL.name("class_stats_values"), "((((i_max IS NULL) OR (i_max > '00:00:00'::interval)) AND ((lambda_prior IS NULL) OR (lambda_prior > (0)::double precision)) AND ((trust_prior IS NULL) OR ((trust_prior >= (0)::double precision) AND (trust_prior <= (1)::double precision)))))", true)
         );
