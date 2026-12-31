@@ -68,6 +68,22 @@ class PlayabilityMessageTest {
 	}
 
 	@Test
+	void dateWithYear() {
+		assertEquals(List.of(prague(2027, 1, 1, 1, 0)), times("Video půjde přehrát od 1. 1. 2027 01:00"));
+		assertEquals(
+			List.of(prague(2027, 1, 10, 22, 15), prague(2027, 1, 11, 0, 0)),
+			times("Video půjde přehrát od 10. 1. 2027 22:15 do 00:00")
+		);
+		assertEquals(
+			List.of(prague(2027, 1, 3, 14, 15)),
+			times("Půjde sledovat pouze v TV vysílání 3. 1. 2027 14:15 na ČT1")
+		);
+		// The given year wins over the nearest one
+		assertEquals(List.of(prague(2028, 12, 1, 0, 0)), times("Video půjde přehrát od 1. 12. 2028 00:00"));
+		assertEquals(List.of(), times("Video půjde přehrát od 29. 2. 2027 10:00"));
+	}
+
+	@Test
 	void theYearIsTheNearestOne() {
 		ZonedDateTime december = ZonedDateTime.of(2026, 12, 28, 12, 0, 0, 0, PlayabilityMessage.ZONE);
 		ZonedDateTime january = ZonedDateTime.of(2027, 1, 2, 12, 0, 0, 0, PlayabilityMessage.ZONE);
